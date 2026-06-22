@@ -1,25 +1,24 @@
 import { Box, Typography } from '@mui/material';
 import { useSnackbar } from 'notistack';
+import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import ChatInput from '../components/ChatInput';
 import { processCard } from '../services/api';
 
 const Home = () => {
   const { enqueueSnackbar } = useSnackbar();
+  const navigate = useNavigate();
 
   const handleSendDescription = async (text: string) => {
     try {
       const response = await processCard(text);
-      
+
       if (response.success) {
-        enqueueSnackbar(response.markdownOutput, { 
-          variant: 'success',
-          style: { whiteSpace: 'pre-wrap', fontFamily: 'monospace' }
-        });
+        navigate('/context-cards');
       } else {
         enqueueSnackbar('O backend retornou um erro ao processar o card.', { variant: 'error' });
       }
-    } catch (error) {
+    } catch {
       enqueueSnackbar('Erro ao conectar com o servidor. Verifique sua conexão.', { variant: 'error' });
     }
   };

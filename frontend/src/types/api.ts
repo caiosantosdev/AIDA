@@ -37,3 +37,17 @@ export interface GenerateTicketOptionsResponse {
 export interface ConfirmFinalTicketRequest {
   markdownContent: string;
 }
+
+// --- Integrations ---
+
+export type IntegrationPlatform = 'trello';
+
+export interface ConnectTrelloRequest {
+  apiKey: string;
+  accessToken: string;
+  boardUrl: string;
+}
+
+export interface ConnectTrelloResponse {
+  message: string;
+}

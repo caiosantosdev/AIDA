@@ -111,7 +111,7 @@ const TicketResult = () => {
                   '&:hover': { borderColor: '#888' },
                 }}
               >
-                {copied ? 'Copiado!' : 'Copiar para a Área de Transferência'}
+                {copied ? 'Copiado!' : 'Copiar'}
               </Button>
 
               <Button
@@ -182,7 +182,7 @@ const TicketResult = () => {
             <Divider sx={{ borderColor: '#2a2a2a' }} />
 
             {/* Footer copy button */}
-            <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end' }}>
+            {/* <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end' }}>
               <Button
                 variant="outlined"
                 size="small"
@@ -196,7 +196,7 @@ const TicketResult = () => {
               >
                 {copied ? 'Copiado!' : 'Copiar'}
               </Button>
-            </Box>
+            </Box> */}
           </Paper>
         </Box>
       </Box>

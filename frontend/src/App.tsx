@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import ContextCards from './pages/ContextCards';
 import TicketOptions from './pages/TicketOptions';
 import TicketResult from './pages/TicketResult';
+import ContextRecovery from './pages/ContextRecovery';
 
 const darkTheme = createTheme({
   palette: {
@@ -32,6 +33,7 @@ function App() {
               <Route path="/context-cards" element={<ContextCards />} />
               <Route path="/ticket-options" element={<TicketOptions />} />
               <Route path="/ticket-result" element={<TicketResult />} />
+              <Route path="/integrations" element={<ContextRecovery />} />
             </Routes>
           </Box>
         </SnackbarProvider>

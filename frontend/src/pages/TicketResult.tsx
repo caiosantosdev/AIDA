@@ -13,6 +13,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import AddIcon from '@mui/icons-material/Add';
 import Sidebar from '../components/Sidebar';
+import { useCardStore } from '../store/cardStore';
 
 interface LocationState {
   markdown?: string;
@@ -21,8 +22,15 @@ interface LocationState {
 const TicketResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const state = location.state as LocationState | null;
-  const markdown = state?.markdown ?? '';
+  const routeState = location.state as LocationState | null;
+
+  // Dual-source: route state (primary, set by navigate()) and store (fallback).
+  // The store is the safety net for cases where route state is lost (e.g., a
+  // hard refresh), or when timing of state updates caused the race condition.
+  const storeMarkdown = useCardStore((s) => s.finalTicket);
+  const reset = useCardStore((s) => s.reset);
+
+  const markdown = routeState?.markdown || storeMarkdown;
 
   const [copied, setCopied] = useState(false);
   const [snackOpen, setSnackOpen] = useState(false);
@@ -32,6 +40,14 @@ const TicketResult = () => {
       navigate('/');
     }
   }, [markdown, navigate]);
+
+  // Clean up the store when the user leaves this page (e.g., navigates to "Novo Ticket").
+  // This is safe here because the markdown has already been read and rendered.
+  useEffect(() => {
+    return () => {
+      reset();
+    };
+  }, [reset]);
 
   const handleCopy = async () => {
     try {

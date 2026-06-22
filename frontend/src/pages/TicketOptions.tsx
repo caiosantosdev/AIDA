@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Typography, CircularProgress, Alert } from '@mui/material';
 import Sidebar from '../components/Sidebar';
@@ -9,23 +9,33 @@ import { useCardStore } from '../store/cardStore';
 const TicketOptions = () => {
   const navigate = useNavigate();
   const ticketOptions = useCardStore((s) => s.ticketOptions);
-  const reset = useCardStore((s) => s.reset);
+  const setFinalTicket = useCardStore((s) => s.setFinalTicket);
 
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Capture whether the store was empty on the very first render.
+  // Using a ref avoids re-triggering this guard when ticketOptions
+  // is later cleared by reset() during normal "choose" flow.
+  const wasEmptyOnMount = useRef(ticketOptions.length === 0);
+
   useEffect(() => {
-    if (ticketOptions.length === 0) {
+    if (wasEmptyOnMount.current) {
       navigate('/');
     }
-  }, [ticketOptions, navigate]);
+  }, [navigate]);
 
   const handleChoose = async (markdown: string) => {
     setConfirming(true);
     setError(null);
     try {
       await confirmFinalTicket(markdown);
-      reset();
+      // 1. Persist the chosen markdown in the store BEFORE navigating.
+      //    This ensures TicketResult has the value even if route state is lost.
+      setFinalTicket(markdown);
+      // 2. Navigate, passing the markdown via route state as well (belt-and-suspenders).
+      //    reset() is intentionally NOT called here — calling it would zero out
+      //    ticketOptions and race with this navigation via the useEffect guard above.
       navigate('/ticket-result', { state: { markdown } });
     } catch {
       setError('Erro ao confirmar o ticket. Tente novamente.');
@@ -33,7 +43,7 @@ const TicketOptions = () => {
     }
   };
 
-  if (ticketOptions.length === 0) {
+  if (wasEmptyOnMount.current) {
     return null;
   }
 

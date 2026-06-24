@@ -15,6 +15,8 @@ export interface ContextCard {
   description: string;
 }
 
+export type RelationMap = Record<string, boolean>;
+
 // --- Etapa 3: Ticket Options ---
 
 export interface ContextCardEvaluation {

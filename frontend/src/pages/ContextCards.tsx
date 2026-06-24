@@ -12,22 +12,20 @@ import {
   Chip,
   Alert,
 } from '@mui/material';
-import CheckIcon from '@mui/icons-material/Check';
-import CloseIcon from '@mui/icons-material/Close';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import Sidebar from '../components/Sidebar';
 import { getContextCards, generateTicketOptions } from '../services/api';
 import { useCardStore } from '../store/cardStore';
-import type { ContextCard } from '../types/api';
-
-type EvaluationMap = Record<string, boolean | null>;
+import type { ContextCard, RelationMap } from '../types/api';
 
 const ContextCards = () => {
   const navigate = useNavigate();
   const setTicketOptions = useCardStore((s) => s.setTicketOptions);
 
   const [cards, setCards] = useState<ContextCard[]>([]);
-  const [evaluations, setEvaluations] = useState<EvaluationMap>({});
+  const [relations, setRelations] = useState<RelationMap>({});
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,9 +35,10 @@ const ContextCards = () => {
       try {
         const data = await getContextCards();
         setCards(data);
-        const initial: EvaluationMap = {};
-        data.forEach((c) => (initial[c.id] = null));
-        setEvaluations(initial);
+        // todos os cards começam como não relacionados (false)
+        const initial: RelationMap = {};
+        data.forEach((c) => (initial[c.id] = false));
+        setRelations(initial);
       } catch {
         setError('Não foi possível carregar os cards de contexto.');
       } finally {
@@ -49,22 +48,20 @@ const ContextCards = () => {
     fetchCards();
   }, []);
 
-  const handleEvaluate = (id: string, approved: boolean) => {
-    setEvaluations((prev) => ({ ...prev, [id]: approved }));
+  const handleToggleRelation = (id: string) => {
+    setRelations((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const allEvaluated = cards.length > 0 && cards.every((c) => evaluations[c.id] !== null);
-  const approvedCount = Object.values(evaluations).filter((v) => v === true).length;
+  const relatedCount = Object.values(relations).filter(Boolean).length;
 
   const handleGenerate = async () => {
-    if (!allEvaluated) return;
     setGenerating(true);
     try {
       const evalList = cards.map((c) => ({
         name: c.title,
         cardNumber: c.id,
         description: c.description,
-        isApproved: evaluations[c.id] as boolean,
+        isApproved: relations[c.id],
       }));
       const result = await generateTicketOptions(evalList);
       setTicketOptions(result.ticketOptions);
@@ -97,8 +94,8 @@ const ContextCards = () => {
             Contexto do Projeto
           </Typography>
           <Typography variant="body2" sx={{ color: '#aaa', mb: 4 }}>
-            Avalie quais contextos abaixo são relevantes para a criação do seu ticket. Aprove ou
-            rejeite cada card para que a IA possa gerar opções mais precisas.
+            Selecione os cards de contexto relevantes para a criação do seu ticket. Os cards
+            relacionados serão usados pela IA para gerar opções mais precisas.
           </Typography>
 
           {error && (
@@ -115,9 +112,7 @@ const ContextCards = () => {
             <>
               <Grid container spacing={2} sx={{ mb: 4 }}>
                 {cards.map((card) => {
-                  const evaluation = evaluations[card.id];
-                  const isApproved = evaluation === true;
-                  const isRejected = evaluation === false;
+                  const isRelated = relations[card.id] ?? false;
 
                   return (
                     <Grid size={{ xs: 12, sm: 6 }} key={card.id}>
@@ -125,11 +120,7 @@ const ContextCards = () => {
                         sx={{
                           bgcolor: '#1a1a1a',
                           border: '1px solid',
-                          borderColor: isApproved
-                            ? 'success.main'
-                            : isRejected
-                              ? 'error.main'
-                              : '#333',
+                          borderColor: isRelated ? 'success.main' : '#333',
                           height: '100%',
                           display: 'flex',
                           flexDirection: 'column',
@@ -145,11 +136,11 @@ const ContextCards = () => {
                               size="small"
                               sx={{ bgcolor: '#2a2a2a', color: '#aaa', fontFamily: 'monospace' }}
                             />
-                            {evaluation !== null && (
+                            {isRelated && (
                               <Chip
-                                label={isApproved ? 'Aprovado' : 'Rejeitado'}
+                                label="Relacionado"
                                 size="small"
-                                color={isApproved ? 'success' : 'error'}
+                                color="success"
                                 variant="outlined"
                               />
                             )}
@@ -165,26 +156,28 @@ const ContextCards = () => {
                           </Typography>
                         </CardContent>
 
-                        <CardActions sx={{ px: 2, pb: 2, gap: 1 }}>
+                        <CardActions sx={{ px: 2, pb: 2 }}>
                           <Button
-                            variant={isApproved ? 'contained' : 'outlined'}
-                            color="success"
+                            variant={isRelated ? 'contained' : 'outlined'}
+                            color={isRelated ? 'success' : 'inherit'}
                             size="small"
-                            startIcon={<CheckIcon />}
-                            onClick={() => handleEvaluate(card.id, true)}
-                            sx={{ flex: 1 }}
+                            fullWidth
+                            startIcon={
+                              isRelated ? <CheckCircleIcon /> : <RadioButtonUncheckedIcon />
+                            }
+                            onClick={() => handleToggleRelation(card.id)}
+                            sx={{
+                              textTransform: 'none',
+                              fontWeight: 500,
+                              transition: 'all 0.15s',
+                              ...(!isRelated && {
+                                color: '#888',
+                                borderColor: '#444',
+                                '&:hover': { borderColor: '#888', color: 'white' },
+                              }),
+                            }}
                           >
-                            Sim
-                          </Button>
-                          <Button
-                            variant={isRejected ? 'contained' : 'outlined'}
-                            color="error"
-                            size="small"
-                            startIcon={<CloseIcon />}
-                            onClick={() => handleEvaluate(card.id, false)}
-                            sx={{ flex: 1 }}
-                          >
-                            Não
+                            {isRelated ? 'Relacionado' : 'Relacionar'}
                           </Button>
                         </CardActions>
                       </Card>
@@ -194,18 +187,21 @@ const ContextCards = () => {
               </Grid>
 
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2 }}>
-                {allEvaluated && (
-                  <Typography variant="body2" sx={{ color: '#aaa' }}>
-                    {approvedCount} de {cards.length} contextos aprovados
-                  </Typography>
-                )}
+                <Typography variant="body2" sx={{ color: '#666' }}>
+                  {relatedCount} de {cards.length}{' '}
+                  {relatedCount === 1 ? 'contexto relacionado' : 'contextos relacionados'}
+                </Typography>
                 <Button
                   variant="contained"
                   size="large"
-                  disabled={!allEvaluated || generating}
+                  disabled={cards.length === 0 || generating}
                   onClick={handleGenerate}
                   startIcon={
-                    generating ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeIcon />
+                    generating ? (
+                      <CircularProgress size={18} color="inherit" />
+                    ) : (
+                      <AutoAwesomeIcon />
+                    )
                   }
                   sx={{
                     bgcolor: '#7c3aed',

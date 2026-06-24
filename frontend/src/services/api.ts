@@ -44,8 +44,8 @@ export const generateTicketOptions = async (
   return handleResponse<GenerateTicketOptionsResponse>(response);
 };
 
-export const confirmFinalTicket = async (markdownContent: string): Promise<void> => {
-  const body: ConfirmFinalTicketRequest = { markdownContent };
+export const confirmFinalTicket = async (selectedTickets: string[]): Promise<void> => {
+  const body: ConfirmFinalTicketRequest = { selectedTickets };
   const response = await fetch(`${API_BASE_URL}/cards/confirm-final-ticket`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

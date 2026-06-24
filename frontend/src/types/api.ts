@@ -30,14 +30,20 @@ export interface GenerateTicketOptionsRequest {
   evaluations: ContextCardEvaluation[];
 }
 
+// Um conjunto de opções de ticket geradas a partir das avaliações dos cards de contexto
+export interface TicketOptionSet {
+  setIndex: number;
+  options: string[];
+}
+
 export interface GenerateTicketOptionsResponse {
-  ticketOptions: string[];
+  ticketSets: TicketOptionSet[];
 }
 
 // --- Etapa 5: Confirm Final Ticket ---
 
 export interface ConfirmFinalTicketRequest {
-  markdownContent: string;
+  selectedTickets: string[];
 }
 
 // --- Integrations ---

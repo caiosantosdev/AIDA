@@ -1,17 +1,22 @@
 import { create } from 'zustand';
+import type { TicketOptionSet } from '../types/api';
 
 interface CardGeneratorStore {
-  ticketOptions: string[];
-  setTicketOptions: (tickets: string[]) => void;
-  finalTicket: string;
-  setFinalTicket: (ticket: string) => void;
+  
+  ticketSets: TicketOptionSet[];
+  setTicketSets: (sets: TicketOptionSet[]) => void;
+
+  // escolha final do usuário entre as opções de ticket geradas
+  finalTickets: string[];
+  setFinalTickets: (tickets: string[]) => void;
+
   reset: () => void;
 }
 
 export const useCardStore = create<CardGeneratorStore>((set) => ({
-  ticketOptions: [],
-  setTicketOptions: (tickets) => set({ ticketOptions: tickets }),
-  finalTicket: '',
-  setFinalTicket: (ticket) => set({ finalTicket: ticket }),
-  reset: () => set({ ticketOptions: [], finalTicket: '' }),
+  ticketSets: [],
+  setTicketSets: (sets) => set({ ticketSets: sets }),
+  finalTickets: [],
+  setFinalTickets: (tickets) => set({ finalTickets: tickets }),
+  reset: () => set({ ticketSets: [], finalTickets: [] }),
 }));

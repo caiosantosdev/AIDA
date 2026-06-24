@@ -22,7 +22,7 @@ import type { ContextCard, RelationMap } from '../types/api';
 
 const ContextCards = () => {
   const navigate = useNavigate();
-  const setTicketOptions = useCardStore((s) => s.setTicketOptions);
+  const setTicketSets = useCardStore((s) => s.setTicketSets);
 
   const [cards, setCards] = useState<ContextCard[]>([]);
   const [relations, setRelations] = useState<RelationMap>({});
@@ -64,7 +64,7 @@ const ContextCards = () => {
         isApproved: relations[c.id],
       }));
       const result = await generateTicketOptions(evalList);
-      setTicketOptions(result.ticketOptions);
+      setTicketSets(result.ticketSets);
       navigate('/ticket-options');
     } catch {
       setError('Erro ao gerar as opções de ticket. Tente novamente.');

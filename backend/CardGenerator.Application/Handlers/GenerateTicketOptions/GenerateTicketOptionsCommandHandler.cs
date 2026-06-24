@@ -5,7 +5,9 @@ namespace CardGenerator.Application.Handlers.GenerateTicketOptions
 {
     public class GenerateTicketOptionsCommandHandler : IRequestHandler<GenerateTicketOptionsCommand, GenerateTicketOptionsResult>
     {
-        private const string TicketOption1 = @"## [FEAT] Implementar Autenticação com OAuth2
+        // ── Set 1 · Ticket de Feature: Autenticação OAuth2 ──────────────────────
+
+        private const string Set1OptionA = @"## [FEAT] Implementar Autenticação com OAuth2
 
 **Tipo:** ✨ Feature
 **Prioridade:** 🔴 Alta
@@ -43,7 +45,42 @@ Implementar o fluxo completo de autenticação utilizando OAuth2, com suporte a 
 - [ ] Testado manualmente no ambiente de staging
 - [ ] Sem vulnerabilidades críticas ou altas identificadas pelo SonarQube";
 
-        private const string TicketOption2 = @"## [BUG] Corrigir Validação de E-mail no Formulário de Cadastro
+        private const string Set1OptionB = @"## [FEAT] Login Social via OAuth2 (Google e GitHub)
+
+**Tipo:** ✨ Feature
+**Prioridade:** 🔴 Alta
+**Sprint:** Sprint 12
+**Story Points:** 5
+**Responsável:** A definir
+
+---
+
+### Descrição
+
+Adicionar autenticação social por meio de **Google** e **GitHub** na tela de login, integrando com o fluxo OAuth2 já existente no backend. O usuário pode optar pelo login social ou continuar usando e-mail e senha.
+
+### Critérios de Aceite
+
+- [ ] Botões ""Entrar com Google"" e ""Entrar com GitHub"" exibidos na tela de login
+- [ ] Fluxo de redirect e callback OAuth2 funciona corretamente para ambos os provedores
+- [ ] Token de sessão é criado após autenticação social bem-sucedida
+- [ ] Novo usuário é criado automaticamente na primeira autenticação social
+
+### Notas Técnicas
+
+- Implementar callbacks em `/auth/google/callback` e `/auth/github/callback`
+- Utilizar `HttpClient` para trocar o código de autorização pelo token de acesso do provedor
+- Persistir apenas e-mail, nome e URL de avatar — nunca armazenar senha ou token do provedor
+
+### Definition of Done
+
+- [ ] Fluxo OAuth2 testado localmente para Google e GitHub
+- [ ] PR aprovado com no mínimo 1 revisor
+- [ ] Nenhum dado sensível exposto nos logs de aplicação";
+
+        // ── Set 2 · Ticket de Bug: Validação de E-mail ───────────────────────────
+
+        private const string Set2OptionA = @"## [BUG] Corrigir Validação de E-mail no Formulário de Cadastro
 
 **Tipo:** 🐛 Bug
 **Prioridade:** 🟡 Média
@@ -66,15 +103,11 @@ O campo de e-mail no formulário de cadastro de usuários está rejeitando indev
 
 ### Comportamento Esperado
 
-O formulário deve aceitar todos os endereços de e-mail sintaticamente válidos, incluindo aqueles com subdomínios, conforme o padrão RFC 5322.
-
-### Comportamento Atual
-
-A regex de validação atual não suporta múltiplos níveis de subdomínio, causando rejeição indevida de e-mails válidos.
+O formulário deve aceitar todos os endereços de e-mail sintaticamente válidos com subdomínios, conforme o padrão RFC 5322.
 
 ### Solução Proposta
 
-Substituir a regex atual pela validação nativa do atributo `[EmailAddress]` do .NET ou adotar o `FluentValidation` com a regra `EmailAddress(EmailValidationMode.AspNetCoreCompatible)`.
+Substituir a regex atual pela validação nativa do `[EmailAddress]` do .NET ou adotar `FluentValidation` com `EmailAddress(EmailValidationMode.AspNetCoreCompatible)`.
 
 ### Definition of Done
 
@@ -83,16 +116,54 @@ Substituir a regex atual pela validação nativa do atributo `[EmailAddress]` do
 - [ ] PR aprovado com no mínimo 1 revisor
 - [ ] Verificado que a correção não quebra validações de e-mails inválidos existentes";
 
-        public async Task<GenerateTicketOptionsResult> Handle(GenerateTicketOptionsCommand request, CancellationToken cancellationToken)
+        private const string Set2OptionB = @"## [BUG] Campo de E-mail rejeita endereços com subdomínio
+
+**Tipo:** 🐛 Bug
+**Prioridade:** 🟡 Média
+**Sprint:** Sprint 12
+**Story Points:** 2
+**Responsável:** A definir
+
+---
+
+### Descrição
+
+A regex de validação do campo de e-mail no cadastro não suporta múltiplos níveis de subdomínio, rejeitando e-mails válidos como `usuario@mail.empresa.com.br` com a mensagem ""E-mail inválido"".
+
+### Reprodução Rápida
+
+```
+Entrada : usuario@mail.empresa.com.br
+Esperado: aceitar (RFC 5322 válido)
+Atual   : rejeitar com ""E-mail inválido""
+```
+
+### Correção Proposta
+
+Remover a regex customizada e usar o atributo `[EmailAddress]` padrão do DataAnnotations ou configurar o `FluentValidation` com `EmailAddress(EmailValidationMode.AspNetCoreCompatible)`.
+
+### Definition of Done
+
+- [ ] Correção aplicada e testada com os casos de reprodução
+- [ ] Nenhum e-mail previamente inválido passa a ser aceito após a correção
+- [ ] Teste de regressão adicionado ao suite de testes do formulário";
+
+        public async Task<GenerateTicketOptionsResult> Handle(
+            GenerateTicketOptionsCommand request,
+            CancellationToken cancellationToken)
         {
             var approvedCount = request.Evaluations.Count(e => e.IsApproved);
-            Console.WriteLine($"=== Gerando opções de ticket. Cards aprovados: {approvedCount}/{request.Evaluations.Count} ===");
+            Console.WriteLine($"=== Gerando conjuntos de tickets. Cards aprovados: {approvedCount}/{request.Evaluations.Count} ===");
 
             await Task.Delay(500, cancellationToken);
 
             return new GenerateTicketOptionsResult
             {
-                TicketOptions = new List<string> { TicketOption1, TicketOption2 }
+                TicketSets =
+                [
+                    new TicketOptionSetDto { SetIndex = 0, Options = [Set1OptionA, Set1OptionB] },
+                    new TicketOptionSetDto { SetIndex = 1, Options = [Set2OptionA, Set2OptionB] },
+                ]
             };
         }
     }

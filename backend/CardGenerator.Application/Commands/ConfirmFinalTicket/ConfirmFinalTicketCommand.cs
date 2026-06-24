@@ -4,6 +4,6 @@ namespace CardGenerator.Application.Commands.ConfirmFinalTicket
 {
     public class ConfirmFinalTicketCommand : IRequest<bool>
     {
-        public string MarkdownContent { get; set; } = string.Empty;
+        public List<string> SelectedTickets { get; set; } = new();
     }
 }

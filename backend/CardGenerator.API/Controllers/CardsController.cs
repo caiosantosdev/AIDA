@@ -48,7 +48,7 @@ public class CardsController : ControllerBase
     [HttpPost("confirm-final-ticket")]
     public async Task<IActionResult> ConfirmFinalTicket([FromBody] ConfirmFinalTicketCommand command)
     {
-        if (string.IsNullOrWhiteSpace(command.MarkdownContent))
+        if (command.SelectedTickets == null || command.SelectedTickets.Count == 0)
             return BadRequest("O conteúdo do ticket não pode estar vazio.");
 
         await _mediator.Send(command);

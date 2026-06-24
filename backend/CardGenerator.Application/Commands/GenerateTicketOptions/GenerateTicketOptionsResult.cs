@@ -2,6 +2,6 @@ namespace CardGenerator.Application.Commands.GenerateTicketOptions
 {
     public class GenerateTicketOptionsResult
     {
-        public List<string> TicketOptions { get; set; } = new();
+        public List<TicketOptionSetDto> TicketSets { get; set; } = new();
     }
 }

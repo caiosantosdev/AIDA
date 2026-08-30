@@ -5,13 +5,13 @@ namespace CardGenerator.Application.Handlers.GenerateTicketOptions
 {
     public class GenerateTicketOptionsCommandHandler : IRequestHandler<GenerateTicketOptionsCommand, GenerateTicketOptionsResult>
     {
-        // ── Set 1 · Ticket de Feature: Autenticação OAuth2 ──────────────────────
+        // ── Set 1 · Ticket de Feature: Autenticação JWT ────────────────────────
 
-        private const string Set1OptionA = @"## [FEAT] Implementar Autenticação com OAuth2
+        private const string Set1OptionA = @"## [FEAT] Implementar Autenticação com JWT (e-mail e senha)
 
 **Tipo:** ✨ Feature
 **Prioridade:** 🔴 Alta
-**Sprint:** Sprint 12
+**Sprint:** Sprint 8
 **Story Points:** 8
 **Responsável:** A definir
 
@@ -19,37 +19,38 @@ namespace CardGenerator.Application.Handlers.GenerateTicketOptions
 
 ### Descrição
 
-Implementar o fluxo completo de autenticação utilizando OAuth2, com suporte a login via **Google** e **GitHub** como provedores de identidade externos, além do fluxo tradicional de e-mail e senha.
+Implementar o fluxo completo de autenticação por e-mail e senha com emissão de JWT Bearer Token, respeitando os limites de camada da Clean Architecture.
 
 ### Critérios de Aceite
 
-- [ ] Usuário consegue se autenticar via conta Google
-- [ ] Usuário consegue se autenticar via conta GitHub
-- [ ] Token JWT é gerado, assinado e retornado ao cliente após login bem-sucedido
-- [ ] Refresh token é armazenado de forma segura e renova o access token corretamente
-- [ ] Logout invalida o token no servidor e limpa o cookie/localStorage no cliente
-- [ ] Dados do usuário (nome, e-mail, avatar) são importados do provedor na primeira autenticação
+- [ ] Entidade `User` criada no Domain com propriedades `Id`, `Email` e `PasswordHash`
+- [ ] `LoginCommand` e `LoginCommandHandler` implementados na camada Application
+- [ ] `IJwtTokenService` definido na Application e implementado em `JwtTokenService` na Infrastructure
+- [ ] `IUserRepository` definido na Application e implementado na Infrastructure com EF Core
+- [ ] Endpoint `POST /api/auth/login` criado na camada API retornando `{ token, expiresAt }`
+- [ ] Senha armazenada com hash BCrypt — nunca em texto plano
+- [ ] Token JWT assinado com chave configurada via variável de ambiente (`Jwt__SecretKey`)
 
-### Notas Técnicas
+### Notas Técnicas (Clean Architecture)
 
-- Utilizar a biblioteca `OpenIddict` para gerenciamento de tokens
-- Armazenar refresh tokens criptografados (AES-256) no banco de dados PostgreSQL
-- Implementar rate limiting (máx. 5 tentativas/min por IP) para prevenir brute force
-- Configurar variáveis de ambiente para `ClientId` e `ClientSecret` de cada provedor
+- **Domain:** entidade `User`, sem dependência de frameworks externos
+- **Application:** `LoginCommand`, `LoginCommandHandler`, interfaces `IUserRepository` e `IJwtTokenService`
+- **Infrastructure:** `UserRepository` (EF Core + PostgreSQL), `JwtTokenService` (System.IdentityModel.Tokens.Jwt)
+- **API:** `AuthController` com `POST /api/auth/login`; configurar `AddAuthentication().AddJwtBearer()` no `Program.cs`
 
 ### Definition of Done
 
 - [ ] Código revisado e aprovado por no mínimo 2 desenvolvedores
-- [ ] Cobertura de testes unitários ≥ 80% para os casos de uso de autenticação
-- [ ] Documentação dos endpoints atualizada no Swagger
+- [ ] Cobertura de testes unitários ≥ 80% para `LoginCommandHandler`
+- [ ] Documentação do endpoint atualizada no Swagger
 - [ ] Testado manualmente no ambiente de staging
-- [ ] Sem vulnerabilidades críticas ou altas identificadas pelo SonarQube";
+- [ ] Nenhuma credencial ou segredo exposto nos logs de aplicação";
 
-        private const string Set1OptionB = @"## [FEAT] Login Social via OAuth2 (Google e GitHub)
+        private const string Set1OptionB = @"## [FEAT] Endpoint de Login com Geração de JWT
 
 **Tipo:** ✨ Feature
 **Prioridade:** 🔴 Alta
-**Sprint:** Sprint 12
+**Sprint:** Sprint 8
 **Story Points:** 5
 **Responsável:** A definir
 
@@ -57,34 +58,70 @@ Implementar o fluxo completo de autenticação utilizando OAuth2, com suporte a 
 
 ### Descrição
 
-Adicionar autenticação social por meio de **Google** e **GitHub** na tela de login, integrando com o fluxo OAuth2 já existente no backend. O usuário pode optar pelo login social ou continuar usando e-mail e senha.
+Criar o endpoint `POST /api/auth/login` que recebe e-mail e senha, valida as credenciais e retorna um JWT Bearer Token para uso nas chamadas subsequentes.
 
 ### Critérios de Aceite
 
-- [ ] Botões ""Entrar com Google"" e ""Entrar com GitHub"" exibidos na tela de login
-- [ ] Fluxo de redirect e callback OAuth2 funciona corretamente para ambos os provedores
-- [ ] Token de sessão é criado após autenticação social bem-sucedida
-- [ ] Novo usuário é criado automaticamente na primeira autenticação social
+- [ ] Endpoint `POST /api/auth/login` aceita `{ email, password }` e retorna `{ token, expiresAt }`
+- [ ] Credenciais inválidas retornam HTTP 401
+- [ ] Token JWT inclui claims de `userId` e `email`
+- [ ] Senha nunca armazenada ou logada em texto plano
 
 ### Notas Técnicas
 
-- Implementar callbacks em `/auth/google/callback` e `/auth/github/callback`
-- Utilizar `HttpClient` para trocar o código de autorização pelo token de acesso do provedor
-- Persistir apenas e-mail, nome e URL de avatar — nunca armazenar senha ou token do provedor
+- Utilizar `System.IdentityModel.Tokens.Jwt` para geração do token
+- Chave de assinatura configurada via `appsettings.json` na chave `Jwt:SecretKey`
+- Middleware `AddAuthentication().AddJwtBearer()` configurado no `Program.cs` (camada API)
 
 ### Definition of Done
 
-- [ ] Fluxo OAuth2 testado localmente para Google e GitHub
+- [ ] Endpoint testado e retornando token válido para credenciais corretas
 - [ ] PR aprovado com no mínimo 1 revisor
 - [ ] Nenhum dado sensível exposto nos logs de aplicação";
 
-        // ── Set 2 · Ticket de Bug: Validação de E-mail ───────────────────────────
+        // ── Set 2 · Ticket de Feature: Autorização de Rotas ─────────────────────────────
 
-        private const string Set2OptionA = @"## [BUG] Corrigir Validação de E-mail no Formulário de Cadastro
+        private const string Set2OptionA = @"## [FEAT] Autorização Baseada em Roles nas Rotas Protegidas
 
-**Tipo:** 🐛 Bug
-**Prioridade:** 🟡 Média
-**Sprint:** Sprint 12
+**Tipo:** ✨ Feature
+**Prioridade:** 🔴 Alta
+**Sprint:** Sprint 9
+**Story Points:** 5
+**Responsável:** A definir
+
+---
+
+### Descrição
+
+Proteger as rotas sensíveis da API utilizando autorização baseada em roles (`Admin` e `User`). As roles devem ser emitidas como claims no JWT durante o login e validadas automaticamente pelo middleware do ASP.NET Core.
+
+### Critérios de Aceite
+
+- [ ] Role `User` emitida no JWT para todos os usuários autenticados
+- [ ] Role `Admin` emitida no JWT apenas para usuários com perfil de administrador
+- [ ] `POST /api/cards/confirm-final-ticket` protegido com `[Authorize(Roles = ""User,Admin"")]`
+- [ ] `POST /api/integrations/trello/connect` protegido com `[Authorize(Roles = ""Admin"")]`
+- [ ] Requisições sem token retornam HTTP 401
+- [ ] Requisições com token mas sem a role exigida retornam HTTP 403
+
+### Notas Técnicas (Clean Architecture)
+
+- **Application:** `LoginCommandHandler` inclui o claim `role` no resultado retornado ao `IJwtTokenService`
+- **Infrastructure:** `JwtTokenService` adiciona `ClaimTypes.Role` ao payload do JWT
+- **API:** decorar os action methods com `[Authorize(Roles = ""..."")]` — nenhuma lógica de segurança nas camadas internas
+
+### Definition of Done
+
+- [ ] Código revisado e aprovado por no mínimo 2 desenvolvedores
+- [ ] Cobertura de testes ≥ 80% para os casos de autorização
+- [ ] Testado manualmente com tokens de roles distintas (Admin e User)
+- [ ] Documentação dos endpoints atualizada no Swagger com os security schemes";
+
+        private const string Set2OptionB = @"## [FEAT] Proteção Básica de Rotas com [Authorize]
+
+**Tipo:** ✨ Feature
+**Prioridade:** 🔴 Alta
+**Sprint:** Sprint 9
 **Story Points:** 3
 **Responsável:** A definir
 
@@ -92,61 +129,26 @@ Adicionar autenticação social por meio de **Google** e **GitHub** na tela de l
 
 ### Descrição
 
-O campo de e-mail no formulário de cadastro de usuários está rejeitando indevidamente endereços válidos que contêm subdomínios (ex: `usuario@mail.empresa.com.br`), exibindo a mensagem de erro ""E-mail inválido"".
+Adicionar proteção de autenticação às rotas sensíveis da API usando o atributo `[Authorize]` do ASP.NET Core, exigindo apenas que o usuário esteja autenticado (JWT válido), sem distinção de roles.
 
-### Passos para Reproduzir
+### Critérios de Aceite
 
-1. Acessar a tela de cadastro de usuários (`/cadastro`)
-2. Preencher o campo **E-mail** com um endereço que possua subdomínio (ex: `joao@mail.empresa.com.br`)
-3. Clicar no botão **""Criar Conta""**
-4. **Resultado observado:** Mensagem de erro `""E-mail inválido""` é exibida incorretamente
+- [ ] `POST /api/cards/confirm-final-ticket` retorna HTTP 401 para requisições sem token
+- [ ] `POST /api/integrations/trello/connect` retorna HTTP 401 para requisições sem token
+- [ ] Requisições com token JWT válido continuam funcionando normalmente
+- [ ] Demais rotas (`POST /api/cards/process`, `GET /api/cards/context-cards`) permanecem públicas
 
-### Comportamento Esperado
+### Notas Técnicas
 
-O formulário deve aceitar todos os endereços de e-mail sintaticamente válidos com subdomínios, conforme o padrão RFC 5322.
-
-### Solução Proposta
-
-Substituir a regex atual pela validação nativa do `[EmailAddress]` do .NET ou adotar `FluentValidation` com `EmailAddress(EmailValidationMode.AspNetCoreCompatible)`.
+- Adicionar `[Authorize]` nos action methods `ConfirmFinalTicket` e `ConnectTrello`
+- Middleware `AddAuthentication().AddJwtBearer()` já deve estar configurado no `Program.cs` (pré-requisito da tarefa de autenticação)
+- Nenhuma alteração necessária nas camadas Application, Infrastructure ou Domain
 
 ### Definition of Done
 
-- [ ] Bug corrigido e validado com os exemplos listados acima
-- [ ] Teste de regressão adicionado para cobrir e-mails com subdomínios
+- [ ] Proteção testada com token ausente (401) e token válido (200)
 - [ ] PR aprovado com no mínimo 1 revisor
-- [ ] Verificado que a correção não quebra validações de e-mails inválidos existentes";
-
-        private const string Set2OptionB = @"## [BUG] Campo de E-mail rejeita endereços com subdomínio
-
-**Tipo:** 🐛 Bug
-**Prioridade:** 🟡 Média
-**Sprint:** Sprint 12
-**Story Points:** 2
-**Responsável:** A definir
-
----
-
-### Descrição
-
-A regex de validação do campo de e-mail no cadastro não suporta múltiplos níveis de subdomínio, rejeitando e-mails válidos como `usuario@mail.empresa.com.br` com a mensagem ""E-mail inválido"".
-
-### Reprodução Rápida
-
-```
-Entrada : usuario@mail.empresa.com.br
-Esperado: aceitar (RFC 5322 válido)
-Atual   : rejeitar com ""E-mail inválido""
-```
-
-### Correção Proposta
-
-Remover a regex customizada e usar o atributo `[EmailAddress]` padrão do DataAnnotations ou configurar o `FluentValidation` com `EmailAddress(EmailValidationMode.AspNetCoreCompatible)`.
-
-### Definition of Done
-
-- [ ] Correção aplicada e testada com os casos de reprodução
-- [ ] Nenhum e-mail previamente inválido passa a ser aceito após a correção
-- [ ] Teste de regressão adicionado ao suite de testes do formulário";
+- [ ] Nenhuma rota pública acidentalmente bloqueada";
 
         public async Task<GenerateTicketOptionsResult> Handle(
             GenerateTicketOptionsCommand request,

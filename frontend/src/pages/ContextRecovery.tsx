@@ -16,6 +16,10 @@ import {
   Divider,
   InputAdornment,
   IconButton,
+  List,
+  ListItemButton,
+  ListItemText,
+  Chip,
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material';
 import AddCircleIcon from '@mui/icons-material/AddCircle';
@@ -24,8 +28,10 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { useSnackbar } from 'notistack';
 import Sidebar from '../components/Sidebar';
+import IntegrationDetailModal from '../components/IntegrationDetailModal';
 import { connectTrello } from '../services/api';
-import type { IntegrationPlatform } from '../types/api';
+import { useIntegrationStore } from '../store/integrationStore';
+import type { Integration, IntegrationPlatform } from '../types/api';
 
 interface TrelloFormState {
   apiKey: string;
@@ -41,10 +47,29 @@ interface TrelloFormErrors {
 
 const EMPTY_FORM: TrelloFormState = { apiKey: '', accessToken: '', boardUrl: '' };
 
+const STATUS_COLOR: Record<Integration['status'], 'warning' | 'success' | 'error'> = {
+  'Em Andamento': 'warning',
+  Concluída: 'success',
+  Erro: 'error',
+};
+
+/** Returns "Trello · /b/ID/nome" from a full board URL */
+const buildIntegrationTitle = (platform: IntegrationPlatform, projectUrl: string): string => {
+  const label = platform.charAt(0).toUpperCase() + platform.slice(1);
+  try {
+    const { pathname } = new URL(projectUrl);
+    return `${label} · ${pathname}`;
+  } catch {
+    return `${label} · ${projectUrl}`;
+  }
+};
+
 const ContextRecovery = () => {
   const { enqueueSnackbar } = useSnackbar();
+  const { integrations, addIntegration } = useIntegrationStore();
 
   const [open, setOpen] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<Integration | null>(null);
   const [platform, setPlatform] = useState<IntegrationPlatform | ''>('');
   const [form, setForm] = useState<TrelloFormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<TrelloFormErrors>({});
@@ -96,8 +121,20 @@ const ContextRecovery = () => {
         accessToken: form.accessToken,
         boardUrl: form.boardUrl,
       });
-      handleClose();
-      enqueueSnackbar(result.message, { variant: 'success' });
+
+      const storeResult = addIntegration({
+        platform,
+        projectUrl: form.boardUrl,
+        apiKey: form.apiKey,
+        accessToken: form.accessToken,
+      });
+
+      if (!storeResult.success) {
+        enqueueSnackbar(storeResult.error ?? 'Integração duplicada.', { variant: 'warning' });
+      } else {
+        handleClose();
+        enqueueSnackbar(result.message, { variant: 'success' });
+      }
     } catch {
       enqueueSnackbar(
         'Erro ao conectar com o Trello. Verifique os dados e tente novamente.',
@@ -155,56 +192,90 @@ const ContextRecovery = () => {
             </Button>
           </Box>
 
-          <Divider sx={{ borderColor: '#2a2a2a', mb: 6 }} />
+          <Divider sx={{ borderColor: '#2a2a2a', mb: 4 }} />
 
-          {/* Empty state */}
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 2,
-              pt: 6,
-              color: '#555',
-            }}
-          >
-            <ExtensionOffIcon sx={{ fontSize: 72, color: '#333' }} />
-            <Typography variant="h6" sx={{ color: '#555' }}>
-              Nenhuma integração configurada
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{ color: '#444', textAlign: 'center', maxWidth: 440, lineHeight: 1.7 }}
-            >
-              Conecte o Trello para que o sistema possa recuperar o histórico de cards do seu
-              projeto e gerar tickets com muito mais contexto.
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<AddCircleIcon />}
-              onClick={handleOpen}
+          {/* Integration list */}
+          {integrations.length > 0 ? (
+            <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {integrations.map((integration) => (
+                <ListItemButton
+                  key={integration.id}
+                  onClick={() => setSelectedIntegration(integration)}
+                  sx={{
+                    border: '1px solid #2a2a2a',
+                    borderRadius: 2,
+                    px: 2.5,
+                    py: 1.5,
+                    '&:hover': { borderColor: '#7c3aed', bgcolor: '#1a1a1a' },
+                  }}
+                >
+                  <ListItemText
+                    primary={buildIntegrationTitle(integration.platform, integration.projectUrl)}
+                    slotProps={{
+                      primary: { sx: { color: 'white', fontWeight: 500, fontSize: '0.9rem' } },
+                    }}
+                  />
+                  <Chip
+                    label={integration.status}
+                    color={STATUS_COLOR[integration.status]}
+                    size="small"
+                    sx={{ ml: 2, flexShrink: 0 }}
+                  />
+                </ListItemButton>
+              ))}
+            </List>
+          ) : (
+            /* Empty state */
+            <Box
               sx={{
-                mt: 1,
-                color: '#777',
-                borderColor: '#333',
-                '&:hover': { borderColor: '#666', color: 'white' },
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 2,
+                pt: 6,
+                color: '#555',
               }}
             >
-              Adicionar Integração
-            </Button>
-          </Box>
+              <ExtensionOffIcon sx={{ fontSize: 72, color: '#333' }} />
+              <Typography variant="h6" sx={{ color: '#555' }}>
+                Nenhuma integração configurada
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ color: '#444', textAlign: 'center', maxWidth: 440, lineHeight: 1.7 }}
+              >
+                Conecte o Trello para que o sistema possa recuperar o histórico de cards do seu
+                projeto e gerar tickets com muito mais contexto.
+              </Typography>
+              <Button
+                variant="outlined"
+                startIcon={<AddCircleIcon />}
+                onClick={handleOpen}
+                sx={{
+                  mt: 1,
+                  color: '#777',
+                  borderColor: '#333',
+                  '&:hover': { borderColor: '#666', color: 'white' },
+                }}
+              >
+                Adicionar Integração
+              </Button>
+            </Box>
+          )}
         </Box>
       </Box>
 
-      {/* ── Integration Dialog ── */}
-      <Dialog
-        open={open}
-        onClose={handleClose}
-        maxWidth="sm"
-        fullWidth
-        // PaperProps={{ sx: { bgcolor: '#1a1a1a', border: '1px solid #333', borderRadius: 2 } }}
-      >
+      {/* ── Detail Modal ── */}
+      {selectedIntegration && (
+        <IntegrationDetailModal
+          integration={selectedIntegration}
+          onClose={() => setSelectedIntegration(null)}
+        />
+      )}
+
+      {/* ── Add Integration Dialog ── */}
+      <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ color: 'white', borderBottom: '1px solid #2a2a2a', pb: 2 }}>
           Nova Integração
         </DialogTitle>

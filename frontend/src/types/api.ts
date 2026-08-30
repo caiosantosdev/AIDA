@@ -50,6 +50,25 @@ export interface ConfirmFinalTicketRequest {
 
 export type IntegrationPlatform = 'trello';
 
+export type IntegrationStatus = 'Em Andamento' | 'Erro' | 'Concluída';
+
+export interface Integration {
+  id: string;
+  platform: IntegrationPlatform;
+  projectUrl: string;
+  apiKey: string;
+  accessToken: string;
+  status: IntegrationStatus;
+  progress: number;
+}
+
+export interface AddIntegrationPayload {
+  platform: IntegrationPlatform;
+  projectUrl: string;
+  apiKey: string;
+  accessToken: string;
+}
+
 export interface ConnectTrelloRequest {
   apiKey: string;
   accessToken: string;
@@ -58,4 +77,13 @@ export interface ConnectTrelloRequest {
 
 export interface ConnectTrelloResponse {
   message: string;
+}
+
+// --- Ticket History ---
+
+export interface TicketHistorySession {
+  id: string;
+  title: string;
+  tickets: string[];
+  createdAt: string; // ISO 8601
 }

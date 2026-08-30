@@ -4,16 +4,19 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import ChatInput from '../components/ChatInput';
 import { processCard } from '../services/api';
+import { useCardStore } from '../store/cardStore';
 
 const Home = () => {
   const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
+  const setRawInput = useCardStore((s) => s.setRawInput);
 
   const handleSendDescription = async (text: string) => {
     try {
       const response = await processCard(text);
 
       if (response.success) {
+        setRawInput(text);
         navigate('/context-cards');
       } else {
         enqueueSnackbar('O backend retornou um erro ao processar o card.', { variant: 'error' });

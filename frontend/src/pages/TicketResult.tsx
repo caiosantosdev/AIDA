@@ -14,9 +14,11 @@ import CheckIcon from '@mui/icons-material/Check';
 import AddIcon from '@mui/icons-material/Add';
 import Sidebar from '../components/Sidebar';
 import { useCardStore } from '../store/cardStore';
+import { useTicketHistoryStore } from '../store/ticketHistoryStore';
 
 interface LocationState {
   tickets?: string[];
+  sessionId?: string;
 }
 
 const TicketResult = () => {
@@ -24,14 +26,18 @@ const TicketResult = () => {
   const navigate = useNavigate();
   const routeState = location.state as LocationState | null;
 
-
   const storeFinalTickets = useCardStore((s) => s.finalTickets);
   const reset = useCardStore((s) => s.reset);
 
-  const tickets: string[] =
-    routeState?.tickets && routeState.tickets.length > 0
-      ? routeState.tickets
-      : storeFinalTickets;
+  const historySession = useTicketHistoryStore((s) =>
+    routeState?.sessionId ? s.getSession(routeState.sessionId) : undefined,
+  );
+
+  const tickets: string[] = historySession?.tickets.length
+    ? historySession.tickets
+    : (routeState?.tickets?.length ? routeState.tickets : storeFinalTickets);
+
+  const isHistoryView = Boolean(historySession);
 
   // null = nothing copied, 'all' = all copied, number = individual ticket index
   const [copiedIndex, setCopiedIndex] = useState<number | 'all' | null>(null);
@@ -43,11 +49,13 @@ const TicketResult = () => {
   }, [tickets, navigate]);
 
   // Limpar o estado da store quando o usuário sair desta página.
+  // Não limpar se estiver apenas visualizando o histórico.
   useEffect(() => {
+    if (isHistoryView) return;
     return () => {
       reset();
     };
-  }, [reset]);
+  }, [reset, isHistoryView]);
 
   const handleCopy = async (text: string, index: number | 'all') => {
     try {
@@ -100,10 +108,14 @@ const TicketResult = () => {
           >
             <Box>
               <Typography variant="h5" sx={{ color: 'white', fontWeight: 600 }}>
-                {tickets.length === 1 ? 'Ticket Gerado!' : `${tickets.length} Tickets Gerados!`}
+                {isHistoryView
+                  ? historySession!.title
+                  : tickets.length === 1 ? 'Ticket Gerado!' : `${tickets.length} Tickets Gerados!`}
               </Typography>
               <Typography variant="body2" sx={{ color: '#aaa', mt: 0.5 }}>
-                Revise e copie os tickets em Markdown prontos para uso.
+                {isHistoryView
+                  ? 'Visualizando sessão do histórico.'
+                  : 'Revise e copie os tickets em Markdown prontos para uso.'}
               </Typography>
             </Box>
 

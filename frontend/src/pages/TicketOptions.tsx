@@ -5,11 +5,14 @@ import Sidebar from '../components/Sidebar';
 import TicketCarousel from '../components/TicketCarousel';
 import { confirmFinalTicket } from '../services/api';
 import { useCardStore } from '../store/cardStore';
+import { useTicketHistoryStore } from '../store/ticketHistoryStore';
 
 const TicketOptions = () => {
   const navigate = useNavigate();
   const ticketSets = useCardStore((s) => s.ticketSets);
   const setFinalTickets = useCardStore((s) => s.setFinalTickets);
+  const rawInput = useCardStore((s) => s.rawInput);
+  const saveSession = useTicketHistoryStore((s) => s.saveSession);
 
   // Index do set que o usuário está atualmente decidindo.
   const [currentStep, setCurrentStep] = useState(0);
@@ -51,6 +54,7 @@ const TicketOptions = () => {
     try {
       await confirmFinalTicket(newSelections);
       setFinalTickets(newSelections);
+      saveSession(rawInput, newSelections);
       navigate('/ticket-result', { state: { tickets: newSelections } });
     } catch {
       setError('Erro ao confirmar os tickets. Tente novamente.');

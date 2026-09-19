@@ -84,16 +84,15 @@ const ContextCards = () => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: '#0f0f0f',
           overflowY: 'auto',
           p: 4,
         }}
       >
         <Box sx={{ maxWidth: 900, mx: 'auto', width: '100%' }}>
-          <Typography variant="h5" sx={{ color: 'white', fontWeight: 600, mb: 1 }}>
+          <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
             Contexto do Projeto
           </Typography>
-          <Typography variant="body2" sx={{ color: '#aaa', mb: 4 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 4 }}>
             Selecione os cards de contexto relevantes para a criação do seu ticket. Os cards
             relacionados serão usados pela IA para gerar opções mais precisas.
           </Typography>
@@ -193,6 +192,7 @@ const ContextCards = () => {
                 </Typography>
                 <Button
                   variant="contained"
+                  color="primary"
                   size="large"
                   disabled={cards.length === 0 || generating}
                   onClick={handleGenerate}
@@ -204,9 +204,6 @@ const ContextCards = () => {
                     )
                   }
                   sx={{
-                    bgcolor: '#7c3aed',
-                    '&:hover': { bgcolor: '#6d28d9' },
-                    '&:disabled': { bgcolor: '#333', color: '#666' },
                     px: 4,
                     py: 1.5,
                   }}

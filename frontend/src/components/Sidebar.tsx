@@ -16,17 +16,19 @@ const Sidebar = () => {
       sx={{
         width: 260,
         height: '100%',
-        bgcolor: '#000',
+        bgcolor: 'background.paper',
         display: 'flex',
         flexDirection: 'column',
         p: 2,
-        borderRight: '1px solid #333',
+        borderRight: 1,
+        borderColor: 'divider',
         flexShrink: 0,
       }}
     >
       {/* ── Brand ── */}
       <Typography
         variant="h6"
+        color="primary"
         sx={{ mb: 2, fontWeight: 'bold', cursor: 'pointer' }}
         onClick={() => navigate('/')}
       >
@@ -36,37 +38,31 @@ const Sidebar = () => {
       {/* ── Nav ── */}
       <Button
         variant={isActive('/integrations') ? 'contained' : 'outlined'}
+        color="primary"
         fullWidth
         startIcon={<HubIcon />}
         onClick={() => navigate('/integrations')}
         sx={{
           justifyContent: 'flex-start',
-          color: 'white',
-          borderColor: isActive('/integrations') ? 'transparent' : '#333',
-          bgcolor: isActive('/integrations') ? '#1e1e1e' : 'transparent',
           textTransform: 'none',
           py: 1.5,
-          '&:hover': {
-            borderColor: '#555',
-            bgcolor: 'rgba(255, 255, 255, 0.05)',
-          },
         }}
       >
         Recuperação de Contexto
       </Button>
 
-      <Divider sx={{ my: 2, borderColor: '#333' }} />
+      <Divider sx={{ my: 2 }} />
 
       {/* ── History section ── */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1, px: 0.5 }}>
-        <HistoryIcon sx={{ fontSize: 16, color: '#666' }} />
-        <Typography variant="caption" sx={{ color: '#666', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+        <HistoryIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
           Histórico
         </Typography>
       </Box>
 
       {sessions.length === 0 ? (
-        <Typography variant="caption" sx={{ color: '#444', px: 0.5, lineHeight: 1.6 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', px: 0.5, lineHeight: 1.6 }}>
           Seus tickets gerados aparecerão aqui.
         </Typography>
       ) : (
@@ -86,8 +82,6 @@ const Sidebar = () => {
                 borderRadius: 1,
                 py: 0.75,
                 px: 1,
-                '&.Mui-selected': { bgcolor: '#1e1e1e' },
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' },
               }}
             >
               <ListItemText
@@ -96,7 +90,6 @@ const Sidebar = () => {
                   primary: {
                     sx: {
                       fontSize: '0.8rem',
-                      color: '#ccc',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -111,8 +104,8 @@ const Sidebar = () => {
 
       {/* ── Footer ── */}
       <Box sx={{ flexShrink: 0 }}>
-        <Divider sx={{ my: 2, borderColor: '#333' }} />
-        <Typography variant="caption" sx={{ color: '#666', textAlign: 'center', display: 'block' }}>
+        <Divider sx={{ my: 2 }} />
+        <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', display: 'block' }}>
           TCC Project © 2026
         </Typography>
       </Box>
@@ -121,4 +114,3 @@ const Sidebar = () => {
 };
 
 export default Sidebar;
-

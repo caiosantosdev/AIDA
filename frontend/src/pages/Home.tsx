@@ -39,7 +39,6 @@ const Home = () => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: '#0f0f0f',
           position: 'relative',
         }}
       >
@@ -56,7 +55,6 @@ const Home = () => {
           <Typography
             variant="h4"
             sx={{
-              color: 'white',
               fontWeight: 600,
               textAlign: 'center',
               px: 4,

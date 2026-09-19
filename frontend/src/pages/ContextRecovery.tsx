@@ -156,7 +156,6 @@ const ContextRecovery = () => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: '#0f0f0f',
           overflowY: 'auto',
           p: 4,
         }}
@@ -174,25 +173,26 @@ const ContextRecovery = () => {
             }}
           >
             <Box>
-              <Typography variant="h5" sx={{ color: 'white', fontWeight: 600 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600 }}>
                 Recuperação de Contexto
               </Typography>
-              <Typography variant="body2" sx={{ color: '#aaa', mt: 0.5 }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
                 Conecte plataformas ágeis para enriquecer a geração de tickets com histórico real
                 do seu projeto.
               </Typography>
             </Box>
             <Button
               variant="contained"
+              color="primary"
               startIcon={<AddCircleIcon />}
               onClick={handleOpen}
-              sx={{ bgcolor: '#7c3aed', '&:hover': { bgcolor: '#6d28d9' }, whiteSpace: 'nowrap' }}
+              sx={{ whiteSpace: 'nowrap' }}
             >
               Adicionar Integração
             </Button>
           </Box>
 
-          <Divider sx={{ borderColor: '#2a2a2a', mb: 4 }} />
+          <Divider sx={{ mb: 4 }} />
 
           {/* Integration list */}
           {integrations.length > 0 ? (
@@ -276,7 +276,7 @@ const ContextRecovery = () => {
 
       {/* ── Add Integration Dialog ── */}
       <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ color: 'white', borderBottom: '1px solid #2a2a2a', pb: 2 }}>
+        <DialogTitle sx={{ borderBottom: 1, borderColor: 'divider', pb: 2 }}>
           Nova Integração
         </DialogTitle>
 
@@ -350,16 +350,16 @@ const ContextRecovery = () => {
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: '1px solid #2a2a2a' }}>
-          <Button onClick={handleClose} disabled={saving} sx={{ color: '#aaa' }}>
+        <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Button onClick={handleClose} disabled={saving}>
             Cancelar
           </Button>
           <Button
             variant="contained"
+            color="primary"
             disabled={!platform || saving}
             onClick={handleSave}
             startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
-            sx={{ bgcolor: '#7c3aed', '&:hover': { bgcolor: '#6d28d9' } }}
           >
             {saving ? 'Salvando...' : 'Salvar'}
           </Button>

@@ -17,5 +17,9 @@ describe('Tema Visual (MUI Theme)', () => {
   it('deve configurar o fundo de superfícies como off-white (#F8F9FA)', () => {
     expect(theme.palette.background.paper).toBe('#F8F9FA');
   });
+
+  it('deve ter texto de contraste acessível para a cor primária azul', () => {
+    expect(theme.palette.primary.contrastText).toBe('#fff');
+  });
 });
 

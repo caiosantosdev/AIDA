@@ -73,7 +73,6 @@ const TicketOptions = () => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: '#0f0f0f',
           overflowY: 'auto',
           p: 4,
         }}
@@ -90,20 +89,19 @@ const TicketOptions = () => {
               mb: 1,
             }}
           >
-            <Typography variant="h5" sx={{ color: 'white', fontWeight: 600 }}>
+            <Typography variant="h5" sx={{ fontWeight: 600 }}>
               Escolha a Melhor Versão
             </Typography>
 
             {/* Step counter chip */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" sx={{ color: '#666' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 Ticket
               </Typography>
               <Chip
                 label={`${currentStep + 1} / ${totalSteps}`}
+                color="primary"
                 sx={{
-                  bgcolor: '#7c3aed',
-                  color: 'white',
                   fontWeight: 700,
                   fontSize: '0.9rem',
                   height: 32,
@@ -113,7 +111,7 @@ const TicketOptions = () => {
             </Box>
           </Box>
 
-          <Typography variant="body2" sx={{ color: '#aaa', mb: 3 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
             Compare as duas opções, edite se necessário e clique em{' '}
             <strong style={{ color: '#4caf50' }}>Escolher</strong>{' '}
             {isLastStep
@@ -130,7 +128,7 @@ const TicketOptions = () => {
                   height: 4,
                   flex: 1,
                   borderRadius: 2,
-                  bgcolor: i <= currentStep ? '#7c3aed' : '#2a2a2a',
+                  bgcolor: i <= currentStep ? 'primary.main' : 'divider',
                   transition: 'background-color 0.3s',
                 }}
               />

@@ -89,7 +89,6 @@ const TicketResult = () => {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: '#0f0f0f',
           overflowY: 'auto',
           p: 4,
         }}
@@ -107,12 +106,12 @@ const TicketResult = () => {
             }}
           >
             <Box>
-              <Typography variant="h5" sx={{ color: 'white', fontWeight: 600 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600 }}>
                 {isHistoryView
                   ? historySession!.title
                   : tickets.length === 1 ? 'Ticket Gerado!' : `${tickets.length} Tickets Gerados!`}
               </Typography>
-              <Typography variant="body2" sx={{ color: '#aaa', mt: 0.5 }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
                 {isHistoryView
                   ? 'Visualizando sessão do histórico.'
                   : 'Revise e copie os tickets em Markdown prontos para uso.'}
@@ -124,21 +123,16 @@ const TicketResult = () => {
                 variant="outlined"
                 startIcon={copiedIndex === 'all' ? <CheckIcon /> : <ContentCopyIcon />}
                 onClick={() => handleCopy(allText, 'all')}
-                color={copiedIndex === 'all' ? 'success' : 'inherit'}
-                sx={{
-                  color: copiedIndex === 'all' ? undefined : 'white',
-                  borderColor: copiedIndex === 'all' ? undefined : '#555',
-                  '&:hover': { borderColor: '#888' },
-                }}
+                color={copiedIndex === 'all' ? 'success' : 'primary'}
               >
                 {copiedIndex === 'all' ? 'Copiado!' : 'Copiar Todos'}
               </Button>
 
               <Button
                 variant="contained"
+                color="primary"
                 startIcon={<AddIcon />}
                 onClick={() => navigate('/')}
-                sx={{ bgcolor: '#7c3aed', '&:hover': { bgcolor: '#6d28d9' } }}
               >
                 Novo Ticket
               </Button>

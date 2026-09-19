@@ -1,26 +1,17 @@
-import { ThemeProvider, createTheme, CssBaseline, Box } from '@mui/material';
+import { ThemeProvider, CssBaseline, Box } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { theme } from './theme';
 import Home from './pages/Home';
 import ContextCards from './pages/ContextCards';
 import TicketOptions from './pages/TicketOptions';
 import TicketResult from './pages/TicketResult';
 import ContextRecovery from './pages/ContextRecovery';
 
-const darkTheme = createTheme({
-  palette: {
-    mode: 'dark',
-    background: {
-      default: '#0f0f0f',
-      paper: '#1e1e1e',
-    },
-  },
-});
-
 function App() {
   return (
     <BrowserRouter>
-      <ThemeProvider theme={darkTheme}>
+      <ThemeProvider theme={theme}>
         <CssBaseline />
         <SnackbarProvider
           maxSnack={3}

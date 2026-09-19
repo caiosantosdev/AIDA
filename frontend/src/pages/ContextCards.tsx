@@ -117,9 +117,9 @@ const ContextCards = () => {
                     <Grid size={{ xs: 12, sm: 6 }} key={card.id}>
                       <Card
                         sx={{
-                          bgcolor: '#1a1a1a',
+                          bgcolor: 'background.paper',
                           border: '1px solid',
-                          borderColor: isRelated ? 'success.main' : '#333',
+                          borderColor: isRelated ? 'success.main' : 'divider',
                           height: '100%',
                           display: 'flex',
                           flexDirection: 'column',
@@ -133,7 +133,8 @@ const ContextCards = () => {
                             <Chip
                               label={card.id}
                               size="small"
-                              sx={{ bgcolor: '#2a2a2a', color: '#aaa', fontFamily: 'monospace' }}
+                              variant="outlined"
+                              sx={{ fontFamily: 'monospace' }}
                             />
                             {isRelated && (
                               <Chip
@@ -146,11 +147,11 @@ const ContextCards = () => {
                           </Box>
                           <Typography
                             variant="subtitle1"
-                            sx={{ color: 'white', fontWeight: 600, mt: 1 }}
+                            sx={{ fontWeight: 600, mt: 1 }}
                           >
                             {card.title}
                           </Typography>
-                          <Typography variant="body2" sx={{ color: '#bbb', mt: 1 }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
                             {card.description}
                           </Typography>
                         </CardContent>
@@ -158,7 +159,7 @@ const ContextCards = () => {
                         <CardActions sx={{ px: 2, pb: 2 }}>
                           <Button
                             variant={isRelated ? 'contained' : 'outlined'}
-                            color={isRelated ? 'success' : 'inherit'}
+                            color={isRelated ? 'success' : 'primary'}
                             size="small"
                             fullWidth
                             startIcon={
@@ -169,11 +170,6 @@ const ContextCards = () => {
                               textTransform: 'none',
                               fontWeight: 500,
                               transition: 'all 0.15s',
-                              ...(!isRelated && {
-                                color: '#888',
-                                borderColor: '#444',
-                                '&:hover': { borderColor: '#888', color: 'white' },
-                              }),
                             }}
                           >
                             {isRelated ? 'Relacionado' : 'Relacionar'}
@@ -186,7 +182,7 @@ const ContextCards = () => {
               </Grid>
 
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2 }}>
-                <Typography variant="body2" sx={{ color: '#666' }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                   {relatedCount} de {cards.length}{' '}
                   {relatedCount === 1 ? 'contexto relacionado' : 'contextos relacionados'}
                 </Typography>

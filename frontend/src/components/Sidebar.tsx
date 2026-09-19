@@ -28,8 +28,7 @@ const Sidebar = () => {
       {/* ── Brand ── */}
       <Typography
         variant="h6"
-        color="primary"
-        sx={{ mb: 2, fontWeight: 'bold', cursor: 'pointer' }}
+        sx={{ mb: 2, fontWeight: 'bold', cursor: 'pointer', color: 'primary.main' }}
         onClick={() => navigate('/')}
       >
         Card Generator

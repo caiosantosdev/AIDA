@@ -53,18 +53,31 @@ const ChatInput = ({ onSend }: ChatInputProps) => {
         disabled={loading}
         sx={{
           '& .MuiOutlinedInput-root': {
-            bgcolor: '#212121',
+            bgcolor: '#F5F2EB',
             borderRadius: 3,
-            color: 'white',
+            color: '#000000',
             pr: 1,
+            border: '2px solid #E2DDD5',
+            background: 'linear-gradient(#F5F2EB, #F5F2EB) padding-box, linear-gradient(#E2DDD5, #E2DDD5) border-box',
+            transition: 'box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease',
             '& fieldset': {
-              borderColor: '#333',
+              border: 'none',
             },
-            '&:hover fieldset': {
-              borderColor: '#444',
+            '&:hover': {
+              border: '2px solid #D5CFC5',
+              background: 'linear-gradient(#F5F2EB, #F5F2EB) padding-box, linear-gradient(#D5CFC5, #D5CFC5) border-box',
             },
-            '&.Mui-focused fieldset': {
-              borderColor: '#666',
+            '&.Mui-focused': {
+              border: '2px solid transparent',
+              background: 'linear-gradient(#F5F2EB, #F5F2EB) padding-box, linear-gradient(135deg, #1565C0 0%, #1E88E5 50%, #42A5F5 100%) border-box',
+              boxShadow: '0 0 12px rgba(30, 136, 229, 0.25)',
+            },
+            '& input, & textarea': {
+              color: '#000000',
+              '&::placeholder': {
+                color: '#666666',
+                opacity: 1,
+              },
             },
           },
         }}
@@ -76,17 +89,17 @@ const ChatInput = ({ onSend }: ChatInputProps) => {
                   onClick={handleSend}
                   disabled={isInvalid || loading}
                   sx={{
-                    bgcolor: isInvalid ? 'transparent' : 'white',
-                    color: isInvalid ? '#666' : 'black',
+                    bgcolor: isInvalid ? 'transparent' : 'primary.main',
+                    color: isInvalid ? '#9E9E9E' : '#FFFFFF',
                     borderRadius: 1.5,
                     width: 32,
                     height: 32,
                     '&:hover': {
-                      bgcolor: isInvalid ? 'transparent' : '#e0e0e0',
+                      bgcolor: isInvalid ? 'transparent' : 'primary.dark',
                     },
                     '&.Mui-disabled': {
                       bgcolor: 'transparent',
-                      color: '#444',
+                      color: '#BDBDBD',
                     },
                   }}
                 >

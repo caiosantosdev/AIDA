@@ -45,7 +45,7 @@ const TicketCarousel = ({ tickets, onChoose, loading = false }: TicketCarouselPr
               width: i === currentIndex ? 24 : 8,
               height: 8,
               borderRadius: 4,
-              bgcolor: i === currentIndex ? '#7c3aed' : '#444',
+              bgcolor: i === currentIndex ? 'primary.main' : 'action.disabled',
               cursor: 'pointer',
               transition: 'all 0.2s',
             }}
@@ -60,7 +60,7 @@ const TicketCarousel = ({ tickets, onChoose, loading = false }: TicketCarouselPr
             <IconButton
               onClick={handlePrev}
               disabled={currentIndex === 0}
-              sx={{ mt: 1, color: '#aaa', '&:hover': { color: 'white' } }}
+              sx={{ mt: 1, color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
             >
               <ArrowBackIosNewIcon />
             </IconButton>
@@ -71,8 +71,9 @@ const TicketCarousel = ({ tickets, onChoose, loading = false }: TicketCarouselPr
           elevation={0}
           sx={{
             flexGrow: 1,
-            bgcolor: '#1a1a1a',
-            border: '1px solid #333',
+            bgcolor: 'background.paper',
+            border: 1,
+            borderColor: 'divider',
             borderRadius: 2,
             overflow: 'hidden',
           }}
@@ -82,17 +83,18 @@ const TicketCarousel = ({ tickets, onChoose, loading = false }: TicketCarouselPr
             sx={{
               px: 2,
               py: 1.5,
-              bgcolor: '#111',
-              borderBottom: '1px solid #2a2a2a',
+              bgcolor: 'action.hover',
+              borderBottom: 1,
+              borderColor: 'divider',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
-            <Typography variant="caption" sx={{ color: '#888', fontFamily: 'monospace' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontFamily: 'monospace' }}>
               ticket-opcao-{currentIndex + 1}.md
             </Typography>
-            <Typography variant="caption" sx={{ color: '#666' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Opção {currentIndex + 1} de {tickets.length} — edite livremente antes de escolher
             </Typography>
           </Box>
@@ -108,8 +110,8 @@ const TicketCarousel = ({ tickets, onChoose, loading = false }: TicketCarouselPr
               '& .MuiOutlinedInput-root': {
                 fontFamily: 'monospace',
                 fontSize: '0.85rem',
-                color: '#e0e0e0',
-                bgcolor: '#1a1a1a',
+                color: 'text.primary',
+                bgcolor: 'background.paper',
                 borderRadius: 0,
                 '& fieldset': { border: 'none' },
               },
@@ -122,7 +124,7 @@ const TicketCarousel = ({ tickets, onChoose, loading = false }: TicketCarouselPr
             <IconButton
               onClick={handleNext}
               disabled={currentIndex === tickets.length - 1}
-              sx={{ mt: 1, color: '#aaa', '&:hover': { color: 'white' } }}
+              sx={{ mt: 1, color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
             >
               <ArrowForwardIosIcon />
             </IconButton>

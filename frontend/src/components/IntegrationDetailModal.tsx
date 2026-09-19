@@ -43,7 +43,7 @@ const IntegrationDetailModal = ({ integration, onClose }: Props) => {
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ borderBottom: '1px solid #2a2a2a', pb: 2 }}>
+      <DialogTitle sx={{ borderBottom: 1, borderColor: 'divider', pb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Typography variant="h6" component="span" sx={{ fontWeight: 600 }}>
             Detalhes da Integração
@@ -82,7 +82,7 @@ const IntegrationDetailModal = ({ integration, onClose }: Props) => {
             color={liveIntegration.status === 'Erro' ? 'error' : 'warning'}
             sx={{ height: 6 }}
           />
-          <Typography variant="caption" sx={{ color: '#888', px: 3, display: 'block', mt: 0.5 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', px: 3, display: 'block', mt: 0.5 }}>
             Recuperando contexto… {Math.round(liveIntegration.progress)}%
           </Typography>
         </Box>
@@ -103,7 +103,7 @@ const IntegrationDetailModal = ({ integration, onClose }: Props) => {
           slotProps={{ input: { readOnly: true } }}
         />
 
-        <Divider sx={{ borderColor: '#2a2a2a' }} />
+        <Divider />
 
         <TextField
           label="Chave da API (API Key)"
@@ -154,8 +154,8 @@ const IntegrationDetailModal = ({ integration, onClose }: Props) => {
         />
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: '1px solid #2a2a2a' }}>
-        <Button onClick={onClose} sx={{ color: '#aaa' }}>
+      <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+        <Button onClick={onClose}>
           Fechar
         </Button>
       </DialogActions>

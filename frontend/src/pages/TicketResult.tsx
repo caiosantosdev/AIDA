@@ -146,8 +146,9 @@ const TicketResult = () => {
                 key={index}
                 elevation={0}
                 sx={{
-                  bgcolor: '#1a1a1a',
-                  border: '1px solid #2a2a2a',
+                  bgcolor: 'background.paper',
+                  border: 1,
+                  borderColor: 'divider',
                   borderRadius: 2,
                   overflow: 'hidden',
                 }}
@@ -157,8 +158,9 @@ const TicketResult = () => {
                   sx={{
                     px: 2,
                     py: 1.5,
-                    bgcolor: '#111',
-                    borderBottom: '1px solid #2a2a2a',
+                    bgcolor: 'action.hover',
+                    borderBottom: 1,
+                    borderColor: 'divider',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -170,12 +172,12 @@ const TicketResult = () => {
                     <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#28c840' }} />
                     <Typography
                       variant="caption"
-                      sx={{ color: '#888', fontFamily: 'monospace', ml: 1 }}
+                      sx={{ color: 'text.secondary', fontFamily: 'monospace', ml: 1 }}
                     >
                       ticket-{index + 1}.md
                     </Typography>
                   </Box>
-                  <Typography variant="caption" sx={{ color: '#555' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     Ticket {index + 1} de {tickets.length}
                   </Typography>
                 </Box>
@@ -189,7 +191,7 @@ const TicketResult = () => {
                     fontFamily: 'monospace',
                     fontSize: '0.875rem',
                     lineHeight: 1.75,
-                    color: '#e0e0e0',
+                    color: 'text.primary',
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
                     overflowX: 'auto',
@@ -198,7 +200,7 @@ const TicketResult = () => {
                   {ticket}
                 </Box>
 
-                <Divider sx={{ borderColor: '#2a2a2a' }} />
+                <Divider />
 
                 {/* Per-ticket copy */}
                 <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end' }}>
@@ -207,11 +209,7 @@ const TicketResult = () => {
                     size="small"
                     startIcon={copiedIndex === index ? <CheckIcon /> : <ContentCopyIcon />}
                     onClick={() => handleCopy(ticket, index)}
-                    color={copiedIndex === index ? 'success' : 'inherit'}
-                    sx={{
-                      color: copiedIndex === index ? undefined : '#aaa',
-                      borderColor: copiedIndex === index ? undefined : '#444',
-                    }}
+                    color={copiedIndex === index ? 'success' : 'primary'}
                   >
                     {copiedIndex === index ? 'Copiado!' : 'Copiar'}
                   </Button>

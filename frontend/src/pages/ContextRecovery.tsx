@@ -202,17 +202,19 @@ const ContextRecovery = () => {
                   key={integration.id}
                   onClick={() => setSelectedIntegration(integration)}
                   sx={{
-                    border: '1px solid #2a2a2a',
+                    bgcolor: 'background.paper',
+                    border: 1,
+                    borderColor: 'divider',
                     borderRadius: 2,
                     px: 2.5,
                     py: 1.5,
-                    '&:hover': { borderColor: '#7c3aed', bgcolor: '#1a1a1a' },
+                    '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
                   }}
                 >
                   <ListItemText
                     primary={buildIntegrationTitle(integration.platform, integration.projectUrl)}
                     slotProps={{
-                      primary: { sx: { color: 'white', fontWeight: 500, fontSize: '0.9rem' } },
+                      primary: { sx: { color: 'text.primary', fontWeight: 500, fontSize: '0.9rem' } },
                     }}
                   />
                   <Chip
@@ -234,30 +236,26 @@ const ContextRecovery = () => {
                 justifyContent: 'center',
                 gap: 2,
                 pt: 6,
-                color: '#555',
+                color: 'text.secondary',
               }}
             >
-              <ExtensionOffIcon sx={{ fontSize: 72, color: '#333' }} />
-              <Typography variant="h6" sx={{ color: '#555' }}>
+              <ExtensionOffIcon sx={{ fontSize: 72, color: 'text.disabled' }} />
+              <Typography variant="h6" sx={{ color: 'text.primary' }}>
                 Nenhuma integração configurada
               </Typography>
               <Typography
                 variant="body2"
-                sx={{ color: '#444', textAlign: 'center', maxWidth: 440, lineHeight: 1.7 }}
+                sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 440, lineHeight: 1.7 }}
               >
                 Conecte o Trello para que o sistema possa recuperar o histórico de cards do seu
                 projeto e gerar tickets com muito mais contexto.
               </Typography>
               <Button
                 variant="outlined"
+                color="primary"
                 startIcon={<AddCircleIcon />}
                 onClick={handleOpen}
-                sx={{
-                  mt: 1,
-                  color: '#777',
-                  borderColor: '#333',
-                  '&:hover': { borderColor: '#666', color: 'white' },
-                }}
+                sx={{ mt: 1 }}
               >
                 Adicionar Integração
               </Button>
@@ -276,7 +274,7 @@ const ContextRecovery = () => {
 
       {/* ── Add Integration Dialog ── */}
       <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ borderBottom: 1, borderColor: 'divider', pb: 2 }}>
+        <DialogTitle sx={{ color: 'white', borderBottom: '1px solid #2a2a2a', pb: 2 }}>
           Nova Integração
         </DialogTitle>
 
@@ -350,8 +348,8 @@ const ContextRecovery = () => {
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-          <Button onClick={handleClose} disabled={saving}>
+        <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: '1px solid #2a2a2a' }}>
+          <Button onClick={handleClose} disabled={saving} sx={{ color: '#aaa' }}>
             Cancelar
           </Button>
           <Button

@@ -1,11 +1,10 @@
 import { createTheme } from '@mui/material/styles';
-import { blue } from '@mui/material/colors';
 
 export const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: blue[600],
+      main: '#1E88E5',
     },
     background: {
       default: '#FFFFFF',
@@ -13,3 +12,4 @@ export const theme = createTheme({
     },
   },
 });
+

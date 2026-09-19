@@ -1,5 +1,5 @@
 import { Box, TextField, InputAdornment, IconButton, CircularProgress } from '@mui/material';
-import { useState, KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import SendIcon from '@mui/icons-material/Send';
 
 interface ChatInputProps {

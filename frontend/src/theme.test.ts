@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { blue } from '@mui/material/colors';
 import { theme } from './theme';
 
 describe('Tema Visual (MUI Theme)', () => {
@@ -7,8 +6,8 @@ describe('Tema Visual (MUI Theme)', () => {
     expect(theme.palette.mode).toBe('light');
   });
 
-  it('deve configurar a cor primária como blue[600] (#1e88e5)', () => {
-    expect(theme.palette.primary.main).toBe(blue[600]);
+  it('deve configurar a cor primária como blue[600] (#1E88E5)', () => {
+    expect(theme.palette.primary.main).toBe('#1E88E5');
   });
 
   it('deve configurar o fundo padrão como branco (#FFFFFF)', () => {
@@ -19,3 +18,4 @@ describe('Tema Visual (MUI Theme)', () => {
     expect(theme.palette.background.paper).toBe('#F8F9FA');
   });
 });
+

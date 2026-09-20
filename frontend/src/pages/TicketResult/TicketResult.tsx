@@ -5,16 +5,33 @@ import {
   Box,
   Button,
   Divider,
-  Paper,
   Snackbar,
   Typography,
 } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import AddIcon from '@mui/icons-material/Add';
-import Sidebar from '../components/Sidebar';
-import { useCardStore } from '../store/cardStore';
-import { useTicketHistoryStore } from '../store/ticketHistoryStore';
+import Sidebar from '../../components/Sidebar';
+import { useCardStore } from '../../store/cardStore';
+import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
+import {
+  PageContainer,
+  PageMain,
+  ContentContainer,
+  PageTitle,
+} from '../../styles/common.styles';
+import {
+  ResultHeader,
+  HeaderActions,
+  TicketListContainer,
+  TicketPaper,
+  FileBar,
+  FileBarLeft,
+  FileNameTypography,
+  MarkdownPre,
+  TicketActionFooter,
+  WindowDot,
+} from './TicketResult.styles';
 
 interface LocationState {
   tickets?: string[];
@@ -79,46 +96,27 @@ const TicketResult = () => {
   const allText = tickets.join('\n\n---\n\n');
 
   return (
-    <Box sx={{ display: 'flex', width: '100%', height: '100%' }}>
+    <PageContainer>
       <Sidebar />
 
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          p: 4,
-        }}
-      >
-        <Box sx={{ maxWidth: 860, mx: 'auto', width: '100%' }}>
+      <PageMain>
+        <ContentContainer>
           {/* ── Header ── */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 2,
-              mb: 4,
-            }}
-          >
+          <ResultHeader>
             <Box>
-              <Typography variant="h5" sx={{ fontWeight: 600 }}>
+              <PageTitle variant="h5">
                 {isHistoryView
                   ? historySession!.title
                   : tickets.length === 1 ? 'Ticket Gerado!' : `${tickets.length} Tickets Gerados!`}
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+              </PageTitle>
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
                 {isHistoryView
                   ? 'Visualizando sessão do histórico.'
                   : 'Revise e copie os tickets em Markdown prontos para uso.'}
               </Typography>
             </Box>
 
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <HeaderActions>
               <Button
                 variant="outlined"
                 startIcon={copiedIndex === 'all' ? <CheckIcon /> : <ContentCopyIcon />}
@@ -136,74 +134,37 @@ const TicketResult = () => {
               >
                 Novo Ticket
               </Button>
-            </Box>
-          </Box>
+            </HeaderActions>
+          </ResultHeader>
 
           {/* ── Ticket blocks ── */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <TicketListContainer>
             {tickets.map((ticket, index) => (
-              <Paper
-                key={index}
-                elevation={0}
-                sx={{
-                  bgcolor: 'background.paper',
-                  border: 1,
-                  borderColor: 'divider',
-                  borderRadius: 2,
-                  overflow: 'hidden',
-                }}
-              >
+              <TicketPaper key={index} elevation={0}>
                 {/* File bar */}
-                <Box
-                  sx={{
-                    px: 2,
-                    py: 1.5,
-                    bgcolor: 'action.hover',
-                    borderBottom: 1,
-                    borderColor: 'divider',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#ff5f57' }} />
-                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#febc2e' }} />
-                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#28c840' }} />
-                    <Typography
-                      variant="caption"
-                      sx={{ color: 'text.secondary', fontFamily: 'monospace', ml: 1 }}
-                    >
+                <FileBar>
+                  <FileBarLeft>
+                    <WindowDot variant="close" />
+                    <WindowDot variant="minimize" />
+                    <WindowDot variant="maximize" />
+                    <FileNameTypography variant="caption">
                       ticket-{index + 1}.md
-                    </Typography>
-                  </Box>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    </FileNameTypography>
+                  </FileBarLeft>
+                  <Typography variant="caption" color="textSecondary">
                     Ticket {index + 1} de {tickets.length}
                   </Typography>
-                </Box>
+                </FileBar>
 
                 {/* Markdown content */}
-                <Box
-                  component="pre"
-                  sx={{
-                    m: 0,
-                    p: 3,
-                    fontFamily: 'monospace',
-                    fontSize: '0.875rem',
-                    lineHeight: 1.75,
-                    color: 'text.primary',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    overflowX: 'auto',
-                  }}
-                >
+                <MarkdownPre>
                   {ticket}
-                </Box>
+                </MarkdownPre>
 
                 <Divider />
 
                 {/* Per-ticket copy */}
-                <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end' }}>
+                <TicketActionFooter>
                   <Button
                     variant="outlined"
                     size="small"
@@ -213,12 +174,12 @@ const TicketResult = () => {
                   >
                     {copiedIndex === index ? 'Copiado!' : 'Copiar'}
                   </Button>
-                </Box>
-              </Paper>
+                </TicketActionFooter>
+              </TicketPaper>
             ))}
-          </Box>
-        </Box>
-      </Box>
+          </TicketListContainer>
+        </ContentContainer>
+      </PageMain>
 
       <Snackbar
         open={snackOpen}
@@ -230,7 +191,7 @@ const TicketResult = () => {
           {snackMessage}
         </Alert>
       </Snackbar>
-    </Box>
+    </PageContainer>
   );
 };
 

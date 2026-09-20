@@ -1,11 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Chip, CircularProgress, Typography } from '@mui/material';
-import Sidebar from '../components/Sidebar';
-import TicketCarousel from '../components/TicketCarousel';
-import { confirmFinalTicket } from '../services/api';
-import { useCardStore } from '../store/cardStore';
-import { useTicketHistoryStore } from '../store/ticketHistoryStore';
+import { Alert, CircularProgress, Typography } from '@mui/material';
+import Sidebar from '../../components/Sidebar';
+import TicketCarousel from '../../components/TicketCarousel';
+import { confirmFinalTicket } from '../../services/api';
+import { useCardStore } from '../../store/cardStore';
+import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
+import {
+  PageContainer,
+  PageMain,
+  ContentContainer,
+  PageTitle,
+} from '../../styles/common.styles';
+import {
+  HeaderRow,
+  CounterBox,
+  CounterChip,
+  ChooseHighlight,
+  ProgressBarContainer,
+  ProgressSegment,
+  LoadingContainer,
+} from './TicketOptions.styles';
 
 const TicketOptions = () => {
   const navigate = useNavigate();
@@ -21,17 +36,12 @@ const TicketOptions = () => {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // redirecionar para a página inicial se o usuário chegar aqui sem dados.
-
-
-  // Usando uma ref para que não seja reativado quando ticketSets mudar mais tarde.
-  const wasEmptyOnMount = useRef(ticketSets.length === 0);
-
+  // Redirecionar para a página inicial se o usuário chegar aqui sem dados.
   useEffect(() => {
-    if (wasEmptyOnMount.current) navigate('/');
-  }, [navigate]);
+    if (ticketSets.length === 0) navigate('/');
+  }, [ticketSets.length, navigate]);
 
-  if (wasEmptyOnMount.current) return null;
+  if (ticketSets.length === 0) return null;
 
   const totalSteps = ticketSets.length;
   const isLastStep = currentStep === totalSteps - 1;
@@ -46,7 +56,6 @@ const TicketOptions = () => {
       setCurrentStep((prev) => prev + 1);
       return;
     }
-
 
     // Enviar todas as seleções para o backend e depois navegar.
     setConfirming(true);
@@ -63,77 +72,46 @@ const TicketOptions = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', width: '100%', height: '100%' }}>
+    <PageContainer>
       <Sidebar />
 
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          p: 4,
-        }}
-      >
-        <Box sx={{ maxWidth: 860, mx: 'auto', width: '100%' }}>
+      <PageMain>
+        <ContentContainer>
           {/* ── Header ── */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 2,
-              mb: 1,
-            }}
-          >
-            <Typography variant="h5" sx={{ fontWeight: 600 }}>
+          <HeaderRow>
+            <PageTitle variant="h5">
               Escolha a Melhor Versão
-            </Typography>
+            </PageTitle>
 
             {/* Step counter chip */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            <CounterBox>
+              <Typography variant="body2" color="textSecondary">
                 Ticket
               </Typography>
-              <Chip
+              <CounterChip
                 label={`${currentStep + 1} / ${totalSteps}`}
                 color="primary"
-                sx={{
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  height: 32,
-                  px: 0.5,
-                }}
               />
-            </Box>
-          </Box>
+            </CounterBox>
+          </HeaderRow>
 
-          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
             Compare as duas opções, edite se necessário e clique em{' '}
-            <strong style={{ color: '#4caf50' }}>Escolher</strong>{' '}
+            <ChooseHighlight>Escolher</ChooseHighlight>{' '}
             {isLastStep
               ? 'para finalizar e enviar todos os tickets.'
               : `para avançar para o ticket ${currentStep + 2}.`}
           </Typography>
 
           {/* Progress bar */}
-          <Box sx={{ display: 'flex', gap: 1, mb: 4 }}>
+          <ProgressBarContainer>
             {ticketSets.map((_, i) => (
-              <Box
+              <ProgressSegment
                 key={i}
-                sx={{
-                  height: 4,
-                  flex: 1,
-                  borderRadius: 2,
-                  bgcolor: i <= currentStep ? 'primary.main' : 'divider',
-                  transition: 'background-color 0.3s',
-                }}
+                $active={i <= currentStep}
               />
             ))}
-          </Box>
+          </ProgressBarContainer>
 
           {error && (
             <Alert severity="error" sx={{ mb: 3 }}>
@@ -142,9 +120,9 @@ const TicketOptions = () => {
           )}
 
           {confirming ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+            <LoadingContainer>
               <CircularProgress />
-            </Box>
+            </LoadingContainer>
           ) : (
             // key={currentStep} forces TicketCarousel to remount on each step,
             // resetting its internal carousel index and edited-text state.
@@ -155,9 +133,9 @@ const TicketOptions = () => {
               loading={confirming}
             />
           )}
-        </Box>
-      </Box>
-    </Box>
+        </ContentContainer>
+      </PageMain>
+    </PageContainer>
   );
 };
 

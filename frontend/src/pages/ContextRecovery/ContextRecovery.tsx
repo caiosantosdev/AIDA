@@ -4,9 +4,6 @@ import {
   Typography,
   Button,
   Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   FormControl,
   InputLabel,
   Select,
@@ -16,22 +13,37 @@ import {
   Divider,
   InputAdornment,
   IconButton,
-  List,
-  ListItemButton,
   ListItemText,
   Chip,
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material';
 import AddCircleIcon from '@mui/icons-material/AddCircle';
-import ExtensionOffIcon from '@mui/icons-material/ExtensionOff';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { useSnackbar } from 'notistack';
-import Sidebar from '../components/Sidebar';
-import IntegrationDetailModal from '../components/IntegrationDetailModal';
-import { connectTrello } from '../services/api';
-import { useIntegrationStore } from '../store/integrationStore';
-import type { Integration, IntegrationPlatform } from '../types/api';
+import Sidebar from '../../components/Sidebar';
+import IntegrationDetailModal from '../../components/IntegrationDetailModal';
+import { connectTrello } from '../../services/api';
+import { useIntegrationStore } from '../../store/integrationStore';
+import {
+  PageContainer,
+  PageMain,
+  ContentContainer,
+  PageTitle,
+} from '../../styles/common.styles';
+import {
+  RecoveryHeader,
+  IntegrationList,
+  IntegrationListItem,
+  EmptyStateContainer,
+  EmptyStateIcon,
+  EmptyStateDescription,
+  DialogHeader,
+  DialogBody,
+  DialogFooter,
+  CancelButton,
+} from './ContextRecovery.styles';
+import type { Integration, IntegrationPlatform } from '../../types/api';
 
 interface TrelloFormState {
   apiKey: string;
@@ -146,37 +158,18 @@ const ContextRecovery = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', width: '100%', height: '100%' }}>
+    <PageContainer>
       <Sidebar />
 
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          p: 4,
-        }}
-      >
-        <Box sx={{ maxWidth: 860, mx: 'auto', width: '100%' }}>
+      <PageMain>
+        <ContentContainer>
           {/* Page header */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 2,
-              mb: 4,
-            }}
-          >
+          <RecoveryHeader>
             <Box>
-              <Typography variant="h5" sx={{ fontWeight: 600 }}>
+              <PageTitle variant="h5">
                 Recuperação de Contexto
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+              </PageTitle>
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
                 Conecte plataformas ágeis para enriquecer a geração de tickets com histórico real
                 do seu projeto.
               </Typography>
@@ -190,26 +183,17 @@ const ContextRecovery = () => {
             >
               Adicionar Integração
             </Button>
-          </Box>
+          </RecoveryHeader>
 
           <Divider sx={{ mb: 4 }} />
 
           {/* Integration list */}
           {integrations.length > 0 ? (
-            <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <IntegrationList disablePadding>
               {integrations.map((integration) => (
-                <ListItemButton
+                <IntegrationListItem
                   key={integration.id}
                   onClick={() => setSelectedIntegration(integration)}
-                  sx={{
-                    bgcolor: 'background.paper',
-                    border: 1,
-                    borderColor: 'divider',
-                    borderRadius: 2,
-                    px: 2.5,
-                    py: 1.5,
-                    '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
-                  }}
                 >
                   <ListItemText
                     primary={buildIntegrationTitle(integration.platform, integration.projectUrl)}
@@ -223,33 +207,20 @@ const ContextRecovery = () => {
                     size="small"
                     sx={{ ml: 2, flexShrink: 0 }}
                   />
-                </ListItemButton>
+                </IntegrationListItem>
               ))}
-            </List>
+            </IntegrationList>
           ) : (
             /* Empty state */
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 2,
-                pt: 6,
-                color: 'text.secondary',
-              }}
-            >
-              <ExtensionOffIcon sx={{ fontSize: 72, color: 'text.disabled' }} />
-              <Typography variant="h6" sx={{ color: 'text.primary' }}>
+            <EmptyStateContainer>
+              <EmptyStateIcon />
+              <Typography variant="h6" color="textPrimary">
                 Nenhuma integração configurada
               </Typography>
-              <Typography
-                variant="body2"
-                sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 440, lineHeight: 1.7 }}
-              >
+              <EmptyStateDescription variant="body2">
                 Conecte o Trello para que o sistema possa recuperar o histórico de cards do seu
                 projeto e gerar tickets com muito mais contexto.
-              </Typography>
+              </EmptyStateDescription>
               <Button
                 variant="outlined"
                 color="primary"
@@ -259,10 +230,10 @@ const ContextRecovery = () => {
               >
                 Adicionar Integração
               </Button>
-            </Box>
+            </EmptyStateContainer>
           )}
-        </Box>
-      </Box>
+        </ContentContainer>
+      </PageMain>
 
       {/* ── Detail Modal ── */}
       {selectedIntegration && (
@@ -274,11 +245,11 @@ const ContextRecovery = () => {
 
       {/* ── Add Integration Dialog ── */}
       <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ color: 'white', borderBottom: '1px solid #2a2a2a', pb: 2 }}>
+        <DialogHeader>
           Nova Integração
-        </DialogTitle>
+        </DialogHeader>
 
-        <DialogContent sx={{ pt: '24px !important', display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogBody>
           {/* Platform selector */}
           <FormControl fullWidth>
             <InputLabel id="platform-label">Plataforma</InputLabel>
@@ -346,12 +317,12 @@ const ContextRecovery = () => {
               />
             </>
           )}
-        </DialogContent>
+        </DialogBody>
 
-        <DialogActions sx={{ px: 3, pb: 3, pt: 2, borderTop: '1px solid #2a2a2a' }}>
-          <Button onClick={handleClose} disabled={saving} sx={{ color: '#aaa' }}>
+        <DialogFooter>
+          <CancelButton onClick={handleClose} disabled={saving}>
             Cancelar
-          </Button>
+          </CancelButton>
           <Button
             variant="contained"
             color="primary"
@@ -361,9 +332,9 @@ const ContextRecovery = () => {
           >
             {saving ? 'Salvando...' : 'Salvar'}
           </Button>
-        </DialogActions>
+        </DialogFooter>
       </Dialog>
-    </Box>
+    </PageContainer>
   );
 };
 

@@ -12,6 +12,16 @@ export const PageContainer = styled(Box)(({ theme }) => ({
 }));
 
 /**
+ * Container raiz da aplicação que ocupa a janela inteira (viewport).
+ */
+export const AppContainer = styled(Box)(() => ({
+  display: 'flex',
+  height: '100vh',
+  width: '100vw',
+  overflow: 'hidden',
+}));
+
+/**
  * Área principal da página com suporte a rolagem vertical e preenchimento padrão.
  * Renderiza semanticamente como elemento <main>.
  */

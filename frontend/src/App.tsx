@@ -1,7 +1,8 @@
-import { ThemeProvider, CssBaseline, Box } from '@mui/material';
+import { ThemeProvider, CssBaseline } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { theme } from './theme';
+import { AppContainer } from './styles/common.styles';
 import Home from './pages/Home';
 import ContextCards from './pages/ContextCards';
 import TicketOptions from './pages/TicketOptions';
@@ -18,7 +19,7 @@ function App() {
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
           autoHideDuration={4000}
         >
-          <Box sx={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
+          <AppContainer>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/context-cards" element={<ContextCards />} />
@@ -26,7 +27,7 @@ function App() {
               <Route path="/ticket-result" element={<TicketResult />} />
               <Route path="/integrations" element={<ContextRecovery />} />
             </Routes>
-          </Box>
+          </AppContainer>
         </SnackbarProvider>
       </ThemeProvider>
     </BrowserRouter>

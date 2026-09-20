@@ -4,6 +4,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { theme } from '../theme';
 import {
   PageContainer,
+  AppContainer,
   PageMain,
   ContentContainer,
   PageTitle,
@@ -11,6 +12,16 @@ import {
 } from './common.styles';
 
 describe('Estilos Comuns Compartilhados (common.styles)', () => {
+  it('deve renderizar AppContainer sob o ThemeProvider', () => {
+    const html = renderToString(
+      <ThemeProvider theme={theme}>
+        <AppContainer data-testid="app-container">Aplicação</AppContainer>
+      </ThemeProvider>
+    );
+    expect(html).toContain('Aplicação');
+    expect(html).toContain('data-testid="app-container"');
+  });
+
   it('deve renderizar PageContainer sob o ThemeProvider', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>

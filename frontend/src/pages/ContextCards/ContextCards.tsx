@@ -1,12 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Box,
   Typography,
-  Card,
   CardContent,
-  CardActions,
-  Button,
   CircularProgress,
   Grid,
   Chip,
@@ -15,10 +11,29 @@ import {
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import Sidebar from '../components/Sidebar';
-import { getContextCards, generateTicketOptions } from '../services/api';
-import { useCardStore } from '../store/cardStore';
-import type { ContextCard, RelationMap } from '../types/api';
+import Sidebar from '../../components/Sidebar';
+import { getContextCards, generateTicketOptions } from '../../services/api';
+import { useCardStore } from '../../store/cardStore';
+import {
+  PageContainer,
+  PageMain,
+  ContentContainer,
+  PageTitle,
+  PageSubtitle,
+} from '../../styles/common.styles';
+import {
+  ContextCardItem,
+  CardHeaderBox,
+  CardIdChip,
+  CardTitle,
+  CardDescription,
+  CardActionFooter,
+  RelationButton,
+  ActionBar,
+  GenerateButton,
+  LoadingContainer,
+} from './ContextCards.styles';
+import type { ContextCard, RelationMap } from '../../types/api';
 
 const ContextCards = () => {
   const navigate = useNavigate();
@@ -74,28 +89,18 @@ const ContextCards = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', width: '100%', height: '100%' }}>
+    <PageContainer>
       <Sidebar />
 
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          p: 4,
-        }}
-      >
-        <Box sx={{ maxWidth: 900, mx: 'auto', width: '100%' }}>
-          <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+      <PageMain>
+        <ContentContainer>
+          <PageTitle variant="h5">
             Contexto do Projeto
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 4 }}>
+          </PageTitle>
+          <PageSubtitle variant="body2">
             Selecione os cards de contexto relevantes para a criação do seu ticket. Os cards
             relacionados serão usados pela IA para gerar opções mais precisas.
-          </Typography>
+          </PageSubtitle>
 
           {error && (
             <Alert severity="error" sx={{ mb: 3 }}>
@@ -104,9 +109,9 @@ const ContextCards = () => {
           )}
 
           {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
+            <LoadingContainer>
               <CircularProgress />
-            </Box>
+            </LoadingContainer>
           ) : (
             <>
               <Grid container spacing={2} sx={{ mb: 4 }}>
@@ -115,26 +120,13 @@ const ContextCards = () => {
 
                   return (
                     <Grid size={{ xs: 12, sm: 6 }} key={card.id}>
-                      <Card
-                        sx={{
-                          bgcolor: 'background.paper',
-                          border: '1px solid',
-                          borderColor: isRelated ? 'success.main' : 'divider',
-                          height: '100%',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          transition: 'border-color 0.2s',
-                        }}
-                      >
+                      <ContextCardItem $isRelated={isRelated}>
                         <CardContent sx={{ flexGrow: 1 }}>
-                          <Box
-                            sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}
-                          >
-                            <Chip
+                          <CardHeaderBox>
+                            <CardIdChip
                               label={card.id}
                               size="small"
                               variant="outlined"
-                              sx={{ fontFamily: 'monospace' }}
                             />
                             {isRelated && (
                               <Chip
@@ -144,20 +136,17 @@ const ContextCards = () => {
                                 variant="outlined"
                               />
                             )}
-                          </Box>
-                          <Typography
-                            variant="subtitle1"
-                            sx={{ fontWeight: 600, mt: 1 }}
-                          >
+                          </CardHeaderBox>
+                          <CardTitle variant="subtitle1">
                             {card.title}
-                          </Typography>
-                          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+                          </CardTitle>
+                          <CardDescription variant="body2">
                             {card.description}
-                          </Typography>
+                          </CardDescription>
                         </CardContent>
 
-                        <CardActions sx={{ px: 2, pb: 2 }}>
-                          <Button
+                        <CardActionFooter>
+                          <RelationButton
                             variant={isRelated ? 'contained' : 'outlined'}
                             color={isRelated ? 'success' : 'primary'}
                             size="small"
@@ -166,27 +155,22 @@ const ContextCards = () => {
                               isRelated ? <CheckCircleIcon /> : <RadioButtonUncheckedIcon />
                             }
                             onClick={() => handleToggleRelation(card.id)}
-                            sx={{
-                              textTransform: 'none',
-                              fontWeight: 500,
-                              transition: 'all 0.15s',
-                            }}
                           >
                             {isRelated ? 'Relacionado' : 'Relacionar'}
-                          </Button>
-                        </CardActions>
-                      </Card>
+                          </RelationButton>
+                        </CardActionFooter>
+                      </ContextCardItem>
                     </Grid>
                   );
                 })}
               </Grid>
 
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2 }}>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              <ActionBar>
+                <Typography variant="body2" color="textSecondary">
                   {relatedCount} de {cards.length}{' '}
                   {relatedCount === 1 ? 'contexto relacionado' : 'contextos relacionados'}
                 </Typography>
-                <Button
+                <GenerateButton
                   variant="contained"
                   color="primary"
                   size="large"
@@ -199,19 +183,15 @@ const ContextCards = () => {
                       <AutoAwesomeIcon />
                     )
                   }
-                  sx={{
-                    px: 4,
-                    py: 1.5,
-                  }}
                 >
                   {generating ? 'Gerando...' : 'Gerar Opções de Ticket'}
-                </Button>
-              </Box>
+                </GenerateButton>
+              </ActionBar>
             </>
           )}
-        </Box>
-      </Box>
-    </Box>
+        </ContentContainer>
+      </PageMain>
+    </PageContainer>
   );
 };
 

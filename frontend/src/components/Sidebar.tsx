@@ -31,7 +31,7 @@ const Sidebar = () => {
         sx={{ mb: 2, fontWeight: 'bold', cursor: 'pointer', color: 'primary.main' }}
         onClick={() => navigate('/')}
       >
-        Card Generator
+        AIDA
       </Typography>
 
       {/* ── Nav ── */}

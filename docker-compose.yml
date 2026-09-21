@@ -17,6 +17,32 @@ services:
       retries: 5
       start_period: 10s
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aida-backend
+    ports:
+      - "5299:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - DOTNET_USE_POLLING_FILE_WATCHER=true
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=aida;Username=postgres;Password=postgres
+    volumes:
+      - ./backend:/app
+      - /app/CardGenerator.API/bin
+      - /app/CardGenerator.API/obj
+      - /app/CardGenerator.Application/bin
+      - /app/CardGenerator.Application/obj
+      - /app/CardGenerator.Domain/bin
+      - /app/CardGenerator.Domain/obj
+      - /app/CardGenerator.Infrastructure/bin
+      - /app/CardGenerator.Infrastructure/obj
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
 

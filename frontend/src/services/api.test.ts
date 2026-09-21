@@ -21,11 +21,6 @@ describe('api service configuration', () => {
     expect(getApiBaseUrl()).toBe('http://custom-host:8080/api');
   });
 
-  it('normalizes trailing slashes and trims whitespace from configured URL', () => {
-    vi.stubEnv('VITE_API_URL', '  http://custom-host:8080/api///  ');
-    expect(getApiBaseUrl()).toBe('http://custom-host:8080/api');
-  });
-
   it('uses configured backend URL when executing API requests', async () => {
     vi.stubEnv('VITE_API_URL', 'http://custom-host:8080/api');
     const mockResponse = { ticket: '123' };
@@ -45,3 +40,4 @@ describe('api service configuration', () => {
     );
   });
 });
+

@@ -9,7 +9,20 @@ import type {
   ConnectTrelloResponse,
 } from '../types/api';
 
-const API_BASE_URL = 'http://localhost:5299/api';
+export const DEFAULT_API_BASE_URL = 'http://localhost:5299/api';
+
+export const getApiBaseUrl = (): string => {
+  const envUrl = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_URL : undefined;
+  if (!envUrl || !envUrl.trim()) {
+    return DEFAULT_API_BASE_URL;
+  }
+  return envUrl.trim().replace(/\/+$/, '');
+};
+
+const getEndpointUrl = (path: string): string => {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${getApiBaseUrl()}${normalizedPath}`;
+};
 
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -20,7 +33,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 export const processCard = async (text: string): Promise<ProcessCardResponse> => {
   const requestBody: ProcessCardRequest = { rawContent: text };
-  const response = await fetch(`${API_BASE_URL}/cards/process`, {
+  const response = await fetch(getEndpointUrl('/cards/process'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(requestBody),
@@ -29,14 +42,14 @@ export const processCard = async (text: string): Promise<ProcessCardResponse> =>
 };
 
 export const getContextCards = async (): Promise<ContextCard[]> => {
-  const response = await fetch(`${API_BASE_URL}/cards/context-cards`);
+  const response = await fetch(getEndpointUrl('/cards/context-cards'));
   return handleResponse<ContextCard[]>(response);
 };
 
 export const generateTicketOptions = async (
   evaluations: ContextCardEvaluation[]
 ): Promise<GenerateTicketOptionsResponse> => {
-  const response = await fetch(`${API_BASE_URL}/cards/generate-ticket-options`, {
+  const response = await fetch(getEndpointUrl('/cards/generate-ticket-options'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ evaluations }),
@@ -46,7 +59,7 @@ export const generateTicketOptions = async (
 
 export const confirmFinalTicket = async (selectedTickets: string[]): Promise<void> => {
   const body: ConfirmFinalTicketRequest = { selectedTickets };
-  const response = await fetch(`${API_BASE_URL}/cards/confirm-final-ticket`, {
+  const response = await fetch(getEndpointUrl('/cards/confirm-final-ticket'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -55,7 +68,7 @@ export const confirmFinalTicket = async (selectedTickets: string[]): Promise<voi
 };
 
 export const connectTrello = async (payload: ConnectTrelloRequest): Promise<ConnectTrelloResponse> => {
-  const response = await fetch(`${API_BASE_URL}/integrations/trello/connect`, {
+  const response = await fetch(getEndpointUrl('/integrations/trello/connect'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

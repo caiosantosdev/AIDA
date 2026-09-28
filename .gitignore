@@ -4,3 +4,6 @@ docs/*
 CLAUDE.MD
 CONTEXT.MD
 .scratch/*
+[Bb]in/
+[Oo]bj/
+.local/

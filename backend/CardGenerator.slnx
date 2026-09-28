@@ -2,5 +2,6 @@
   <Project Path="CardGenerator.API/CardGenerator.API.csproj" />
   <Project Path="CardGenerator.Application/CardGenerator.Application.csproj" />
   <Project Path="CardGenerator.Domain/CardGenerator.Domain.csproj" />
+  <Project Path="CardGenerator.Domain.Tests/CardGenerator.Domain.Tests.csproj" />
   <Project Path="CardGenerator.Infrastructure/CardGenerator.Infrastructure.csproj" />
 </Solution>

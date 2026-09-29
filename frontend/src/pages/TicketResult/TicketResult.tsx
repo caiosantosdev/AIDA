@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Box,
   Button,
+  CircularProgress,
   Divider,
   Snackbar,
   Typography,
@@ -14,6 +15,7 @@ import AddIcon from '@mui/icons-material/Add';
 import Sidebar from '../../components/Sidebar';
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
+import { getChatTickets } from '../../services/api';
 import {
   PageContainer,
   PageMain,
@@ -36,12 +38,16 @@ import {
 interface LocationState {
   tickets?: string[];
   sessionId?: string;
+  chatId?: string;
 }
 
 const TicketResult = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const routeState = location.state as LocationState | null;
+
+  const chatId = searchParams.get('chatId') || routeState?.chatId;
 
   const storeFinalTickets = useCardStore((s) => s.finalTickets);
   const reset = useCardStore((s) => s.reset);
@@ -50,9 +56,48 @@ const TicketResult = () => {
     routeState?.sessionId ? s.getSession(routeState.sessionId) : undefined,
   );
 
-  const tickets: string[] = historySession?.tickets.length
-    ? historySession.tickets
-    : (routeState?.tickets?.length ? routeState.tickets : storeFinalTickets);
+  const [apiTickets, setApiTickets] = useState<string[]>([]);
+  const [loading, setLoading] = useState<boolean>(Boolean(chatId));
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!chatId) return;
+
+    let isMounted = true;
+    getChatTickets(chatId)
+      .then((data) => {
+        if (!isMounted) return;
+        if (!data.isAllChosen) {
+          navigate(`/ticket-options?chatId=${chatId}`, { replace: true });
+          return;
+        }
+        const formatted = data.chosenTickets.map(
+          (t) => `${t.title}\n\n${t.content}`
+        );
+        setApiTickets(formatted);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setError(err instanceof Error ? err.message : 'Erro ao carregar tickets do chat.');
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [chatId, navigate]);
+
+  const tickets: string[] = chatId
+    ? apiTickets
+    : historySession?.tickets.length
+      ? historySession.tickets
+      : routeState?.tickets?.length
+        ? routeState.tickets
+        : storeFinalTickets;
 
   const isHistoryView = Boolean(historySession);
 
@@ -62,11 +107,11 @@ const TicketResult = () => {
   const [snackOpen, setSnackOpen] = useState(false);
 
   useEffect(() => {
-    if (!tickets.length) navigate('/');
-  }, [tickets, navigate]);
+    if (!loading && !tickets.length && !error) {
+      navigate('/');
+    }
+  }, [loading, tickets.length, error, navigate]);
 
-  // Limpar o estado da store quando o usuário sair desta página.
-  // Não limpar se estiver apenas visualizando o histórico.
   useEffect(() => {
     if (isHistoryView) return;
     return () => {
@@ -90,6 +135,34 @@ const TicketResult = () => {
       setSnackOpen(true);
     }
   };
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <Sidebar />
+        <PageMain>
+          <ContentContainer>
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+              <CircularProgress />
+            </Box>
+          </ContentContainer>
+        </PageMain>
+      </PageContainer>
+    );
+  }
+
+  if (error) {
+    return (
+      <PageContainer>
+        <Sidebar />
+        <PageMain>
+          <ContentContainer>
+            <Alert severity="error">{error}</Alert>
+          </ContentContainer>
+        </PageMain>
+      </PageContainer>
+    );
+  }
 
   if (!tickets.length) return null;
 

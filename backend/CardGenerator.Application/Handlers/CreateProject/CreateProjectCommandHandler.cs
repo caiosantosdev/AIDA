@@ -1,0 +1,44 @@
+using CardGenerator.Application.Commands.CreateProject;
+using CardGenerator.Domain.Entities;
+using CardGenerator.Domain.Interfaces;
+using MediatR;
+
+namespace CardGenerator.Application.Handlers.CreateProject;
+
+public class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand, CreateProjectResult>
+{
+    private readonly IProjectRepository _projectRepository;
+    private readonly IIaService _iaService;
+
+    public CreateProjectCommandHandler(IProjectRepository projectRepository, IIaService iaService)
+    {
+        _projectRepository = projectRepository;
+        _iaService = iaService;
+    }
+
+    public async Task<CreateProjectResult> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
+    {
+        var project = new Project(request.Name, request.Scope);
+        var session = project.CreateOnboardingSession();
+
+        var questionSeeds = await _iaService.GenerateOnboardingQuestionsAsync(
+            project.Name,
+            project.Scope,
+            cancellationToken);
+
+        foreach (var seed in questionSeeds)
+        {
+            session.AddQuestion(seed.QuestionText, seed.ProjectPart, seed.Order);
+        }
+
+        await _projectRepository.AddAsync(project, cancellationToken);
+        await _projectRepository.SaveChangesAsync(cancellationToken);
+
+        return new CreateProjectResult(
+            project.Id,
+            project.Name,
+            project.Scope,
+            session.Id,
+            project.CreatedAt);
+    }
+}

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Alert, CircularProgress, Typography } from '@mui/material';
 import Sidebar from '../../components/Sidebar';
 import TicketCarousel from '../../components/TicketCarousel';
-import { confirmFinalTicket } from '../../services/api';
+import { confirmFinalTicket, getChatTickets, chooseTicketDrafts } from '../../services/api';
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
+import type { TicketDraftDto, ChatTicketsResponse } from '../../types/api';
 import {
   PageContainer,
   PageMain,
@@ -24,52 +25,151 @@ import {
 
 const TicketOptions = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const chatId = searchParams.get('chatId') || (location.state as { chatId?: string } | null)?.chatId;
+
+  // Store legacy state fallback
   const ticketSets = useCardStore((s) => s.ticketSets);
   const setFinalTickets = useCardStore((s) => s.setFinalTickets);
   const rawInput = useCardStore((s) => s.rawInput);
   const saveSession = useTicketHistoryStore((s) => s.saveSession);
 
-  // Index do set que o usuário está atualmente decidindo.
+  // Chat-based ticket drafts state
+  const [chatData, setChatData] = useState<ChatTicketsResponse | null>(null);
+  const [loadingChat, setLoadingChat] = useState<boolean>(Boolean(chatId));
+  const [chosenDraftIds, setChosenDraftIds] = useState<string[]>([]);
+
+  // Step counter
   const [currentStep, setCurrentStep] = useState(0);
-  // Acumula as escolhas do usuário para cada etapa antes do envio final.
-  const [selections, setSelections] = useState<string[]>([]);
+  const [legacySelections, setLegacySelections] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Redirecionar para a página inicial se o usuário chegar aqui sem dados.
   useEffect(() => {
-    if (ticketSets.length === 0) navigate('/');
-  }, [ticketSets.length, navigate]);
-
-  if (ticketSets.length === 0) return null;
-
-  const totalSteps = ticketSets.length;
-  const isLastStep = currentStep === totalSteps - 1;
-  const currentOptions = ticketSets[currentStep]?.options ?? [];
-
-  const handleChoose = async (markdown: string) => {
-    const newSelections = [...selections, markdown];
-
-    if (!isLastStep) {
-      // Não é o último passo: salvar a seleção e avançar o carrossel.
-      setSelections(newSelections);
-      setCurrentStep((prev) => prev + 1);
+    if (!chatId) {
+      if (ticketSets.length === 0) {
+        navigate('/');
+      }
       return;
     }
 
-    // Enviar todas as seleções para o backend e depois navegar.
-    setConfirming(true);
-    setError(null);
-    try {
-      await confirmFinalTicket(newSelections);
-      setFinalTickets(newSelections);
-      saveSession(rawInput, newSelections);
-      navigate('/ticket-result', { state: { tickets: newSelections } });
-    } catch {
-      setError('Erro ao confirmar os tickets. Tente novamente.');
-      setConfirming(false);
+    let isMounted = true;
+    getChatTickets(chatId)
+      .then((data) => {
+        if (!isMounted) return;
+        if (data.isAllChosen) {
+          navigate(`/ticket-result?chatId=${chatId}`, { replace: true });
+          return;
+        }
+        setChatData(data);
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setError(err instanceof Error ? err.message : 'Erro ao carregar rascunhos do chat.');
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoadingChat(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [chatId, ticketSets.length, navigate]);
+
+  if (loadingChat) {
+    return (
+      <PageContainer>
+        <Sidebar />
+        <PageMain>
+          <ContentContainer>
+            <LoadingContainer>
+              <CircularProgress />
+            </LoadingContainer>
+          </ContentContainer>
+        </PageMain>
+      </PageContainer>
+    );
+  }
+
+  // Calculate grouped steps if chatData exists
+  let totalSteps: number;
+  let currentOptions: string[] = [];
+  let currentDraftGroup: TicketDraftDto[] = [];
+
+  if (chatData) {
+    // Group drafts by ticketNumber
+    const groupedMap = new Map<number, TicketDraftDto[]>();
+    chatData.drafts.forEach((d) => {
+      const list = groupedMap.get(d.ticketNumber) || [];
+      list.push(d);
+      groupedMap.set(d.ticketNumber, list);
+    });
+
+    const sortedTicketNumbers = Array.from(groupedMap.keys()).sort((a, b) => a - b);
+    totalSteps = sortedTicketNumbers.length;
+
+    if (totalSteps > 0 && currentStep < totalSteps) {
+      const ticketNum = sortedTicketNumbers[currentStep];
+      currentDraftGroup = groupedMap.get(ticketNum) || [];
+      currentOptions = currentDraftGroup.map((d) => `${d.title}\n\n${d.content}`);
+    }
+  } else {
+    // Legacy fallback
+    totalSteps = ticketSets.length;
+    currentOptions = ticketSets[currentStep]?.options ?? [];
+  }
+
+  const isLastStep = currentStep === totalSteps - 1;
+
+  const handleChoose = async (markdown: string, selectedIndex: number) => {
+    if (chatData) {
+      const selectedDraft = currentDraftGroup[selectedIndex];
+      const newChosenIds = selectedDraft ? [...chosenDraftIds, selectedDraft.id] : chosenDraftIds;
+
+      if (!isLastStep) {
+        setChosenDraftIds(newChosenIds);
+        setCurrentStep((prev) => prev + 1);
+        return;
+      }
+
+      setConfirming(true);
+      setError(null);
+      try {
+        await chooseTicketDrafts(chatData.chatId, newChosenIds);
+        navigate(`/ticket-result?chatId=${chatData.chatId}`);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Erro ao confirmar escolhas de ticket.');
+        setConfirming(false);
+      }
+    } else {
+      // Legacy flow
+      const newSelections = [...legacySelections, markdown];
+
+      if (!isLastStep) {
+        setLegacySelections(newSelections);
+        setCurrentStep((prev) => prev + 1);
+        return;
+      }
+
+      setConfirming(true);
+      setError(null);
+      try {
+        await confirmFinalTicket(newSelections);
+        setFinalTickets(newSelections);
+        saveSession(rawInput, newSelections);
+        navigate('/ticket-result', { state: { tickets: newSelections } });
+      } catch {
+        setError('Erro ao confirmar os tickets. Tente novamente.');
+        setConfirming(false);
+      }
     }
   };
+
+  if (totalSteps === 0) return null;
 
   return (
     <PageContainer>
@@ -91,21 +191,22 @@ const TicketOptions = () => {
               <CounterChip
                 label={`${currentStep + 1} / ${totalSteps}`}
                 color="primary"
+                data-testid="ticket-step-chip"
               />
             </CounterBox>
           </HeaderRow>
 
           <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
-            Compare as duas opções, edite se necessário e clique em{' '}
+            Compare as opções geradas, edite se necessário e clique em{' '}
             <ChooseHighlight>Escolher</ChooseHighlight>{' '}
             {isLastStep
-              ? 'para finalizar e enviar todos os tickets.'
+              ? 'para finalizar e salvar a versão definitiva dos tickets.'
               : `para avançar para o ticket ${currentStep + 2}.`}
           </Typography>
 
           {/* Progress bar */}
           <ProgressBarContainer>
-            {ticketSets.map((_, i) => (
+            {Array.from({ length: totalSteps }).map((_, i) => (
               <ProgressSegment
                 key={i}
                 $active={i <= currentStep}
@@ -124,8 +225,6 @@ const TicketOptions = () => {
               <CircularProgress />
             </LoadingContainer>
           ) : (
-            // key={currentStep} forces TicketCarousel to remount on each step,
-            // resetting its internal carousel index and edited-text state.
             <TicketCarousel
               key={currentStep}
               tickets={currentOptions}

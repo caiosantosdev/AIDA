@@ -17,6 +17,11 @@ public static class DependencyInjection
                    .UseSnakeCaseNamingConvention();
         });
 
+        services.AddScoped<CardGenerator.Domain.Interfaces.IProjectRepository, CardGenerator.Infrastructure.Persistence.Repositories.ProjectRepository>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IOnboardingSessionRepository, CardGenerator.Infrastructure.Persistence.Repositories.OnboardingSessionRepository>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IChatRepository, CardGenerator.Infrastructure.Persistence.Repositories.ChatRepository>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IIaService, CardGenerator.Infrastructure.Services.MockIaService>();
+
         return services;
     }
 }

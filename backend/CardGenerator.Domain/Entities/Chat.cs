@@ -3,7 +3,7 @@ using CardGenerator.Domain.Exceptions;
 
 namespace CardGenerator.Domain.Entities;
 
-public class Chat : Entity
+public class Chat : AuditableEntity
 {
     private readonly List<TicketDraft> _ticketDrafts = new();
 
@@ -29,10 +29,25 @@ public class Chat : Entity
     {
     }
 
-    public TicketDraft AddTicketDraft(string title, string content)
+    public TicketDraft AddTicketDraft(int ticketNumber, string title, string content)
     {
-        var draft = new TicketDraft(Id, title, content);
+        var draft = new TicketDraft(Id, ticketNumber, title, content);
         _ticketDrafts.Add(draft);
+        Touch();
         return draft;
+    }
+
+    public void SelectTicketDraft(Guid ticketDraftId)
+    {
+        var draftToSelect = _ticketDrafts.FirstOrDefault(d => d.Id == ticketDraftId)
+            ?? throw new DomainException("Rascunho de ticket não encontrado neste chat.");
+
+        foreach (var draft in _ticketDrafts.Where(d => d.TicketNumber == draftToSelect.TicketNumber && d.Id != ticketDraftId))
+        {
+            draft.Unchoose();
+        }
+
+        draftToSelect.Choose();
+        Touch();
     }
 }

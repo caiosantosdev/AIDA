@@ -39,5 +39,229 @@ describe('api service configuration', () => {
       })
     );
   });
+
+  it('calls getProjectScopes and returns scope list', async () => {
+    const mockScopes = [{ value: 1, name: 'Frontend', label: 'Frontend' }];
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockScopes),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getProjectScopes } = await import('./api');
+    const result = await getProjectScopes();
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/projects/scopes');
+    expect(result).toEqual(mockScopes);
+  });
+
+  it('calls createProject with payload and returns created project', async () => {
+    const mockCreated = { id: 'p1', name: 'Proj 1', scope: 3, onboardingSessionId: 's1', createdAt: '2026-09-29' };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockCreated),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { createProject } = await import('./api');
+    const result = await createProject({ name: 'Proj 1', scope: 3 });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Proj 1', scope: 3 }),
+      })
+    );
+    expect(result).toEqual(mockCreated);
+  });
+
+  it('calls getProjects and returns project list with chats', async () => {
+    const mockProjects = [
+      {
+        id: 'p1',
+        name: 'Sistema AIDA',
+        scope: 3,
+        chats: [{ id: 'c1', name: 'Chat 1', updatedAt: '2026-09-29T10:00:00Z' }],
+        createdAt: '2026-09-29T10:00:00Z',
+        updatedAt: '2026-09-29T10:00:00Z',
+      },
+    ];
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockProjects),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getProjects } = await import('./api');
+    const result = await getProjects();
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/projects');
+    expect(result).toEqual(mockProjects);
+  });
+
+  it('calls updateProject with id and payload', async () => {
+    const mockUpdated = { id: 'p1', name: 'Atualizado', scope: 2, updatedAt: '2026-09-29T12:00:00Z' };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockUpdated),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { updateProject } = await import('./api');
+    const result = await updateProject('p1', { name: 'Atualizado', scope: 2 });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects/p1',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Atualizado', scope: 2 }),
+      })
+    );
+    expect(result).toEqual(mockUpdated);
+  });
+
+  it('calls deleteProject with id', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { deleteProject } = await import('./api');
+    await deleteProject('p1');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects/p1',
+      expect.objectContaining({
+        method: 'DELETE',
+      })
+    );
+  });
+
+  it('calls getProjectOnboarding with projectId', async () => {
+    const mockSession = { id: 's1', projectId: 'p1', isCompleted: false, questions: [] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockSession),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getProjectOnboarding } = await import('./api');
+    const result = await getProjectOnboarding('p1');
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/projects/p1/onboarding');
+    expect(result).toEqual(mockSession);
+  });
+
+  it('calls completeProjectOnboarding with answers payload', async () => {
+    const mockCompleted = { id: 's1', projectId: 'p1', isCompleted: true, questions: [] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockCompleted),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { completeProjectOnboarding } = await import('./api');
+    const answers = [{ questionId: 'q1', answerText: 'Ans 1' }];
+    const result = await completeProjectOnboarding('p1', answers);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects/p1/onboarding/complete',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      })
+    );
+    expect(result).toEqual(mockCompleted);
+  });
+
+  it('calls updateQuestionAnswer with questionId and answerText', async () => {
+    const mockQuestion = { id: 'q1', questionText: 'Q1', answerText: 'Updated Ans', projectPart: 'Architecture', order: 1 };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockQuestion),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { updateQuestionAnswer } = await import('./api');
+    const result = await updateQuestionAnswer('q1', 'Updated Ans');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/onboarding-questions/q1',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answerText: 'Updated Ans' }),
+      })
+    );
+    expect(result).toEqual(mockQuestion);
+  });
+
+  it('calls createChat with projectId and userInput', async () => {
+    const mockCreated = { id: 'c1', projectId: 'p1', userInput: 'Minha demanda', drafts: [], createdAt: '2026-09-29' };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockCreated),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { createChat } = await import('./api');
+    const result = await createChat('p1', 'Minha demanda');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects/p1/chats',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userInput: 'Minha demanda' }),
+      })
+    );
+    expect(result).toEqual(mockCreated);
+  });
+
+  it('calls getChatTickets with chatId', async () => {
+    const mockTickets = { chatId: 'c1', projectId: 'p1', userInput: 'Input', isAllChosen: true, drafts: [], chosenTickets: [] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockTickets),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getChatTickets } = await import('./api');
+    const result = await getChatTickets('c1');
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/chats/c1/tickets');
+    expect(result).toEqual(mockTickets);
+  });
+
+  it('calls chooseTicketDrafts with chatId and chosenDraftIds', async () => {
+    const mockResponse = { chatId: 'c1', projectId: 'p1', userInput: 'Input', isAllChosen: true, drafts: [], chosenTickets: [] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockResponse),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { chooseTicketDrafts } = await import('./api');
+    const chosenDraftIds = ['d1', 'd2'];
+    const result = await chooseTicketDrafts('c1', chosenDraftIds);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/chats/c1/ticket-drafts/choose',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chosenDraftIds }),
+      })
+    );
+    expect(result).toEqual(mockResponse);
+  });
 });
+
+
+
 

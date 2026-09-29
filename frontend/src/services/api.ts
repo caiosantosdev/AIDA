@@ -68,3 +68,111 @@ export const connectTrello = async (payload: ConnectTrelloRequest): Promise<Conn
   });
   return handleResponse<ConnectTrelloResponse>(response);
 };
+
+export const getProjectScopes = async (): Promise<import('../types/api').ProjectScopeDto[]> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects/scopes`);
+  return handleResponse<import('../types/api').ProjectScopeDto[]>(response);
+};
+
+export const getProjects = async (): Promise<import('../types/api').ProjectDto[]> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects`);
+  return handleResponse<import('../types/api').ProjectDto[]>(response);
+};
+
+export const createProject = async (
+  payload: import('../types/api').CreateProjectRequest
+): Promise<import('../types/api').CreateProjectResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<import('../types/api').CreateProjectResponse>(response);
+};
+
+export const updateProject = async (
+  id: string,
+  payload: import('../types/api').UpdateProjectRequest
+): Promise<import('../types/api').UpdateProjectResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<import('../types/api').UpdateProjectResponse>(response);
+};
+
+export const deleteProject = async (id: string): Promise<void> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects/${id}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    throw new Error(`Erro na API: ${response.status} ${response.statusText}`);
+  }
+};
+
+export const getProjectOnboarding = async (
+  projectId: string
+): Promise<import('../types/api').OnboardingSessionDto> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects/${projectId}/onboarding`);
+  return handleResponse<import('../types/api').OnboardingSessionDto>(response);
+};
+
+export const completeProjectOnboarding = async (
+  projectId: string,
+  answers: { questionId: string; answerText: string }[]
+): Promise<import('../types/api').OnboardingSessionDto> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects/${projectId}/onboarding/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answers }),
+  });
+  return handleResponse<import('../types/api').OnboardingSessionDto>(response);
+};
+
+export const updateQuestionAnswer = async (
+  questionId: string,
+  answerText: string
+): Promise<import('../types/api').OnboardingQuestionDto> => {
+  const response = await fetch(`${getApiBaseUrl()}/onboarding-questions/${questionId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answerText }),
+  });
+  return handleResponse<import('../types/api').OnboardingQuestionDto>(response);
+};
+
+export const createChat = async (
+  projectId: string,
+  userInput: string
+): Promise<import('../types/api').CreateChatResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/projects/${projectId}/chats`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userInput }),
+  });
+  return handleResponse<import('../types/api').CreateChatResponse>(response);
+};
+
+export const getChatTickets = async (
+  chatId: string
+): Promise<import('../types/api').ChatTicketsResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/tickets`);
+  return handleResponse<import('../types/api').ChatTicketsResponse>(response);
+};
+
+export const chooseTicketDrafts = async (
+  chatId: string,
+  chosenDraftIds: string[]
+): Promise<import('../types/api').ChatTicketsResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/ticket-drafts/choose`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chosenDraftIds }),
+  });
+  return handleResponse<import('../types/api').ChatTicketsResponse>(response);
+};
+
+
+
+

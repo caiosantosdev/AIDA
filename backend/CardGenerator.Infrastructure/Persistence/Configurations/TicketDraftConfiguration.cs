@@ -13,6 +13,9 @@ public class TicketDraftConfiguration : IEntityTypeConfiguration<TicketDraft>
         builder.Property(t => t.ChatId)
             .IsRequired();
 
+        builder.Property(t => t.TicketNumber)
+            .IsRequired();
+
         builder.Property(t => t.Title)
             .IsRequired()
             .HasMaxLength(250);

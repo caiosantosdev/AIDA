@@ -4,13 +4,15 @@ import SendIcon from '@mui/icons-material/Send';
 
 interface ChatInputProps {
   onSend: (text: string) => Promise<void>;
+  disabled?: boolean;
+  placeholder?: string;
 }
 
-const ChatInput = ({ onSend }: ChatInputProps) => {
+const ChatInput = ({ onSend, disabled = false, placeholder }: ChatInputProps) => {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const isInvalid = !message.trim();
+  const isInvalid = !message.trim() || disabled;
 
   const handleSend = async () => {
     if (isInvalid || loading) return;
@@ -46,11 +48,11 @@ const ChatInput = ({ onSend }: ChatInputProps) => {
         multiline
         minRows={1}
         maxRows={10}
-        placeholder="Insira a descrição do Ticket/Card..."
+        placeholder={placeholder ?? "Insira a descrição do Ticket/Card..."}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         onKeyDown={handleKeyDown}
-        disabled={loading}
+        disabled={loading || disabled}
         sx={{
           '& .MuiOutlinedInput-root': {
             bgcolor: '#F5F2EB',

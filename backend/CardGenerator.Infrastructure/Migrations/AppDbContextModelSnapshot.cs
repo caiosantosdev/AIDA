@@ -37,6 +37,10 @@ namespace CardGenerator.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.Property<string>("UserInput")
                         .IsRequired()
                         .HasColumnType("text")
@@ -186,6 +190,10 @@ namespace CardGenerator.Infrastructure.Migrations
                     b.Property<bool>("IsChosen")
                         .HasColumnType("boolean")
                         .HasColumnName("is_chosen");
+
+                    b.Property<int>("TicketNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("ticket_number");
 
                     b.Property<string>("Title")
                         .IsRequired()

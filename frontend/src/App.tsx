@@ -8,6 +8,7 @@ import ContextCards from './pages/ContextCards';
 import TicketOptions from './pages/TicketOptions';
 import TicketResult from './pages/TicketResult';
 import ContextRecovery from './pages/ContextRecovery';
+import Onboarding from './pages/Onboarding/Onboarding';
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
               <Route path="/ticket-options" element={<TicketOptions />} />
               <Route path="/ticket-result" element={<TicketResult />} />
               <Route path="/integrations" element={<ContextRecovery />} />
+              <Route path="/projects/:projectId/onboarding" element={<Onboarding />} />
             </Routes>
           </AppContainer>
         </SnackbarProvider>

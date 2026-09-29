@@ -19,6 +19,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CardGenerator.Infrastructure\CardGenerator.Infrastructure.csproj" />
+    <ProjectReference Include="..\CardGenerator.Application\CardGenerator.Application.csproj" />
+    <ProjectReference Include="..\CardGenerator.Domain\CardGenerator.Domain.csproj" />
+    <ProjectReference Include="..\CardGenerator.API\CardGenerator.API.csproj" />
   </ItemGroup>
 
 </Project>

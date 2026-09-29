@@ -1,0 +1,10 @@
+using CardGenerator.Domain.Entities;
+
+namespace CardGenerator.Domain.Interfaces;
+
+public interface IChatRepository
+{
+    Task<Chat?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task AddAsync(Chat chat, CancellationToken cancellationToken = default);
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+}

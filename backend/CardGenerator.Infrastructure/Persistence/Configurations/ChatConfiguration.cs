@@ -20,6 +20,9 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
         builder.Property(c => c.CreatedAt)
             .IsRequired();
 
+        builder.Property(c => c.UpdatedAt)
+            .IsRequired();
+
         builder.HasMany(c => c.TicketDrafts)
             .WithOne(t => t.Chat)
             .HasForeignKey(t => t.ChatId)

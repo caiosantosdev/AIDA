@@ -4,4 +4,5 @@
   <Project Path="CardGenerator.Domain/CardGenerator.Domain.csproj" />
   <Project Path="CardGenerator.Domain.Tests/CardGenerator.Domain.Tests.csproj" />
   <Project Path="CardGenerator.Infrastructure/CardGenerator.Infrastructure.csproj" />
+  <Project Path="CardGenerator.Infrastructure.Tests/CardGenerator.Infrastructure.Tests.csproj" />
 </Solution>

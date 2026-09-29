@@ -7,3 +7,5 @@ CONTEXT.MD
 [Bb]in/
 [Oo]bj/
 .local/
+Library/
+*.binlog

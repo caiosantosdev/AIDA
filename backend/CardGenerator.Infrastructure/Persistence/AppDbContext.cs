@@ -10,6 +10,7 @@ public class AppDbContext : DbContext
     public DbSet<OnboardingQuestion> OnboardingQuestions => Set<OnboardingQuestion>();
     public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<TicketDraft> TicketDrafts => Set<TicketDraft>();
+    public DbSet<GrillMeQuestion> GrillMeQuestions => Set<GrillMeQuestion>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {

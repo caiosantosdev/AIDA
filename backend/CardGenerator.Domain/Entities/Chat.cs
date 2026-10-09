@@ -6,12 +6,14 @@ namespace CardGenerator.Domain.Entities;
 public class Chat : AuditableEntity
 {
     private readonly List<TicketDraft> _ticketDrafts = new();
+    private readonly List<GrillMeQuestion> _grillMeQuestions = new();
 
     public Guid ProjectId { get; private set; }
     public Project? Project { get; private set; }
     public string UserInput { get; private set; } = string.Empty;
 
     public IReadOnlyCollection<TicketDraft> TicketDrafts => _ticketDrafts.AsReadOnly();
+    public IReadOnlyCollection<GrillMeQuestion> GrillMeQuestions => _grillMeQuestions.AsReadOnly();
 
     public Chat(Guid projectId, string userInput) : base()
     {
@@ -35,6 +37,15 @@ public class Chat : AuditableEntity
         _ticketDrafts.Add(draft);
         Touch();
         return draft;
+    }
+
+    public GrillMeQuestion AddGrillMeQuestion(string text, string? reason = null, string? suggestedAnswer = null)
+    {
+        var order = _grillMeQuestions.Count == 0 ? 0 : _grillMeQuestions.Max(q => q.Order) + 1;
+        var question = new GrillMeQuestion(Id, order, text, reason, suggestedAnswer);
+        _grillMeQuestions.Add(question);
+        Touch();
+        return question;
     }
 
     public void SelectTicketDraft(Guid ticketDraftId)

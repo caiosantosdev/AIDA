@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<CardGenerator.Domain.Interfaces.IOnboardingSessionRepository, CardGenerator.Infrastructure.Persistence.Repositories.OnboardingSessionRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IChatRepository, CardGenerator.Infrastructure.Persistence.Repositories.ChatRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IIaService, CardGenerator.Infrastructure.Services.MockIaService>();
+        services.AddSingleton<CardGenerator.Domain.Interfaces.IPromptProvider, CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider>();
 
         return services;
     }

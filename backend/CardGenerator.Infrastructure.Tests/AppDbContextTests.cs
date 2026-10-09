@@ -192,6 +192,33 @@ public class AppDbContextTests
         Assert.False(isChosenProp.IsNullable);
     }
 
+    [Fact]
+    public void Should_Configure_GrillMeQuestion()
+    {
+        using var context = CreateContext();
+        var chatEntity = context.Model.FindEntityType(typeof(Chat))!;
+        var questionEntity = context.Model.FindEntityType(typeof(GrillMeQuestion))!;
+
+        var fk = questionEntity.GetForeignKeys()
+            .Single(f => f.PrincipalEntityType == chatEntity);
+        Assert.Equal(DeleteBehavior.Cascade, fk.DeleteBehavior);
+        Assert.Equal(nameof(Chat.GrillMeQuestions), fk.PrincipalToDependent!.Name);
+
+        foreach (var name in new[] { nameof(GrillMeQuestion.Text), nameof(GrillMeQuestion.Reason), nameof(GrillMeQuestion.SuggestedAnswer), nameof(GrillMeQuestion.Answer) })
+            Assert.Equal("text", questionEntity.FindProperty(name)!.GetColumnType());
+
+        Assert.False(questionEntity.FindProperty(nameof(GrillMeQuestion.Text))!.IsNullable);
+        Assert.True(questionEntity.FindProperty(nameof(GrillMeQuestion.Reason))!.IsNullable);
+        Assert.True(questionEntity.FindProperty(nameof(GrillMeQuestion.SuggestedAnswer))!.IsNullable);
+        Assert.True(questionEntity.FindProperty(nameof(GrillMeQuestion.Answer))!.IsNullable);
+        Assert.True(questionEntity.FindProperty(nameof(GrillMeQuestion.AnsweredAt))!.IsNullable);
+        Assert.Null(questionEntity.FindProperty("UpdatedAt"));
+
+        var index = questionEntity.GetIndexes()
+            .Single(i => i.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(GrillMeQuestion.ChatId), nameof(GrillMeQuestion.Order) }));
+        Assert.True(index.IsUnique);
+    }
+
     private sealed class TestConfiguration : IConfiguration
     {
         private readonly Dictionary<string, string?> _data;

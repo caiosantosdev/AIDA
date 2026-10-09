@@ -55,6 +55,56 @@ namespace CardGenerator.Infrastructure.Migrations
                     b.ToTable("chats", (string)null);
                 });
 
+            modelBuilder.Entity("CardGenerator.Domain.Entities.GrillMeQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chat_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("SuggestedAnswer")
+                        .HasColumnType("text")
+                        .HasColumnName("suggested_answer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grill_me_questions");
+
+                    b.HasIndex("ChatId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("ix_grill_me_questions_chat_id_order");
+
+                    b.ToTable("grill_me_questions", (string)null);
+                });
+
             modelBuilder.Entity("CardGenerator.Domain.Entities.OnboardingQuestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -226,6 +276,18 @@ namespace CardGenerator.Infrastructure.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("CardGenerator.Domain.Entities.GrillMeQuestion", b =>
+                {
+                    b.HasOne("CardGenerator.Domain.Entities.Chat", "Chat")
+                        .WithMany("GrillMeQuestions")
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grill_me_questions_chats_chat_id");
+
+                    b.Navigation("Chat");
+                });
+
             modelBuilder.Entity("CardGenerator.Domain.Entities.OnboardingQuestion", b =>
                 {
                     b.HasOne("CardGenerator.Domain.Entities.OnboardingSession", "OnboardingSession")
@@ -264,6 +326,8 @@ namespace CardGenerator.Infrastructure.Migrations
 
             modelBuilder.Entity("CardGenerator.Domain.Entities.Chat", b =>
                 {
+                    b.Navigation("GrillMeQuestions");
+
                     b.Navigation("TicketDrafts");
                 });
 

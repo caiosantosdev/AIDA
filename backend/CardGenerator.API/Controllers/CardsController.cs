@@ -2,6 +2,7 @@ using CardGenerator.Application.Commands.ProcessCard;
 using CardGenerator.Application.Commands.GenerateTicketOptions;
 using CardGenerator.Application.Commands.ConfirmFinalTicket;
 using CardGenerator.Application.Queries.GetContextCards;
+using CardGenerator.Domain.Exceptions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,11 +22,23 @@ public class CardsController : ControllerBase
     [HttpPost("process")]
     public async Task<IActionResult> ProcessCard([FromBody] ProcessCardCommand command)
     {
-        if (string.IsNullOrWhiteSpace(command.RawContent))
-            return BadRequest("O conteúdo da demanda não pode estar vazio.");
-
-        var result = await _mediator.Send(command);
-        return Ok(result);
+        try
+        {
+            var result = await _mediator.Send(command);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message });
+        }
+        catch (DomainException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (CardGenerator.Domain.Exceptions.IaException ex)
+        {
+            return StatusCode(502, new { error = ex.Message });
+        }
     }
 
     [HttpGet("context-cards")]

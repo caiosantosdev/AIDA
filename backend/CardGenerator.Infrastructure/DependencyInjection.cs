@@ -20,8 +20,26 @@ public static class DependencyInjection
         services.AddScoped<CardGenerator.Domain.Interfaces.IProjectRepository, CardGenerator.Infrastructure.Persistence.Repositories.ProjectRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IOnboardingSessionRepository, CardGenerator.Infrastructure.Persistence.Repositories.OnboardingSessionRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IChatRepository, CardGenerator.Infrastructure.Persistence.Repositories.ChatRepository>();
-        services.AddScoped<CardGenerator.Domain.Interfaces.IIaService, CardGenerator.Infrastructure.Services.MockIaService>();
         services.AddSingleton<CardGenerator.Domain.Interfaces.IPromptProvider, CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider>();
+
+        var llmOptions = new CardGenerator.Infrastructure.Configuration.LlmOptions
+        {
+            Provider = configuration["Llm:Provider"] ?? "OpenAI",
+            Model = configuration["Llm:Model"] ?? "gpt-4.1-mini",
+            ApiKey = configuration["Llm:ApiKey"],
+            BaseUrl = configuration["Llm:BaseUrl"]
+        };
+        services.AddSingleton(llmOptions);
+
+        if (string.IsNullOrWhiteSpace(llmOptions.ApiKey))
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine("[AVISO] Chave de API da LLM não configurada (Llm:ApiKey ou Llm__ApiKey). Utilizando MockLlmClient para ambiente local.");
+            Console.ResetColor();
+        }
+
+        services.AddSingleton<CardGenerator.Infrastructure.Llm.ILlmClient, CardGenerator.Infrastructure.Llm.MockLlmClient>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IIaService, CardGenerator.Infrastructure.Services.IaService>();
 
         return services;
     }

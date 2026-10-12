@@ -1,31 +1,70 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using MediatR;
 using CardGenerator.Application.Commands.ProcessCard;
+using CardGenerator.Domain.Entities;
+using CardGenerator.Domain.Exceptions;
+using CardGenerator.Domain.Interfaces;
+using MediatR;
 
-namespace CardGenerator.Application.Handlers.ProcessCard
+namespace CardGenerator.Application.Handlers.ProcessCard;
+
+public class ProcessCardCommandHandler : IRequestHandler<ProcessCardCommand, ProcessCardResult>
 {
-    public class ProcessCardCommandHandler : IRequestHandler<ProcessCardCommand, ProcessCardResult>
-{
+    private readonly IProjectRepository _projectRepository;
+    private readonly IChatRepository _chatRepository;
+    private readonly IIaService _iaService;
+
+    public ProcessCardCommandHandler(
+        IProjectRepository projectRepository,
+        IChatRepository chatRepository,
+        IIaService iaService)
+    {
+        _projectRepository = projectRepository;
+        _chatRepository = chatRepository;
+        _iaService = iaService;
+    }
+
     public async Task<ProcessCardResult> Handle(ProcessCardCommand request, CancellationToken cancellationToken)
     {
-        // Aqui, no futuro, entra a orquestração do RAG e da LLM.
-        // Por enquanto, provamos que o fluxo funciona logando a string gigante.
-        
-        Console.WriteLine("=== Demanda Bruta Recebida ===");
-        Console.WriteLine(request.RawContent);
-        Console.WriteLine("==============================");
+        if (string.IsNullOrWhiteSpace(request.UserInput))
+            throw new DomainException("O conteúdo da demanda não pode ser vazio.");
 
-        // Simulando um processamento (remover depois)
-        await Task.Delay(500, cancellationToken);
+        var project = await _projectRepository.GetByIdAsync(request.ProjectId, cancellationToken);
+        if (project == null)
+            throw new KeyNotFoundException($"Projeto com Id '{request.ProjectId}' não encontrado.");
 
-        return new ProcessCardResult
+        var completedSession = project.OnboardingSessions
+            .Where(s => s.IsCompleted)
+            .OrderByDescending(s => s.CompletedAt ?? s.CreatedAt)
+            .FirstOrDefault();
+
+        if (completedSession == null)
+            throw new DomainException("Conclua o onboarding do projeto antes de criar um ticket.");
+
+        var projectContext = completedSession.Questions
+            .OrderBy(q => q.Order)
+            .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText ?? string.Empty))
+            .ToList();
+
+        // A IA é chamada ANTES de qualquer persistência
+        var grillMeResult = await _iaService.GenerateGrillMeQuestionsAsync(
+            request.UserInput,
+            projectContext,
+            cancellationToken);
+
+        var chat = project.CreateChat(request.UserInput);
+
+        foreach (var q in grillMeResult.Questions)
         {
-            Success = true,
-            MarkdownOutput = "## Sucesso\nSua demanda chegou ao núcleo da aplicação!"
-        };
+            chat.AddGrillMeQuestion(q.Text, q.Reason, q.SuggestedAnswer);
+        }
+
+        await _chatRepository.AddAsync(chat, cancellationToken);
+        await _chatRepository.SaveChangesAsync(cancellationToken);
+
+        var questionsDto = chat.GrillMeQuestions
+            .OrderBy(q => q.Order)
+            .Select(q => new GrillMeQuestionDto(q.Id, q.Text, q.Reason, q.SuggestedAnswer, q.Order))
+            .ToList();
+
+        return new ProcessCardResult(chat.Id, questionsDto);
     }
-}
 }

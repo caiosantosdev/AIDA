@@ -18,6 +18,7 @@ public class ProjectRepository : IProjectRepository
     {
         return await _context.Projects
             .Include(p => p.OnboardingSessions)
+                .ThenInclude(s => s.Questions)
             .Include(p => p.Chats)
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }

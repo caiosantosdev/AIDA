@@ -1,8 +1,12 @@
-namespace CardGenerator.Application.Commands.ProcessCard
-{
-    public class ProcessCardResult
-    {
-        public bool Success { get; set; }
-        public string MarkdownOutput { get; set; } = string.Empty;
-    }
-}
+namespace CardGenerator.Application.Commands.ProcessCard;
+
+public record GrillMeQuestionDto(
+    Guid Id,
+    string Text,
+    string? Reason,
+    string? SuggestedAnswer,
+    int Order);
+
+public record ProcessCardResult(
+    Guid ChatId,
+    List<GrillMeQuestionDto> Questions);

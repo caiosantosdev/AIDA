@@ -77,6 +77,28 @@ public class MockIaService : IIaService
         return Task.FromResult<IReadOnlyList<TicketDraftSeed>>(drafts);
     }
 
+    public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
+        string userInput,
+        IReadOnlyList<ProjectContextItem> projectContext,
+        CancellationToken cancellationToken = default)
+    {
+        var questions = new List<GrillMeQuestionDraft>
+        {
+            new(
+                "Qual o comportamento esperado quando o usuário submete a solicitação sem preencher todos os campos?",
+                "Esclarecer regras de validação e mensagens de feedback de erro.",
+                "Exibir alertas de validação nos campos obrigatórios e bloquear o envio."
+            ),
+            new(
+                "Quais perfis de usuário terão permissão de acesso a esta funcionalidade?",
+                "Definir requisitos de autorização e controle de acesso.",
+                null
+            )
+        };
+
+        return Task.FromResult(new GrillMeResult(questions));
+    }
+
     private static string Truncate(string text, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;

@@ -401,4 +401,219 @@ public class ChatGrillMeTests
         var statusResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status502BadGateway, statusResult.StatusCode);
     }
+
+    [Fact]
+    public async Task ChatsController_ConcludeGrillMe_ShouldReturnBadRequest_WhenValidationFails()
+    {
+        var errors = new List<string> { "Erro 1", "Erro 2" };
+        var mediator = new FakeMediator(req => throw new ValidationException(errors));
+        var controller = new ChatsController(mediator);
+
+        var result = await controller.ConcludeGrillMe(Guid.NewGuid(), new ChatsController.ConcludeGrillMeRequest(new()));
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.NotNull(badRequest.Value);
+
+        var valueObj = badRequest.Value;
+        var errorProp = valueObj.GetType().GetProperty("error")?.GetValue(valueObj) as string;
+        var errorsProp = valueObj.GetType().GetProperty("errors")?.GetValue(valueObj) as IReadOnlyList<string>;
+
+        Assert.Equal("Erro 1", errorProp);
+        Assert.Equal(errors, errorsProp);
+    }
+
+    // ==========================================
+    // Validator tests against FakeChatRepository
+    // ==========================================
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_UnknownChat_ShouldThrowKeyNotFoundException()
+    {
+        var fakeChatRepo = new FakeChatRepository();
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var command = new ConcludeGrillMeCommand(Guid.NewGuid(), new());
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            validator.ValidateAsync(command));
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_AlreadyConcludedChat_ShouldThrowChatAlreadyConcludedException()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda concluída");
+        chat.AddTicketDraft(1, "Draft 1", "Conteúdo"); // Not pending
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var command = new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(Guid.NewGuid(), new string('a', 5000)) // even with invalid answers
+        });
+
+        var ex = await Assert.ThrowsAsync<ChatAlreadyConcludedException>(() =>
+            validator.ValidateAsync(command));
+
+        Assert.Equal("Este chat já teve os tickets gerados.", ex.Message);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_ValidCommandWithEmptyOrSkippedAnswers_ShouldPass()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+        var q2 = chat.AddGrillMeQuestion("Pergunta 2?");
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+
+        // Empty list is valid
+        var resultEmpty = await validator.ValidateAsync(new ConcludeGrillMeCommand(chat.Id, new()));
+        Assert.True(resultEmpty.IsValid);
+
+        // Blank or whitespace-only answers are valid (treated as skipped)
+        var resultSkipped = await validator.ValidateAsync(new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(q1.Id, ""),
+            new(q2.Id, "   \t\n  ")
+        }));
+        Assert.True(resultSkipped.IsValid);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_ForeignQuestionId_ShouldFailWithExactPortugueseMessage()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda");
+        chat.AddGrillMeQuestion("Pergunta 1?");
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+
+        var foreignId = Guid.NewGuid();
+        var command = new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(foreignId, "Resposta")
+        });
+
+        var result = await validator.ValidateAsync(command);
+
+        Assert.False(result.IsValid);
+        Assert.Single(result.Errors);
+        Assert.Equal($"A pergunta com id '{foreignId}' não pertence a este chat.", result.Errors[0].ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_DuplicateQuestionId_ShouldFailWithExactPortugueseMessageQuotingQuestionText()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda");
+        var q1 = chat.AddGrillMeQuestion("Como será a autenticação?");
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+
+        var command = new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(q1.Id, "Resposta 1"),
+            new(q1.Id, "Resposta 2")
+        });
+
+        var result = await validator.ValidateAsync(command);
+
+        Assert.False(result.IsValid);
+        Assert.Single(result.Errors);
+        Assert.Equal("A pergunta \"Como será a autenticação?\" foi respondida mais de uma vez.", result.Errors[0].ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_AnswerExceeding4000Chars_ShouldFailWithExactPortugueseMessageQuotingQuestionText()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda");
+        var q1 = chat.AddGrillMeQuestion("Qual a arquitetura?");
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+
+        var longAnswer = new string('x', 4001);
+        var command = new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(q1.Id, longAnswer)
+        });
+
+        var result = await validator.ValidateAsync(command);
+
+        Assert.False(result.IsValid);
+        Assert.Single(result.Errors);
+        Assert.Equal("A resposta para a pergunta \"Qual a arquitetura?\" excede o limite de 4000 caracteres.", result.Errors[0].ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMeCommandValidator_MultipleErrors_ShouldAllBeReportedTogether()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+        var q2 = chat.AddGrillMeQuestion("Pergunta 2?");
+        var foreignId = Guid.NewGuid();
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+
+        var command = new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(foreignId, "Resposta para foreign"),
+            new(q1.Id, "Primeira resposta"),
+            new(q1.Id, "Segunda resposta duplicada"),
+            new(q2.Id, new string('z', 4001))
+        });
+
+        var result = await validator.ValidateAsync(command);
+
+        Assert.False(result.IsValid);
+        var messages = result.Errors.Select(e => e.ErrorMessage).ToList();
+
+        Assert.Contains($"A pergunta com id '{foreignId}' não pertence a este chat.", messages);
+        Assert.Contains("A pergunta \"Pergunta 1?\" foi respondida mais de uma vez.", messages);
+        Assert.Contains("A resposta para a pergunta \"Pergunta 2?\" excede o limite de 4000 caracteres.", messages);
+        Assert.Equal(3, messages.Count);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_HandlerSeamWithValidationPipeline_InvalidSubmission_ShouldPersistNothingAndNotCallAi()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda de teste");
+        var q1 = chat.AddGrillMeQuestion("Pergunta válida?");
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient();
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var behavior = new CardGenerator.Application.Behaviors.ValidationBehavior<ConcludeGrillMeCommand, ChatTicketsDto>(
+            new[] { validator });
+
+        var invalidCommand = new ConcludeGrillMeCommand(chat.Id, new()
+        {
+            new(Guid.NewGuid(), "Pergunta inexistente"),
+            new(q1.Id, new string('a', 5000))
+        });
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() =>
+            behavior.Handle(invalidCommand, (ct) => handler.Handle(invalidCommand, ct), CancellationToken.None));
+
+        Assert.NotEmpty(ex.Errors);
+        Assert.Equal(2, ex.Errors.Count);
+
+        // Verification: SaveChanges was never called, AI was never called, Chat was not mutated
+        Assert.Equal(0, fakeChatRepo.SaveChangesCallCount);
+        Assert.Null(fakeLlm.LastUserPrompt);
+        Assert.True(chat.IsPending);
+        Assert.Empty(chat.TicketDrafts);
+        Assert.False(q1.IsAnswered);
+    }
 }

@@ -66,6 +66,10 @@ public class ChatsController : ControllerBase
         {
             return Conflict(new { error = ex.Message });
         }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message, errors = ex.Errors });
+        }
         catch (IaException ex)
         {
             return StatusCode(StatusCodes.Status502BadGateway, new { error = ex.Message });

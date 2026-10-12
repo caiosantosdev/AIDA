@@ -92,6 +92,110 @@ public class IaService : IIaService
         return mock.GenerateTicketDraftsAsync(userInput, scope, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
+        string userInput,
+        IReadOnlyList<ProjectContextItem> projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions,
+        CancellationToken cancellationToken = default)
+    {
+        var systemPrompt = _promptProvider.GetTicketInstruction();
+        var userPrompt = BuildTicketUserPrompt(userInput, projectContext, answeredQuestions);
+
+        string rawResponse;
+        try
+        {
+            rawResponse = await _llmClient.CompleteAsync(systemPrompt, userPrompt, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            throw new IaException($"Falha na comunicação com o serviço de IA: {ex.Message}", ex);
+        }
+
+        if (string.IsNullOrWhiteSpace(rawResponse))
+            throw new IaException("O serviço de IA retornou uma resposta vazia.");
+
+        var cleanJson = ExtractJson(rawResponse);
+
+        LlmTicketsResponse? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<LlmTicketsResponse>(cleanJson, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+        }
+        catch (Exception ex)
+        {
+            throw new IaException("O serviço de IA retornou um formato JSON inválido.", ex);
+        }
+
+        if (parsed?.Tickets == null || parsed.Tickets.Count == 0)
+            throw new IaException("A resposta do serviço de IA não contém os campos obrigatórios.");
+
+        var drafts = new List<TicketDraftSeed>();
+        foreach (var t in parsed.Tickets)
+        {
+            if (t.TicketNumber <= 0 ||
+                string.IsNullOrWhiteSpace(t.Title) ||
+                string.IsNullOrWhiteSpace(t.Content) ||
+                string.IsNullOrWhiteSpace(t.Type))
+            {
+                throw new IaException("A resposta do serviço de IA não contém os campos obrigatórios.");
+            }
+
+            if (!string.Equals(t.Type.Trim(), "Feature", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new IaException($"O tipo de ticket '{t.Type}' não é suportado.");
+            }
+
+            drafts.Add(new TicketDraftSeed(
+                t.TicketNumber,
+                t.Title.Trim(),
+                t.Content.Trim()));
+        }
+
+        return drafts;
+    }
+
+    private static string BuildTicketUserPrompt(
+        string userInput,
+        IReadOnlyList<ProjectContextItem> projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("BLOCO 1: CONTEXTO GERAL DO PROJETO");
+        sb.AppendLine("=========================================");
+
+        AppendProjectContext(sb, projectContext);
+
+        sb.AppendLine();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("BLOCO 2: SOLICITAÇÃO ATUAL DO USUÁRIO");
+        sb.AppendLine("=========================================");
+        sb.AppendLine(userInput);
+
+        sb.AppendLine();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("BLOCO 3: RESPOSTAS DO GRILL ME");
+        sb.AppendLine("=========================================");
+
+        if (answeredQuestions.Count == 0)
+        {
+            sb.AppendLine("Nenhuma pergunta do Grill Me foi respondida pelo usuário.");
+        }
+        else
+        {
+            foreach (var item in answeredQuestions)
+            {
+                sb.AppendLine($"- Pergunta: {item.QuestionText}");
+                sb.AppendLine($"  Resposta: {item.AnswerText}");
+            }
+        }
+
+        return sb.ToString();
+    }
+
     private static string BuildUserPrompt(string userInput, IReadOnlyList<ProjectContextItem> projectContext)
     {
         var sb = new StringBuilder();
@@ -99,24 +203,7 @@ public class IaService : IIaService
         sb.AppendLine("CONTEXTO DO PROJETO");
         sb.AppendLine("=========================================");
 
-        if (projectContext.Count == 0)
-        {
-            sb.AppendLine("Nenhum contexto prévio registrado.");
-        }
-        else
-        {
-            var grouped = projectContext.GroupBy(c => c.Part);
-            foreach (var group in grouped)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"[{group.Key}]");
-                foreach (var item in group)
-                {
-                    sb.AppendLine($"- Pergunta: {item.Question}");
-                    sb.AppendLine($"  Resposta: {item.Answer}");
-                }
-            }
-        }
+        AppendProjectContext(sb, projectContext);
 
         sb.AppendLine();
         sb.AppendLine("=========================================");
@@ -125,6 +212,27 @@ public class IaService : IIaService
         sb.AppendLine(userInput);
 
         return sb.ToString();
+    }
+
+    private static void AppendProjectContext(StringBuilder sb, IReadOnlyList<ProjectContextItem> projectContext)
+    {
+        if (projectContext.Count == 0)
+        {
+            sb.AppendLine("Nenhum contexto prévio registrado.");
+            return;
+        }
+
+        var grouped = projectContext.GroupBy(c => c.Part);
+        foreach (var group in grouped)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"[{group.Key}]");
+            foreach (var item in group)
+            {
+                sb.AppendLine($"- Pergunta: {item.Question}");
+                sb.AppendLine($"  Resposta: {item.Answer}");
+            }
+        }
     }
 
     private static string ExtractJson(string text)
@@ -156,5 +264,18 @@ public class IaService : IIaService
         public string? Text { get; set; }
         public string? Reason { get; set; }
         public string? SuggestedAnswer { get; set; }
+    }
+
+    private class LlmTicketsResponse
+    {
+        public List<LlmTicketItem>? Tickets { get; set; }
+    }
+
+    private class LlmTicketItem
+    {
+        public int TicketNumber { get; set; }
+        public string? Title { get; set; }
+        public string? Type { get; set; }
+        public string? Content { get; set; }
     }
 }

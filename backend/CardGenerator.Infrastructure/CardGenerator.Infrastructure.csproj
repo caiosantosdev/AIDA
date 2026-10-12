@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Prompts\GrillMeInstruction.md" />
+    <EmbeddedResource Include="Prompts\*.md" />
   </ItemGroup>
 
   <PropertyGroup>

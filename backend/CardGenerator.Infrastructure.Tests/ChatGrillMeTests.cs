@@ -1,0 +1,404 @@
+using CardGenerator.API.Controllers;
+using CardGenerator.Application.Commands.ConcludeGrillMe;
+using CardGenerator.Application.Handlers.ConcludeGrillMe;
+using CardGenerator.Application.Handlers.GetChatGrillMe;
+using CardGenerator.Application.Queries.GetChatGrillMe;
+using CardGenerator.Application.Queries.GetChatTickets;
+using CardGenerator.Domain.Entities;
+using CardGenerator.Domain.Enums;
+using CardGenerator.Domain.Exceptions;
+using CardGenerator.Domain.Interfaces;
+using CardGenerator.Infrastructure.Llm;
+using CardGenerator.Infrastructure.Prompts;
+using CardGenerator.Infrastructure.Services;
+using MediatR;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Xunit;
+
+namespace CardGenerator.Infrastructure.Tests;
+
+public class ChatGrillMeTests
+{
+    private class FakeLlmClient : ILlmClient
+    {
+        public string? ResponseToReturn { get; set; }
+        public Exception? ExceptionToThrow { get; set; }
+        public string? LastSystemPrompt { get; private set; }
+        public string? LastUserPrompt { get; private set; }
+
+        public Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken = default)
+        {
+            LastSystemPrompt = systemPrompt;
+            LastUserPrompt = userPrompt;
+
+            if (ExceptionToThrow != null)
+                throw ExceptionToThrow;
+
+            return Task.FromResult(ResponseToReturn ?? """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "T1",
+                  "type": "Feature",
+                  "content": "# [Feature] T1"
+                },
+                {
+                  "ticketNumber": 1,
+                  "title": "T1 Alt",
+                  "type": "Feature",
+                  "content": "# [Feature] T1 Alt"
+                }
+              ]
+            }
+            """);
+        }
+    }
+
+    private sealed class FakeChatRepository : IChatRepository
+    {
+        public List<Chat> Chats { get; } = new();
+        public int SaveChangesCallCount { get; private set; }
+
+        public FakeChatRepository(IEnumerable<Chat>? chats = null)
+        {
+            if (chats != null) Chats.AddRange(chats);
+        }
+
+        public Task<Chat?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Chats.FirstOrDefault(c => c.Id == id));
+
+        public Task AddAsync(Chat chat, CancellationToken cancellationToken = default)
+        {
+            Chats.Add(chat);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            SaveChangesCallCount++;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeProjectRepository : IProjectRepository
+    {
+        private readonly List<Project> _projects = new();
+
+        public FakeProjectRepository(IEnumerable<Project>? projects = null)
+        {
+            if (projects != null) _projects.AddRange(projects);
+        }
+
+        public Task<Project?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_projects.FirstOrDefault(p => p.Id == id));
+
+        public Task<IReadOnlyList<Project>> GetAllWithChatsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Project>>(_projects);
+
+        public Task AddAsync(Project project, CancellationToken cancellationToken = default)
+        {
+            _projects.Add(project);
+            return Task.CompletedTask;
+        }
+
+        public void Update(Project project) { }
+        public void Delete(Project project) { _projects.Remove(project); }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private static Project CreateProjectWithCompletedOnboarding(string projectName = "Projeto Alpha")
+    {
+        var project = new Project(projectName, ProjectScope.Fullstack);
+        var session = project.CreateOnboardingSession();
+        var q1 = session.AddQuestion("Qual o backend?", ProjectPart.Backend, 1);
+        q1.Answer(".NET 10");
+        session.Complete();
+        return project;
+    }
+
+    // ==========================================
+    // GET /api/chats/{id}/grill-me tests
+    // ==========================================
+
+    [Fact]
+    public async Task GetChatGrillMe_PendingChat_ShouldReturnAllUnansweredQuestions()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Minha demanda");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?", "Motivo 1", "Sugestão 1");
+        var q2 = chat.AddGrillMeQuestion("Pergunta 2?", "Motivo 2", null);
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo);
+
+        var result = await handler.Handle(new GetChatGrillMeQuery(chat.Id), CancellationToken.None);
+
+        Assert.Equal(chat.Id, result.ChatId);
+        Assert.Equal("Minha demanda", result.Demanda);
+        Assert.True(result.IsPending);
+        Assert.Equal(2, result.Questions.Count);
+        Assert.Equal(q1.Id, result.Questions[0].Id);
+        Assert.Null(result.Questions[0].Answer);
+        Assert.Equal(q2.Id, result.Questions[1].Id);
+    }
+
+    [Fact]
+    public async Task GetChatGrillMe_ConcludedChat_ShouldReturnOnlyAnsweredQuestions()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda concluída");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+        chat.AddGrillMeQuestion("Pergunta 2 descartada?");
+        chat.AnswerGrillMeQuestion(q1.Id, "Resposta 1");
+        chat.DiscardUnansweredGrillMeQuestions();
+        chat.AddTicketDraft(1, "Draft 1", "Conteúdo");
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo);
+
+        var result = await handler.Handle(new GetChatGrillMeQuery(chat.Id), CancellationToken.None);
+
+        Assert.False(result.IsPending);
+        Assert.Single(result.Questions);
+        Assert.Equal(q1.Id, result.Questions[0].Id);
+        Assert.Equal("Resposta 1", result.Questions[0].Answer);
+    }
+
+    [Fact]
+    public async Task GetChatGrillMe_UnknownChat_ShouldThrowKeyNotFoundException()
+    {
+        var fakeChatRepo = new FakeChatRepository();
+        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            handler.Handle(new GetChatGrillMeQuery(Guid.NewGuid()), CancellationToken.None));
+    }
+
+    // ==========================================
+    // POST /api/chats/{id}/grill-me-concluded tests
+    // ==========================================
+
+    [Fact]
+    public async Task ConcludeGrillMe_WithPartialAnswers_ShouldKeepAnsweredAndDiscardUnansweredInOneSave()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda para concluir");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+        var q2 = chat.AddGrillMeQuestion("Pergunta 2?");
+        var q3 = chat.AddGrillMeQuestion("Pergunta 3?");
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient();
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        var answers = new List<ConcludeGrillMeAnswerInput>
+        {
+            new(q1.Id, "Resposta para 1"),
+            new(q2.Id, "   "), // blank -> count as skipped
+            // q3 omitted -> count as skipped
+        };
+
+        var command = new ConcludeGrillMeCommand(chat.Id, answers);
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Result shape is ChatTicketsDto
+        Assert.NotNull(result);
+        Assert.Equal(chat.Id, result.ChatId);
+        Assert.Equal(project.Id, result.ProjectId);
+        Assert.Equal("Demanda para concluir", result.UserInput);
+        Assert.NotEmpty(result.Drafts);
+
+        // Domain assertions
+        Assert.False(chat.IsPending);
+        Assert.Single(chat.GrillMeQuestions);
+        var remainingQuestion = chat.GrillMeQuestions.Single();
+        Assert.Equal(q1.Id, remainingQuestion.Id);
+        Assert.Equal("Resposta para 1", remainingQuestion.Answer);
+        Assert.True(remainingQuestion.IsAnswered);
+
+        // Exactly one save
+        Assert.Equal(1, fakeChatRepo.SaveChangesCallCount);
+
+        // LLM prompt assertions
+        Assert.Contains("BLOCO 3: RESPOSTAS DO GRILL ME", fakeLlm.LastUserPrompt);
+        Assert.Contains("Resposta para 1", fakeLlm.LastUserPrompt);
+        Assert.DoesNotContain("Pergunta 2?", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_WithZeroAnswers_ShouldConcludeSuccessfullyWithPromptExplicitlyStatingZero()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda sem respostas");
+        chat.AddGrillMeQuestion("Pergunta 1?");
+        chat.AddGrillMeQuestion("Pergunta 2?");
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient();
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        var command = new ConcludeGrillMeCommand(chat.Id, new List<ConcludeGrillMeAnswerInput>());
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.False(chat.IsPending);
+        Assert.Empty(chat.GrillMeQuestions); // all discarded
+        Assert.NotEmpty(chat.TicketDrafts);
+        Assert.Equal(1, fakeChatRepo.SaveChangesCallCount);
+
+        Assert.Contains("Nenhuma pergunta do Grill Me foi respondida pelo usuário.", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_AlreadyConcludedChat_ShouldThrowChatAlreadyConcludedException()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda");
+        chat.AddTicketDraft(1, "Já tem draft", "Conteúdo"); // Not pending
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient();
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        var ex = await Assert.ThrowsAsync<ChatAlreadyConcludedException>(() =>
+            handler.Handle(new ConcludeGrillMeCommand(chat.Id, new()), CancellationToken.None));
+
+        Assert.Equal("Este chat já teve os tickets gerados.", ex.Message);
+        Assert.Equal(0, fakeChatRepo.SaveChangesCallCount);
+        Assert.Null(fakeLlm.LastUserPrompt); // AI was not called
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_UnknownChat_ShouldThrowKeyNotFoundException()
+    {
+        var fakeProjRepo = new FakeProjectRepository();
+        var fakeChatRepo = new FakeChatRepository();
+        var fakeLlm = new FakeLlmClient();
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            handler.Handle(new ConcludeGrillMeCommand(Guid.NewGuid(), new()), CancellationToken.None));
+
+        Assert.Equal(0, fakeChatRepo.SaveChangesCallCount);
+        Assert.Null(fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_WhenAiFails_ShouldRollbackAndNotPersistAnything()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda com falha IA");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient
+        {
+            ExceptionToThrow = new HttpRequestException("OpenAI rate limit")
+        };
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        var answers = new List<ConcludeGrillMeAnswerInput> { new(q1.Id, "Minha resposta") };
+        var command = new ConcludeGrillMeCommand(chat.Id, answers);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("OpenAI rate limit", ex.Message);
+
+        // Verification: SaveChanges was NEVER called
+        Assert.Equal(0, fakeChatRepo.SaveChangesCallCount);
+
+        // Chat in memory was NOT mutated: questions are still unanswered and pending
+        Assert.True(chat.IsPending);
+        Assert.Empty(chat.TicketDrafts);
+        Assert.Single(chat.GrillMeQuestions);
+        Assert.False(chat.GrillMeQuestions.Single().IsAnswered);
+    }
+
+    // ==========================================
+    // Controller tests
+    // ==========================================
+
+    private sealed class FakeMediator : IMediator
+    {
+        private readonly Func<object, Task<object>> _handler;
+
+        public FakeMediator(Func<object, Task<object>> handler)
+        {
+            _handler = handler;
+        }
+
+        public async Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
+        {
+            var result = await _handler(request);
+            return (TResponse)result;
+        }
+
+        public Task Send<TRequest>(TRequest request, CancellationToken cancellationToken = default) where TRequest : IRequest => Task.CompletedTask;
+        public Task<object?> Send(object request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task Publish(object notification, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default) where TNotification : INotification => throw new NotImplementedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    }
+
+    [Fact]
+    public async Task ChatsController_GetGrillMe_ShouldReturnOk_WhenFound()
+    {
+        var chatId = Guid.NewGuid();
+        var expectedDto = new ChatGrillMeDto(chatId, "Demanda", true, new());
+        var mediator = new FakeMediator(req => Task.FromResult<object>(expectedDto));
+        var controller = new ChatsController(mediator);
+
+        var result = await controller.GetGrillMe(chatId);
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(expectedDto, okResult.Value);
+    }
+
+    [Fact]
+    public async Task ChatsController_GetGrillMe_ShouldReturnNotFound_WhenUnknown()
+    {
+        var mediator = new FakeMediator(req => throw new KeyNotFoundException("Chat não encontrado."));
+        var controller = new ChatsController(mediator);
+
+        var result = await controller.GetGrillMe(Guid.NewGuid());
+        var notFound = Assert.IsType<NotFoundObjectResult>(result);
+        Assert.NotNull(notFound.Value);
+    }
+
+    [Fact]
+    public async Task ChatsController_ConcludeGrillMe_ShouldReturnConflict_WhenAlreadyConcluded()
+    {
+        var mediator = new FakeMediator(req => throw new ChatAlreadyConcludedException("Este chat já teve os tickets gerados."));
+        var controller = new ChatsController(mediator);
+
+        var result = await controller.ConcludeGrillMe(Guid.NewGuid(), new ChatsController.ConcludeGrillMeRequest(new()));
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        Assert.NotNull(conflict.Value);
+    }
+
+    [Fact]
+    public async Task ChatsController_ConcludeGrillMe_ShouldReturnBadGateway_WhenIaFails()
+    {
+        var mediator = new FakeMediator(req => throw new IaException("Erro IA"));
+        var controller = new ChatsController(mediator);
+
+        var result = await controller.ConcludeGrillMe(Guid.NewGuid(), new ChatsController.ConcludeGrillMeRequest(new()));
+        var statusResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status502BadGateway, statusResult.StatusCode);
+    }
+}

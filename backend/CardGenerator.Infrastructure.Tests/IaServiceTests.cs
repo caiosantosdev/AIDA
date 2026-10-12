@@ -167,4 +167,161 @@ public class IaServiceTests
         var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>()));
         Assert.Contains("Timeout", ex.Message);
     }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldComposePromptAndParseTickets()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "Funcionalidade A",
+                  "type": "Feature",
+                  "content": "# [Feature] Funcionalidade A"
+                },
+                {
+                  "ticketNumber": 1,
+                  "title": "Funcionalidade A Variação",
+                  "type": "Feature",
+                  "content": "# [Feature] Funcionalidade A Variação"
+                }
+              ]
+            }
+            """
+        };
+
+        var promptProvider = new EmbeddedPromptProvider();
+        var service = new IaService(promptProvider, fakeLlm);
+
+        var context = new List<ProjectContextItem>
+        {
+            new(ProjectPart.Backend, "Qual o banco?", "PostgreSQL")
+        };
+        var answers = new List<GrillMeAnswer>
+        {
+            new("Qual o formato?", "PDF")
+        };
+
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda para exportar", context, answers);
+
+        Assert.Equal(2, drafts.Count);
+        Assert.Equal(1, drafts[0].TicketNumber);
+        Assert.Equal("Funcionalidade A", drafts[0].Title);
+        Assert.Equal("# [Feature] Funcionalidade A", drafts[0].Content);
+
+        // Verify prompt structure
+        Assert.Contains(promptProvider.GetTicketInstruction(), fakeLlm.LastSystemPrompt);
+        Assert.Contains("BLOCO 1: CONTEXTO GERAL DO PROJETO", fakeLlm.LastUserPrompt);
+        Assert.Contains("PostgreSQL", fakeLlm.LastUserPrompt);
+        Assert.Contains("BLOCO 2: SOLICITAÇÃO ATUAL DO USUÁRIO", fakeLlm.LastUserPrompt);
+        Assert.Contains("Demanda para exportar", fakeLlm.LastUserPrompt);
+        Assert.Contains("BLOCO 3: RESPOSTAS DO GRILL ME", fakeLlm.LastUserPrompt);
+        Assert.Contains("Qual o formato?", fakeLlm.LastUserPrompt);
+        Assert.Contains("PDF", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldExplicitlyNoteZeroAnsweredQuestions()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "T1",
+                  "type": "Feature",
+                  "content": "Conteúdo"
+                }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        await service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>());
+
+        Assert.Contains("Nenhuma pergunta do Grill Me foi respondida pelo usuário.", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldStripMarkdownCodeFences()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "```json\n{\n  \"tickets\": [\n    {\n      \"ticketNumber\": 1,\n      \"title\": \"T1\",\n      \"type\": \"Feature\",\n      \"content\": \"C1\"\n    }\n  ]\n}\n```"
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>());
+
+        Assert.Single(drafts);
+        Assert.Equal("T1", drafts[0].Title);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldThrowIaException_WhenResponseIsEmpty()
+    {
+        var fakeLlm = new FakeLlmClient { ResponseToReturn = "   " };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldThrowIaException_WhenJsonIsInvalid()
+    {
+        var fakeLlm = new FakeLlmClient { ResponseToReturn = "not valid json" };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldThrowIaException_WhenTicketsArrayIsEmptyOrMissing()
+    {
+        var fakeLlm = new FakeLlmClient { ResponseToReturn = "{\"tickets\": []}" };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldThrowIaException_WhenRequiredFieldIsMissing()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "{\"tickets\": [{\"ticketNumber\": 1, \"title\": \"\", \"type\": \"Feature\", \"content\": \"C\"}]}"
+        };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldThrowIaException_WhenTicketTypeIsNotSupported()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "{\"tickets\": [{\"ticketNumber\": 1, \"title\": \"Bug Fix\", \"type\": \"Bug\", \"content\": \"C\"}]}"
+        };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        Assert.Contains("Bug", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_ShouldThrowIaException_WhenLlmThrows()
+    {
+        var fakeLlm = new FakeLlmClient { ExceptionToThrow = new InvalidOperationException("API error") };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        Assert.Contains("API error", ex.Message);
+    }
 }

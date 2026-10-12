@@ -15,6 +15,8 @@ public class Chat : AuditableEntity
     public IReadOnlyCollection<TicketDraft> TicketDrafts => _ticketDrafts.AsReadOnly();
     public IReadOnlyCollection<GrillMeQuestion> GrillMeQuestions => _grillMeQuestions.AsReadOnly();
 
+    public bool IsPending => _ticketDrafts.Count == 0;
+
     public Chat(Guid projectId, string userInput) : base()
     {
         if (projectId == Guid.Empty)
@@ -59,6 +61,27 @@ public class Chat : AuditableEntity
         }
 
         draftToSelect.Choose();
+        Touch();
+    }
+
+    public void AnswerGrillMeQuestion(Guid questionId, string answer)
+    {
+        if (!IsPending)
+            throw new ChatAlreadyConcludedException("Este chat já teve os tickets gerados.");
+
+        var question = _grillMeQuestions.FirstOrDefault(q => q.Id == questionId)
+            ?? throw new DomainException("Pergunta do Grill Me não encontrada neste chat.");
+
+        question.RegisterAnswer(answer);
+        Touch();
+    }
+
+    public void DiscardUnansweredGrillMeQuestions()
+    {
+        if (!IsPending)
+            throw new ChatAlreadyConcludedException("Este chat já teve os tickets gerados.");
+
+        _grillMeQuestions.RemoveAll(q => !q.IsAnswered);
         Touch();
     }
 }

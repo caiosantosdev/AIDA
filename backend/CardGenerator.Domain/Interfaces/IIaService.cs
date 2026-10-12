@@ -14,6 +14,8 @@ public record GrillMeQuestionDraft(
 
 public record ProjectContextItem(ProjectPart Part, string Question, string Answer);
 
+public record GrillMeAnswer(string QuestionText, string AnswerText);
+
 public interface IIaService
 {
     Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(
@@ -29,5 +31,11 @@ public interface IIaService
     Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
         IReadOnlyList<ProjectContextItem> projectContext,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
+        string userInput,
+        IReadOnlyList<ProjectContextItem> projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions,
         CancellationToken cancellationToken = default);
 }

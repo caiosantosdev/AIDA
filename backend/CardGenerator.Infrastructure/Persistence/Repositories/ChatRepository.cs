@@ -18,6 +18,7 @@ public class ChatRepository : IChatRepository
     {
         return await _context.Chats
             .Include(c => c.TicketDrafts)
+            .Include(c => c.GrillMeQuestions)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 

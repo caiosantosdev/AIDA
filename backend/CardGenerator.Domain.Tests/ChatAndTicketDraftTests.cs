@@ -236,4 +236,80 @@ public class ChatAndTicketDraftTests
         var ex = Assert.Throws<DomainException>(() => draft.UpdateContent(title, invalidContent!));
         Assert.Equal("O conteúdo do ticket não pode ser vazio.", ex.Message);
     }
+
+    [Fact]
+    public void Chat_IsPending_ShouldBeTrueWhenNoDrafts_AndFalseWhenDraftsExist()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        Assert.True(chat.IsPending);
+
+        chat.AddTicketDraft(1, "Draft 1", "Content 1");
+        Assert.False(chat.IsPending);
+    }
+
+    [Fact]
+    public void Chat_AnswerGrillMeQuestion_ShouldRegisterAnswerAndTouch()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var q = chat.AddGrillMeQuestion("Pergunta?");
+        var beforeAnswerUpdatedAt = chat.UpdatedAt;
+
+        chat.AnswerGrillMeQuestion(q.Id, "Resposta fornecida");
+
+        Assert.True(q.IsAnswered);
+        Assert.Equal("Resposta fornecida", q.Answer);
+        Assert.True(chat.UpdatedAt >= beforeAnswerUpdatedAt);
+    }
+
+    [Fact]
+    public void Chat_AnswerGrillMeQuestion_ShouldThrowDomainException_WhenQuestionNotFound()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var ex = Assert.Throws<DomainException>(() => chat.AnswerGrillMeQuestion(Guid.NewGuid(), "Resposta"));
+        Assert.Equal("Pergunta do Grill Me não encontrada neste chat.", ex.Message);
+    }
+
+    [Fact]
+    public void Chat_DiscardUnansweredGrillMeQuestions_ShouldRemoveOnlyUnansweredQuestionsAndTouch()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+        var q2 = chat.AddGrillMeQuestion("Pergunta 2?");
+        var q3 = chat.AddGrillMeQuestion("Pergunta 3?");
+
+        chat.AnswerGrillMeQuestion(q2.Id, "Resposta da P2");
+        var beforeDiscard = chat.UpdatedAt;
+
+        chat.DiscardUnansweredGrillMeQuestions();
+
+        Assert.Single(chat.GrillMeQuestions);
+        Assert.Contains(q2, chat.GrillMeQuestions);
+        Assert.DoesNotContain(q1, chat.GrillMeQuestions);
+        Assert.DoesNotContain(q3, chat.GrillMeQuestions);
+        Assert.True(chat.UpdatedAt >= beforeDiscard);
+    }
+
+    [Fact]
+    public void Chat_AnswerGrillMeQuestion_ShouldThrowChatAlreadyConcludedException_WhenNotPending()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var q = chat.AddGrillMeQuestion("Pergunta?");
+        chat.AddTicketDraft(1, "Draft", "Conteúdo"); // chat is now concluded
+
+        var ex = Assert.Throws<ChatAlreadyConcludedException>(() =>
+            chat.AnswerGrillMeQuestion(q.Id, "Resposta"));
+        Assert.Equal("Este chat já teve os tickets gerados.", ex.Message);
+    }
+
+    [Fact]
+    public void Chat_DiscardUnansweredGrillMeQuestions_ShouldThrowChatAlreadyConcludedException_WhenNotPending()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        chat.AddGrillMeQuestion("Pergunta?");
+        chat.AddTicketDraft(1, "Draft", "Conteúdo"); // chat is now concluded
+
+        var ex = Assert.Throws<ChatAlreadyConcludedException>(() =>
+            chat.DiscardUnansweredGrillMeQuestions());
+        Assert.Equal("Este chat já teve os tickets gerados.", ex.Message);
+    }
 }

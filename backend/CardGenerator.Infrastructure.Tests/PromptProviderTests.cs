@@ -25,5 +25,19 @@ public class PromptProviderTests
 
         Assert.Same(provider.GetGrillMeInstruction(), provider.GetGrillMeInstruction());
     }
+
+    [Fact]
+    public void GetTicketInstruction_ShouldLoadEmbeddedResourceWithFeatureTemplate()
+    {
+        var provider = new EmbeddedPromptProvider();
+
+        var text = provider.GetTicketInstruction();
+
+        Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.Contains("Especialista Ágil", text);
+        Assert.Contains("Template: Feature", text);
+        Assert.Contains("História do Usuário", text);
+        Assert.Contains("\"tickets\"", text);
+    }
 }
 

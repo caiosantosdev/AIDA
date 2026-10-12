@@ -219,6 +219,58 @@ public class AppDbContextTests
         Assert.True(index.IsUnique);
     }
 
+    [Fact]
+    public void ChatRepository_Query_ShouldInclude_GrillMeQuestions_And_TicketDrafts()
+    {
+        using var context = CreateContext();
+        var query = context.Chats
+            .Include(c => c.TicketDrafts)
+            .Include(c => c.GrillMeQuestions);
+
+        Assert.NotNull(query);
+        var chatEntity = context.Model.FindEntityType(typeof(Chat))!;
+        var draftNav = chatEntity.FindNavigation(nameof(Chat.TicketDrafts));
+        var questionNav = chatEntity.FindNavigation(nameof(Chat.GrillMeQuestions));
+
+        Assert.NotNull(draftNav);
+        Assert.True(draftNav.IsCollection);
+        Assert.NotNull(questionNav);
+        Assert.True(questionNav.IsCollection);
+        Assert.Equal(typeof(GrillMeQuestion), questionNav.TargetEntityType.ClrType);
+    }
+
+    [Fact]
+    public async Task ChatRepository_GetByIdAsync_ShouldLoadChatWithGrillMeQuestionsAndTicketDrafts()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        using var dbContext = new AppDbContext(options);
+
+        var chat = new Chat(Guid.NewGuid(), "Demanda de teste para repository");
+        chat.AddGrillMeQuestion("Pergunta 1?", "Motivo 1", "Sugestão 1");
+        chat.AddGrillMeQuestion("Pergunta 2?", "Motivo 2", null);
+        chat.AddTicketDraft(1, "Draft 1", "Conteúdo 1");
+
+        await dbContext.Chats.AddAsync(chat);
+        await dbContext.SaveChangesAsync();
+
+        using var readContext = new AppDbContext(options);
+        var repository = new Persistence.Repositories.ChatRepository(readContext);
+
+        var loadedChat = await repository.GetByIdAsync(chat.Id);
+
+        Assert.NotNull(loadedChat);
+        Assert.Equal(chat.Id, loadedChat.Id);
+        Assert.Equal("Demanda de teste para repository", loadedChat.UserInput);
+        Assert.Equal(2, loadedChat.GrillMeQuestions.Count);
+        Assert.Single(loadedChat.TicketDrafts);
+        Assert.Contains(loadedChat.GrillMeQuestions, q => q.Text == "Pergunta 1?" && q.Reason == "Motivo 1");
+        Assert.Contains(loadedChat.GrillMeQuestions, q => q.Text == "Pergunta 2?" && q.Reason == "Motivo 2");
+        Assert.Contains(loadedChat.TicketDrafts, d => d.Title == "Draft 1");
+    }
+
     private sealed class TestConfiguration : IConfiguration
     {
         private readonly Dictionary<string, string?> _data;

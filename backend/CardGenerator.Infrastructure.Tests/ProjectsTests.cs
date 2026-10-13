@@ -5,7 +5,10 @@ using CardGenerator.Application.Handlers.GetProjectScopes;
 using CardGenerator.Application.Queries.GetProjectScopes;
 using CardGenerator.Domain.Entities;
 using CardGenerator.Domain.Enums;
+using CardGenerator.Domain.Exceptions;
 using CardGenerator.Domain.Interfaces;
+using CardGenerator.Infrastructure.Llm;
+using CardGenerator.Infrastructure.Prompts;
 using CardGenerator.Infrastructure.Services;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -76,6 +79,46 @@ public class ProjectsTests
         var session = fakeRepo.SavedProject.OnboardingSessions.First();
         Assert.Equal(5, session.Questions.Count);
         Assert.True(fakeRepo.SaveChangesCalled);
+    }
+
+    [Fact]
+    public async Task CreateProjectCommandHandler_WithRealIaServiceAndMockLlmClient_ShouldCreateProjectWithGeneratedQuestions()
+    {
+        // Arrange
+        var fakeRepo = new FakeProjectRepository();
+        var promptProvider = new EmbeddedPromptProvider();
+        var mockLlm = new MockLlmClient();
+        var iaService = new IaService(promptProvider, mockLlm);
+        var handler = new CreateProjectCommandHandler(fakeRepo, iaService);
+
+        var command = new CreateProjectCommand("Sistema Cloud", ProjectScope.Infra);
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.NotNull(fakeRepo.SavedProject);
+        var session = Assert.Single(fakeRepo.SavedProject.OnboardingSessions);
+        Assert.Equal(5, session.Questions.Count);
+        Assert.Contains(session.Questions, q => q.ProjectPart == ProjectPart.Infra);
+        Assert.True(fakeRepo.SaveChangesCalled);
+    }
+
+    [Fact]
+    public async Task CreateProjectCommandHandler_WhenIaServiceThrows_ShouldNotPersistProject()
+    {
+        // Arrange
+        var fakeRepo = new FakeProjectRepository();
+        var throwingIa = new ThrowingIaService();
+        var handler = new CreateProjectCommandHandler(fakeRepo, throwingIa);
+
+        var command = new CreateProjectCommand("Projeto Falha", ProjectScope.Backend);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<IaException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Null(fakeRepo.SavedProject);
+        Assert.False(fakeRepo.SaveChangesCalled);
     }
 
     [Fact]
@@ -370,5 +413,12 @@ public class ProjectsTests
         public Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default) where TNotification : INotification => throw new NotImplementedException();
         public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public IAsyncEnumerable<object?> CreateStream(object request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    }
+
+    private sealed class ThrowingIaService : IIaService
+    {
+        public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(string userInput, IReadOnlyList<ProjectContextItem> projectContext, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(string projectName, ProjectScope scope, CancellationToken cancellationToken = default) => throw new IaException("Simulated AI Failure");
+        public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(string userInput, IReadOnlyList<ProjectContextItem> projectContext, IReadOnlyList<GrillMeAnswer> answeredQuestions, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 }

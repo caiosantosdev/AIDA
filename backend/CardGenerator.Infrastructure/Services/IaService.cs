@@ -79,14 +79,64 @@ public class IaService : IIaService
         return new GrillMeResult(drafts);
     }
 
-    public Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(
+    public async Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(
         string projectName,
         ProjectScope scope,
         CancellationToken cancellationToken = default)
     {
-        // Delegates to default canned onboarding questions until LLM onboarding is built
-        var mock = new MockIaService();
-        return mock.GenerateOnboardingQuestionsAsync(projectName, scope, cancellationToken);
+        var systemPrompt = _promptProvider.GetOnboardingInstruction();
+        var userPrompt = BuildOnboardingUserPrompt(projectName, scope);
+
+        string rawResponse;
+        try
+        {
+            rawResponse = await _llmClient.CompleteAsync(systemPrompt, userPrompt, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            throw new IaException($"Falha na comunicação com o serviço de IA: {ex.Message}", ex);
+        }
+
+        if (string.IsNullOrWhiteSpace(rawResponse))
+            throw new IaException("O serviço de IA retornou uma resposta vazia.");
+
+        var cleanJson = ExtractJson(rawResponse);
+
+        LlmOnboardingResponse? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<LlmOnboardingResponse>(cleanJson, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+        }
+        catch (Exception ex)
+        {
+            throw new IaException("O serviço de IA retornou um formato JSON inválido.", ex);
+        }
+
+        if (parsed?.Questions == null || parsed.Questions.Count == 0)
+            throw new IaException("A resposta do serviço de IA não contém perguntas de onboarding.");
+
+        var seeds = new List<OnboardingQuestionSeed>();
+        foreach (var q in parsed.Questions)
+        {
+            if (string.IsNullOrWhiteSpace(q.QuestionText))
+                throw new IaException("A resposta do serviço de IA contém pergunta com texto vazio.");
+
+            if (q.Order <= 0)
+                throw new IaException("A resposta do serviço de IA contém pergunta com ordenação inválida.");
+
+            var part = ParseProjectPart(q.ProjectPart);
+
+            seeds.Add(new OnboardingQuestionSeed(
+                q.QuestionText.Trim(),
+                part,
+                q.Order
+            ));
+        }
+
+        return seeds;
     }
 
     public async Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
@@ -253,6 +303,40 @@ public class IaService : IIaService
             trimmed = trimmed.Trim();
         }
         return trimmed;
+    }
+
+    private static string BuildOnboardingUserPrompt(string projectName, ProjectScope scope)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("DADOS DO PROJETO PARA ONBOARDING");
+        sb.AppendLine("=========================================");
+        sb.AppendLine($"NOME DO PROJETO: {projectName}");
+        sb.AppendLine($"ESCOPO DO PROJETO: {scope}");
+        return sb.ToString();
+    }
+
+    private static ProjectPart ParseProjectPart(string? partString)
+    {
+        if (string.IsNullOrWhiteSpace(partString))
+            throw new IaException("A resposta do serviço de IA contém pergunta com área arquitetural não informada.");
+
+        if (Enum.TryParse<ProjectPart>(partString.Trim(), ignoreCase: true, out var part))
+            return part;
+
+        throw new IaException($"A área arquitetural '{partString}' retornada pelo serviço de IA não é suportada.");
+    }
+
+    private class LlmOnboardingResponse
+    {
+        public List<LlmOnboardingQuestionItem>? Questions { get; set; }
+    }
+
+    private class LlmOnboardingQuestionItem
+    {
+        public string? QuestionText { get; set; }
+        public string? ProjectPart { get; set; }
+        public int Order { get; set; }
     }
 
     private class LlmGrillMeResponse

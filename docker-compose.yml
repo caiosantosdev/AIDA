@@ -24,11 +24,18 @@ services:
     container_name: aida-backend
     ports:
       - "5299:8080"
+    env_file:
+      - .env
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
       - DOTNET_USE_POLLING_FILE_WATCHER=true
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=aida;Username=postgres;Password=postgres
+      - LLM__PROVIDER=${LLM__PROVIDER:-DeepSeek}
+      - LLM__MODEL=${LLM__MODEL:-deepseek-chat}
+      - LLM__APIKEY=${LLM__APIKEY:-}
+      - LLM__BASEURL=${LLM__BASEURL:-https://api.deepseek.com}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
     volumes:
       - ./backend:/app
       - /app/CardGenerator.API/bin

@@ -3,6 +3,8 @@ using CardGenerator.Infrastructure;
 using CardGenerator.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
+LoadDotEnv();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -42,4 +44,44 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
+
+static void LoadDotEnv()
+{
+    var searchDirs = new List<string>
+    {
+        Directory.GetCurrentDirectory(),
+        AppContext.BaseDirectory
+    };
+
+    foreach (var startPath in searchDirs)
+    {
+        var dir = new DirectoryInfo(startPath);
+        while (dir != null)
+        {
+            var envFile = Path.Combine(dir.FullName, ".env");
+            if (File.Exists(envFile))
+            {
+                foreach (var line in File.ReadAllLines(envFile))
+                {
+                    var trimmed = line.Trim();
+                    if (string.IsNullOrWhiteSpace(trimmed) || trimmed.StartsWith('#'))
+                        continue;
+
+                    var idx = trimmed.IndexOf('=');
+                    if (idx > 0)
+                    {
+                        var key = trimmed.Substring(0, idx).Trim();
+                        var val = trimmed.Substring(idx + 1).Trim().Trim('"', '\'');
+                        if (!string.IsNullOrEmpty(key) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+                        {
+                            Environment.SetEnvironmentVariable(key, val);
+                        }
+                    }
+                }
+                return;
+            }
+            dir = dir.Parent;
+        }
+    }
+}
 

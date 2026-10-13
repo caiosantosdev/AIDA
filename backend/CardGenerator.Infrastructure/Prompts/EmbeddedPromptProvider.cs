@@ -10,6 +10,7 @@ public class EmbeddedPromptProvider : IPromptProvider
 {
     private const string GrillMeInstructionResource = "CardGenerator.Infrastructure.Prompts.GrillMeInstruction.md";
     private const string TicketInstructionResource = "CardGenerator.Infrastructure.Prompts.TicketInstruction.md";
+    private const string OnboardingInstructionResource = "CardGenerator.Infrastructure.Prompts.OnboardingInstruction.md";
 
     private static readonly Dictionary<string, string> TemplateResources = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -23,6 +24,7 @@ public class EmbeddedPromptProvider : IPromptProvider
     };
 
     private readonly Lazy<string> _grillMeInstruction = new(() => Load(GrillMeInstructionResource));
+    private readonly Lazy<string> _onboardingInstruction = new(() => Load(OnboardingInstructionResource));
     private readonly Lazy<string> _ticketInstruction;
     private readonly IReadOnlyList<string> _enabledTypes;
 
@@ -59,6 +61,8 @@ public class EmbeddedPromptProvider : IPromptProvider
     }
 
     public string GetGrillMeInstruction() => _grillMeInstruction.Value;
+
+    public string GetOnboardingInstruction() => _onboardingInstruction.Value;
 
     public string GetTicketInstruction() => _ticketInstruction.Value;
 

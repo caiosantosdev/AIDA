@@ -26,23 +26,54 @@ public static class DependencyInjection
         services.AddSingleton<CardGenerator.Domain.Interfaces.IPromptProvider>(sp =>
             new CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider(sp.GetRequiredService<CardGenerator.Infrastructure.Configuration.TicketOptions>()));
 
-        var llmOptions = new CardGenerator.Infrastructure.Configuration.LlmOptions
+        var llmOptions = new CardGenerator.Infrastructure.Configuration.LlmOptions();
+        configuration.GetSection(CardGenerator.Infrastructure.Configuration.LlmOptions.SectionName).Bind(llmOptions);
+
+        if (string.IsNullOrWhiteSpace(llmOptions.ApiKey))
         {
-            Provider = configuration["Llm:Provider"] ?? "OpenAI",
-            Model = configuration["Llm:Model"] ?? "gpt-4.1-mini",
-            ApiKey = configuration["Llm:ApiKey"],
-            BaseUrl = configuration["Llm:BaseUrl"]
-        };
+            llmOptions.ApiKey = configuration["DEEPSEEK_API_KEY"]
+                             ?? configuration["LLM_API_KEY"]
+                             ?? configuration["LLM__APIKEY"]
+                             ?? Environment.GetEnvironmentVariable("LLM__APIKEY")
+                             ?? Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY")
+                             ?? Environment.GetEnvironmentVariable("LLM_API_KEY");
+        }
+
+        if (string.IsNullOrWhiteSpace(llmOptions.Model))
+        {
+            llmOptions.Model = configuration["LLM__MODEL"]
+                            ?? Environment.GetEnvironmentVariable("LLM__MODEL")
+                            ?? "deepseek-chat";
+        }
+
+        if (string.IsNullOrWhiteSpace(llmOptions.BaseUrl))
+        {
+            llmOptions.BaseUrl = configuration["LLM__BASEURL"]
+                              ?? Environment.GetEnvironmentVariable("LLM__BASEURL")
+                              ?? "https://api.deepseek.com";
+        }
+
         services.AddSingleton(llmOptions);
 
         if (string.IsNullOrWhiteSpace(llmOptions.ApiKey))
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine("[AVISO] Chave de API da LLM não configurada (Llm:ApiKey ou Llm__ApiKey). Utilizando MockLlmClient para ambiente local.");
+            Console.WriteLine("[AVISO] Chave de API da LLM não configurada (LLM__APIKEY ou DEEPSEEK_API_KEY). Utilizando MockLlmClient para ambiente local.");
             Console.ResetColor();
+            services.AddSingleton<CardGenerator.Infrastructure.Llm.ILlmClient, CardGenerator.Infrastructure.Llm.MockLlmClient>();
+        }
+        else
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"[INFO] Chave de API configurada. Registrando DeepSeekLlmClient (Modelo: {llmOptions.Model}, Endpoint: {llmOptions.ResolveEndpoint()}).");
+            Console.ResetColor();
+
+            services.AddHttpClient<CardGenerator.Infrastructure.Llm.ILlmClient, CardGenerator.Infrastructure.Llm.DeepSeekLlmClient>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(llmOptions.TimeoutSeconds > 0 ? llmOptions.TimeoutSeconds : 60);
+            });
         }
 
-        services.AddSingleton<CardGenerator.Infrastructure.Llm.ILlmClient, CardGenerator.Infrastructure.Llm.MockLlmClient>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IIaService, CardGenerator.Infrastructure.Services.IaService>();
 
         return services;

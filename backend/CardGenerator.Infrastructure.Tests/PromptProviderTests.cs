@@ -29,6 +29,28 @@ public class PromptProviderTests
     }
 
     [Fact]
+    public void GetOnboardingInstruction_ShouldLoadEmbeddedResourceWithoutFilePath()
+    {
+        var provider = new EmbeddedPromptProvider();
+
+        var text = provider.GetOnboardingInstruction();
+
+        Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.Contains("Arquiteto de Software", text);
+        Assert.Contains("Matriz de Referência por Área Técnica", text);
+        Assert.Contains("\"questions\"", text);
+        Assert.Contains("\"projectPart\"", text);
+    }
+
+    [Fact]
+    public void GetOnboardingInstruction_ShouldReturnSameCachedText()
+    {
+        var provider = new EmbeddedPromptProvider();
+
+        Assert.Same(provider.GetOnboardingInstruction(), provider.GetOnboardingInstruction());
+    }
+
+    [Fact]
     public void GetTicketInstruction_ShouldLoadEmbeddedResourceWithFeatureTemplate()
     {
         var provider = new EmbeddedPromptProvider();

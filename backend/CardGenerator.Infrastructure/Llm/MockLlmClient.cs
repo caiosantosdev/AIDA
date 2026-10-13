@@ -4,6 +4,44 @@ public class MockLlmClient : ILlmClient
 {
     public Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken = default)
     {
+        if (systemPrompt.Contains("onboarding", StringComparison.OrdinalIgnoreCase) ||
+            userPrompt.Contains("Escopo do Projeto", StringComparison.OrdinalIgnoreCase) ||
+            userPrompt.Contains("DADOS DO PROJETO PARA ONBOARDING", StringComparison.OrdinalIgnoreCase))
+        {
+            var onboardingJson = """
+            {
+              "questions": [
+                {
+                  "questionText": "[Arquitetura] Qual o padrão arquitetural principal adotado no projeto (ex.: Clean Architecture, Modular Monolith, Microserviços)?",
+                  "projectPart": "Architecture",
+                  "order": 1
+                },
+                {
+                  "questionText": "[Backend] Quais as principais tecnologias, versões e convenções da API no projeto (ex.: .NET 10, MediatR, CQRS)?",
+                  "projectPart": "Backend",
+                  "order": 2
+                },
+                {
+                  "questionText": "[Frontend] Qual o ecossistema frontend e biblioteca de componentes adotada (ex.: React, Vite, MUI)?",
+                  "projectPart": "Frontend",
+                  "order": 3
+                },
+                {
+                  "questionText": "[Banco de Dados] Qual o mecanismo de banco de dados e estratégia de migrações (ex.: PostgreSQL com EF Core)?",
+                  "projectPart": "Database",
+                  "order": 4
+                },
+                {
+                  "questionText": "[Infraestrutura] Como a aplicação é orquestrada para desenvolvimento e deploy (ex.: Docker Compose, CI/CD)?",
+                  "projectPart": "Infra",
+                  "order": 5
+                }
+              ]
+            }
+            """;
+            return Task.FromResult(onboardingJson);
+        }
+
         if (systemPrompt.Contains("tickets", StringComparison.OrdinalIgnoreCase) ||
             systemPrompt.Contains("Especialista Ágil", StringComparison.OrdinalIgnoreCase) ||
             userPrompt.Contains("BLOCO 3: RESPOSTAS DO GRILL ME", StringComparison.OrdinalIgnoreCase))

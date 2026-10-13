@@ -399,4 +399,185 @@ public class IaServiceTests
         var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
         Assert.Contains("API error", ex.Message);
     }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldComposePromptAndParseQuestions()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "questions": [
+                {
+                  "questionText": "Qual a linguagem e versão do backend?",
+                  "projectPart": "Backend",
+                  "order": 1
+                },
+                {
+                  "questionText": "Qual o provedor de infraestrutura?",
+                  "projectPart": "Infra",
+                  "order": 2
+                }
+              ]
+            }
+            """
+        };
+
+        var promptProvider = new EmbeddedPromptProvider();
+        var service = new IaService(promptProvider, fakeLlm);
+
+        var result = await service.GenerateOnboardingQuestionsAsync("Meu App", ProjectScope.Fullstack);
+
+        Assert.NotNull(result);
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Qual a linguagem e versão do backend?", result[0].QuestionText);
+        Assert.Equal(ProjectPart.Backend, result[0].ProjectPart);
+        Assert.Equal(1, result[0].Order);
+
+        Assert.Equal("Qual o provedor de infraestrutura?", result[1].QuestionText);
+        Assert.Equal(ProjectPart.Infra, result[1].ProjectPart);
+        Assert.Equal(2, result[1].Order);
+
+        // Verify prompt composition
+        Assert.Contains(promptProvider.GetOnboardingInstruction(), fakeLlm.LastSystemPrompt);
+        Assert.Contains("DADOS DO PROJETO PARA ONBOARDING", fakeLlm.LastUserPrompt);
+        Assert.Contains("NOME DO PROJETO: Meu App", fakeLlm.LastUserPrompt);
+        Assert.Contains("ESCOPO DO PROJETO: Fullstack", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldStripMarkdownCodeFences()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "```json\n{\n  \"questions\": [\n    {\n      \"questionText\": \"Qual framework?\",\n      \"projectPart\": \"Frontend\",\n      \"order\": 1\n    }\n  ]\n}\n```"
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var result = await service.GenerateOnboardingQuestionsAsync("Portal Web", ProjectScope.Frontend);
+
+        Assert.Single(result);
+        Assert.Equal("Qual framework?", result[0].QuestionText);
+        Assert.Equal(ProjectPart.Frontend, result[0].ProjectPart);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenProjectPartIsInvalid()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "questions": [
+                {
+                  "questionText": "Como será a estrutura geral?",
+                  "projectPart": "UnknownPart",
+                  "order": 1
+                }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Core", ProjectScope.Backend));
+        Assert.Contains("não é suportada", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenProjectPartIsMissing()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "questions": [
+                {
+                  "questionText": "Quais as regras de negócio?",
+                  "projectPart": "   ",
+                  "order": 1
+                }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Core", ProjectScope.Backend));
+        Assert.Contains("área arquitetural não informada", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenOrderIsInvalid()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "questions": [
+                {
+                  "questionText": "Pergunta",
+                  "projectPart": "Backend",
+                  "order": 0
+                }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Core", ProjectScope.Backend));
+        Assert.Contains("ordenação inválida", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenResponseIsEmpty()
+    {
+        var fakeLlm = new FakeLlmClient { ResponseToReturn = "   " };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Projeto", ProjectScope.Backend));
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenJsonIsInvalid()
+    {
+        var fakeLlm = new FakeLlmClient { ResponseToReturn = "not valid json" };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Projeto", ProjectScope.Backend));
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenQuestionsEmptyOrMissing()
+    {
+        var fakeLlm = new FakeLlmClient { ResponseToReturn = "{\"questions\": []}" };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Projeto", ProjectScope.Backend));
+        Assert.Contains("não contém perguntas de onboarding", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenQuestionTextIsEmpty()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "{\"questions\": [{\"questionText\": \" \", \"projectPart\": \"Backend\", \"order\": 1}]}"
+        };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Projeto", ProjectScope.Backend));
+        Assert.Contains("texto vazio", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateOnboardingQuestionsAsync_ShouldThrowIaException_WhenLlmThrows()
+    {
+        var fakeLlm = new FakeLlmClient { ExceptionToThrow = new HttpRequestException("Falha na API DeepSeek") };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateOnboardingQuestionsAsync("Projeto", ProjectScope.Backend));
+        Assert.Contains("Falha na API DeepSeek", ex.Message);
+    }
 }

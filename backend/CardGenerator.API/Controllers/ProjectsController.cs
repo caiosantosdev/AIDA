@@ -43,6 +43,10 @@ public class ProjectsController : ControllerBase
         {
             return BadRequest(new { error = ex.Message });
         }
+        catch (IaException ex)
+        {
+            return StatusCode(502, new { error = ex.Message });
+        }
     }
 
     [HttpPut("{id:guid}")]

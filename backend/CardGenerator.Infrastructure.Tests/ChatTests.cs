@@ -3,8 +3,6 @@ using CardGenerator.Domain.Enums;
 using CardGenerator.Domain.Interfaces;
 using CardGenerator.Infrastructure.Services;
 using Xunit;
-using CardGenerator.Application.Handlers.CreateChat;
-using CardGenerator.Application.Commands.CreateChat;
 using CardGenerator.Application.Handlers.SelectTicketDrafts;
 using CardGenerator.Application.Commands.SelectTicketDrafts;
 using CardGenerator.Application.Handlers.GetChatTickets;
@@ -16,28 +14,6 @@ namespace CardGenerator.Infrastructure.Tests;
 
 public class ChatTests
 {
-    [Fact]
-    public async Task CreateChatCommandHandler_ShouldCreateChatAndGenerateDrafts()
-    {
-        var project = new Project("Projeto Teste", ProjectScope.Fullstack);
-        var fakeProjRepo = new FakeProjectRepository(new[] { project });
-        var fakeChatRepo = new FakeChatRepository();
-        var iaService = new MockIaService();
-
-        var handler = new CreateChatCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
-        var command = new CreateChatCommand(project.Id, "Implementar fluxo de pagamentos com pix");
-
-        var result = await handler.Handle(command, CancellationToken.None);
-
-        Assert.NotNull(result);
-        Assert.Equal(project.Id, result.ProjectId);
-        Assert.Equal("Implementar fluxo de pagamentos com pix", result.UserInput);
-        Assert.NotEmpty(result.Drafts);
-        Assert.Contains(result.Drafts, d => d.TicketNumber == 1);
-        Assert.Contains(result.Drafts, d => d.TicketNumber == 2);
-        Assert.True(fakeChatRepo.SaveChangesCalled);
-    }
-
     [Fact]
     public async Task SelectTicketDrafts_ShouldEnforceOnlyOneChosenPerTicketNumber()
     {

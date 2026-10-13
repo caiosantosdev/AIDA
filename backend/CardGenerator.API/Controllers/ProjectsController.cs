@@ -106,26 +106,6 @@ public class ProjectsController : ControllerBase
             return BadRequest(new { error = ex.Message });
         }
     }
-
-    public record CreateChatRequest(string UserInput);
-
-    [HttpPost("{projectId:guid}/chats")]
-    public async Task<IActionResult> CreateChat(Guid projectId, [FromBody] CreateChatRequest request)
-    {
-        try
-        {
-            var result = await _mediator.Send(new CardGenerator.Application.Commands.CreateChat.CreateChatCommand(projectId, request.UserInput));
-            return StatusCode(201, result);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (DomainException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
-    }
 }
 
 

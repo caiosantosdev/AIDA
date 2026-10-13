@@ -197,18 +197,6 @@ export interface ChatTicketsResponse {
   chosenTickets: TicketDraftDto[];
 }
 
-export interface CreateChatRequest {
-  userInput: string;
-}
-
-export interface CreateChatResponse {
-  id: string;
-  projectId: string;
-  userInput: string;
-  drafts: TicketDraftDto[];
-  createdAt: string;
-}
-
 export interface ChooseTicketDraftsRequest {
   chosenDraftIds: string[];
 }

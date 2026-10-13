@@ -23,11 +23,6 @@ public interface IIaService
         ProjectScope scope,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
-        string userInput,
-        ProjectScope scope,
-        CancellationToken cancellationToken = default);
-
     Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
         IReadOnlyList<ProjectContextItem> projectContext,

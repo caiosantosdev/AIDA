@@ -201,28 +201,6 @@ describe('api service configuration', () => {
     expect(result).toEqual(mockQuestion);
   });
 
-  it('calls createChat with projectId and userInput', async () => {
-    const mockCreated = { id: 'c1', projectId: 'p1', userInput: 'Minha demanda', drafts: [], createdAt: '2026-09-29' };
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue(mockCreated),
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const { createChat } = await import('./api');
-    const result = await createChat('p1', 'Minha demanda');
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:5299/api/projects/p1/chats',
-      expect.objectContaining({
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userInput: 'Minha demanda' }),
-      })
-    );
-    expect(result).toEqual(mockCreated);
-  });
-
   it('calls getChatTickets with chatId', async () => {
     const mockTickets = { chatId: 'c1', projectId: 'p1', userInput: 'Input', isAllChosen: true, drafts: [], chosenTickets: [] };
     const fetchMock = vi.fn().mockResolvedValue({

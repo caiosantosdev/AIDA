@@ -89,16 +89,6 @@ public class IaService : IIaService
         return mock.GenerateOnboardingQuestionsAsync(projectName, scope, cancellationToken);
     }
 
-    public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
-        string userInput,
-        ProjectScope scope,
-        CancellationToken cancellationToken = default)
-    {
-        // Delegates to default canned drafts until ticket 02/07
-        var mock = new MockIaService();
-        return mock.GenerateTicketDraftsAsync(userInput, scope, cancellationToken);
-    }
-
     public async Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
         string userInput,
         IReadOnlyList<ProjectContextItem> projectContext,

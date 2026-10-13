@@ -182,18 +182,6 @@ export const updateQuestionAnswer = async (
   return handleResponse<import('../types/api').OnboardingQuestionDto>(response);
 };
 
-export const createChat = async (
-  projectId: string,
-  userInput: string
-): Promise<import('../types/api').CreateChatResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects/${projectId}/chats`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userInput }),
-  });
-  return handleResponse<import('../types/api').CreateChatResponse>(response);
-};
-
 export const getChatTickets = async (
   chatId: string
 ): Promise<import('../types/api').ChatTicketsResponse> => {

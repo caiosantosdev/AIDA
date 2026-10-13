@@ -5,6 +5,7 @@ using CardGenerator.Domain.Interfaces;
 using CardGenerator.Infrastructure.Llm;
 using CardGenerator.Infrastructure.Prompts;
 using CardGenerator.Infrastructure.Services;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace CardGenerator.Infrastructure.Tests;
@@ -313,6 +314,80 @@ public class IaServiceTests
 
         var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
         Assert.Contains("Bug", ex.Message);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_WhenBugEnabledThroughConfiguration_ShouldAcceptBugTicket()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Tickets:EnabledTypes:0"] = "Feature",
+                ["Tickets:EnabledTypes:1"] = "Bug"
+            })
+            .Build();
+
+        var promptProvider = new EmbeddedPromptProvider(config);
+
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "Correção de Bug Crítico",
+                  "type": "Bug",
+                  "content": "# [Bug] Correção de Bug Crítico\n\n**Tipo:** Bug\n\n## 🐛 Comportamento Atual vs. Esperado\nErro de login.\n"
+                }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(promptProvider, fakeLlm);
+
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>());
+
+        Assert.Single(drafts);
+        Assert.Equal(1, drafts[0].TicketNumber);
+        Assert.Equal("Correção de Bug Crítico", drafts[0].Title);
+        Assert.Contains("**Tipo:** Bug", drafts[0].Content);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_WhenTypeIsDisabled_ShouldThrowIaException()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Tickets:EnabledTypes:0"] = "Feature",
+                ["Tickets:EnabledTypes:1"] = "Bug"
+            })
+            .Build();
+
+        var promptProvider = new EmbeddedPromptProvider(config);
+
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "Spike de Pesquisa",
+                  "type": "Spike",
+                  "content": "# [Spike] Pesquisa\n\n**Tipo:** Spike"
+                }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(promptProvider, fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        Assert.Contains("Spike", ex.Message);
     }
 
     [Fact]

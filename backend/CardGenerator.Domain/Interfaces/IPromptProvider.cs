@@ -4,5 +4,5 @@ public interface IPromptProvider
 {
     string GetGrillMeInstruction();
     string GetTicketInstruction();
+    IReadOnlyList<string> GetEnabledTicketTypes();
 }
-

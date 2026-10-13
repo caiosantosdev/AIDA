@@ -329,6 +329,97 @@ public class ChatGrillMeTests
         Assert.False(chat.GrillMeQuestions.Single().IsAnswered);
     }
 
+    [Fact]
+    public async Task ConcludeGrillMe_WhenAiReturnsDisabledType_ShouldRejectAndNotPersistAnything()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda que IA tenta gerar Bug sem estar habilitado");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "Bug inesperado",
+                  "type": "Bug",
+                  "content": "# [Bug] Bug inesperado\n\n**Tipo:** Bug\n"
+                }
+              ]
+            }
+            """
+        };
+        // Default prompt provider has only Feature enabled
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        var answers = new List<ConcludeGrillMeAnswerInput> { new(q1.Id, "Minha resposta") };
+        var command = new ConcludeGrillMeCommand(chat.Id, answers);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => handler.Handle(command, CancellationToken.None));
+        Assert.Contains("Bug", ex.Message);
+
+        // Verification: SaveChanges was NEVER called
+        Assert.Equal(0, fakeChatRepo.SaveChangesCallCount);
+
+        // Aggregate was NOT mutated
+        Assert.True(chat.IsPending);
+        Assert.Empty(chat.TicketDrafts);
+        Assert.Single(chat.GrillMeQuestions);
+        Assert.False(chat.GrillMeQuestions.Single().IsAnswered);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_WhenBugEnabledAndAiReturnsBug_ShouldSucceedAndPersistDraft()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda de correção de Bug");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                {
+                  "ticketNumber": 1,
+                  "title": "Correção de Bug",
+                  "type": "Bug",
+                  "content": "# [Bug] Correção de Bug\n\n**Tipo:** Bug\n"
+                }
+              ]
+            }
+            """
+        };
+
+        var promptProvider = new EmbeddedPromptProvider(new[] { "Feature", "Bug" });
+        var iaService = new IaService(promptProvider, fakeLlm);
+
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+
+        var answers = new List<ConcludeGrillMeAnswerInput> { new(q1.Id, "Minha resposta") };
+        var command = new ConcludeGrillMeCommand(chat.Id, answers);
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Single(result.Drafts);
+        Assert.Equal("Correção de Bug", result.Drafts[0].Title);
+
+        // Verification: Persisted successfully
+        Assert.Equal(1, fakeChatRepo.SaveChangesCallCount);
+        Assert.False(chat.IsPending);
+        Assert.Single(chat.TicketDrafts);
+        Assert.Equal("Correção de Bug", chat.TicketDrafts.First().Title);
+    }
+
     // ==========================================
     // Controller tests
     // ==========================================

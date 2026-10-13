@@ -11,11 +11,18 @@ public class IaService : IIaService
 {
     private readonly IPromptProvider _promptProvider;
     private readonly ILlmClient _llmClient;
+    private readonly IReadOnlyList<string> _enabledTypes;
 
-    public IaService(IPromptProvider promptProvider, ILlmClient llmClient)
+    public IaService(
+        IPromptProvider promptProvider,
+        ILlmClient llmClient,
+        CardGenerator.Infrastructure.Configuration.TicketOptions? ticketOptions = null)
     {
         _promptProvider = promptProvider;
         _llmClient = llmClient;
+        _enabledTypes = ticketOptions?.EnabledTypes != null && ticketOptions.EnabledTypes.Count > 0
+            ? ticketOptions.EnabledTypes
+            : promptProvider.GetEnabledTicketTypes();
     }
 
     public async Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
@@ -143,7 +150,11 @@ public class IaService : IIaService
                 throw new IaException("A resposta do serviço de IA não contém os campos obrigatórios.");
             }
 
-            if (!string.Equals(t.Type.Trim(), "Feature", StringComparison.OrdinalIgnoreCase))
+            var normalizedType = CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider.NormalizeTypeName(t.Type);
+            bool isSupported = _enabledTypes.Any(enabled =>
+                string.Equals(CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider.NormalizeTypeName(enabled), normalizedType, StringComparison.OrdinalIgnoreCase));
+
+            if (!isSupported)
             {
                 throw new IaException($"O tipo de ticket '{t.Type}' não é suportado.");
             }

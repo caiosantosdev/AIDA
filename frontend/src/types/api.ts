@@ -1,11 +1,28 @@
-export interface ProcessCardRequest {
-  rawContent: string;
+export interface ProcessRequest {
+  projectId: string;
+  userInput: string;
 }
 
-export interface ProcessCardResponse {
-  success: boolean;
-  markdownOutput: string;
+export interface GrillMeQuestionDto {
+  id: string;
+  text: string;
+  reason?: string | null;
+  suggestedAnswer?: string | null;
+  order: number;
 }
+
+export interface ProcessResponse {
+  chatId: string;
+  questions: GrillMeQuestionDto[];
+}
+
+export interface ProcessCardRequest {
+  rawContent?: string;
+  projectId?: string;
+  userInput?: string;
+}
+
+export type ProcessCardResponse = ProcessResponse;
 
 // --- Etapa 2: Context Cards ---
 
@@ -194,6 +211,26 @@ export interface CreateChatResponse {
 
 export interface ChooseTicketDraftsRequest {
   chosenDraftIds: string[];
+}
+
+export interface ChatGrillMeQuestionDto extends GrillMeQuestionDto {
+  answer?: string | null;
+}
+
+export interface ChatGrillMeDto {
+  chatId: string;
+  demanda: string;
+  isPending: boolean;
+  questions: ChatGrillMeQuestionDto[];
+}
+
+export interface ConcludeGrillMeAnswerInput {
+  questionId: string;
+  answer?: string | null;
+}
+
+export interface ConcludeGrillMeRequest {
+  answers: ConcludeGrillMeAnswerInput[];
 }
 
 

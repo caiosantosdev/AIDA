@@ -2,7 +2,7 @@ import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
 import ChatInput from '../../components/ChatInput';
-import { createChat, getProjects } from '../../services/api';
+import { process, getProjects } from '../../services/api';
 import { useProjectStore } from '../../store/projectStore';
 import { PageContainer } from '../../styles/common.styles';
 import { HomeMain, HeroCenter, HeroTitle, InputArea } from './Home.styles';
@@ -23,11 +23,11 @@ const Home = () => {
     }
 
     try {
-      const createdChat = await createChat(selectedProjectId, text);
+      const result = await process(selectedProjectId, text);
       getProjects().then(setProjects).catch(() => {});
-      navigate(`/ticket-options?chatId=${createdChat.id}`);
+      navigate(`/ticket-options?chatId=${result.chatId}`);
     } catch (err: unknown) {
-      enqueueSnackbar(err instanceof Error ? err.message : 'Erro ao criar chat.', { variant: 'error' });
+      enqueueSnackbar(err instanceof Error ? err.message : 'Erro ao processar demanda.', { variant: 'error' });
     }
   };
 

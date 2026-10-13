@@ -3,10 +3,23 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Alert, CircularProgress, Typography } from '@mui/material';
 import Sidebar from '../../components/Sidebar';
 import TicketCarousel from '../../components/TicketCarousel';
-import { confirmFinalTicket, getChatTickets, chooseTicketDrafts } from '../../services/api';
+import GrillMeModal from '../../components/GrillMeModal';
+import {
+  confirmFinalTicket,
+  getChatTickets,
+  chooseTicketDrafts,
+  getChatGrillMe,
+  concludeGrillMe,
+  ApiError,
+} from '../../services/api';
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
-import type { TicketDraftDto, ChatTicketsResponse } from '../../types/api';
+import type {
+  TicketDraftDto,
+  ChatTicketsResponse,
+  ChatGrillMeDto,
+  ConcludeGrillMeAnswerInput,
+} from '../../types/api';
 import {
   PageContainer,
   PageMain,
@@ -41,6 +54,13 @@ const TicketOptions = () => {
   const [loadingChat, setLoadingChat] = useState<boolean>(Boolean(chatId));
   const [chosenDraftIds, setChosenDraftIds] = useState<string[]>([]);
 
+  // Grill Me state
+  const [grillMeData, setGrillMeData] = useState<ChatGrillMeDto | null>(null);
+  const [grillMeModalOpen, setGrillMeModalOpen] = useState(false);
+  const [concluding, setConcluding] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalValidationErrors, setModalValidationErrors] = useState<string[]>([]);
+
   // Step counter
   const [currentStep, setCurrentStep] = useState(0);
   const [legacySelections, setLegacySelections] = useState<string[]>([]);
@@ -56,18 +76,30 @@ const TicketOptions = () => {
     }
 
     let isMounted = true;
-    getChatTickets(chatId)
-      .then((data) => {
+
+    getChatGrillMe(chatId)
+      .then(async (grillMe) => {
         if (!isMounted) return;
-        if (data.isAllChosen) {
-          navigate(`/ticket-result?chatId=${chatId}`, { replace: true });
-          return;
+        setGrillMeData(grillMe);
+
+        if (grillMe.isPending) {
+          if (grillMe.questions && grillMe.questions.length > 0) {
+            setGrillMeModalOpen(true);
+          }
+        } else {
+          // Chat already has Ticket Drafts: show the carousel exactly as today
+          const ticketsData = await getChatTickets(chatId);
+          if (!isMounted) return;
+          if (ticketsData.isAllChosen) {
+            navigate(`/ticket-result?chatId=${chatId}`, { replace: true });
+            return;
+          }
+          setChatData(ticketsData);
         }
-        setChatData(data);
       })
       .catch((err) => {
         if (!isMounted) return;
-        setError(err instanceof Error ? err.message : 'Erro ao carregar rascunhos do chat.');
+        setError(err instanceof Error ? err.message : 'Erro ao carregar dados do chat.');
       })
       .finally(() => {
         if (isMounted) {
@@ -78,7 +110,7 @@ const TicketOptions = () => {
     return () => {
       isMounted = false;
     };
-  }, [chatId, ticketSets.length, navigate]);
+  }, [chatId, ticketSets.length, navigate, location.key]);
 
   if (loadingChat) {
     return (
@@ -168,6 +200,68 @@ const TicketOptions = () => {
       }
     }
   };
+
+  const handleConcludeGrillMe = async (answers: ConcludeGrillMeAnswerInput[]) => {
+    if (!chatId) return;
+    setConcluding(true);
+    setModalError(null);
+    setModalValidationErrors([]);
+
+    try {
+      const ticketsResponse = await concludeGrillMe(chatId, answers);
+      setGrillMeModalOpen(false);
+      if (ticketsResponse.isAllChosen) {
+        navigate(`/ticket-result?chatId=${chatId}`, { replace: true });
+        return;
+      }
+      setChatData(ticketsResponse);
+      if (grillMeData) {
+        setGrillMeData({ ...grillMeData, isPending: false });
+      }
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setModalError(err.message);
+        setModalValidationErrors(err.errors || []);
+      } else {
+        setModalError(err instanceof Error ? err.message : 'Erro ao concluir Grill Me.');
+      }
+    } finally {
+      setConcluding(false);
+    }
+  };
+
+  const handleCloseGrillMeModal = () => {
+    navigate('/');
+  };
+
+  if (!chatData && grillMeData?.isPending) {
+    return (
+      <PageContainer>
+        <Sidebar />
+        <PageMain>
+          <ContentContainer>
+            {error && (
+              <Alert severity="error" sx={{ mb: 3 }}>
+                {error}
+              </Alert>
+            )}
+
+            {grillMeData.questions && grillMeData.questions.length > 0 && (
+              <GrillMeModal
+                open={grillMeModalOpen}
+                questions={grillMeData.questions}
+                onClose={handleCloseGrillMeModal}
+                onConclude={handleConcludeGrillMe}
+                loading={concluding}
+                error={modalError}
+                errors={modalValidationErrors}
+              />
+            )}
+          </ContentContainer>
+        </PageMain>
+      </PageContainer>
+    );
+  }
 
   if (totalSteps === 0) return null;
 

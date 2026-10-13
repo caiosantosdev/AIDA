@@ -260,6 +260,93 @@ describe('api service configuration', () => {
     );
     expect(result).toEqual(mockResponse);
   });
+
+  it('calls process with projectId and userInput', async () => {
+    const mockResponse = { chatId: 'c1', questions: [{ id: 'q1', text: 'Q1', order: 1 }] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockResponse),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { process } = await import('./api');
+    const result = await process('p1', 'Minha demanda');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/cards/process',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId: 'p1', userInput: 'Minha demanda' }),
+      })
+    );
+    expect(result).toEqual(mockResponse);
+  });
+
+  it('calls getChatGrillMe with chatId', async () => {
+    const mockGrillMe = {
+      chatId: 'c1',
+      demanda: 'Minha demanda',
+      isPending: true,
+      questions: [{ id: 'q1', order: 1, text: 'Q1', reason: 'R1', suggestedAnswer: 'S1' }],
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockGrillMe),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getChatGrillMe } = await import('./api');
+    const result = await getChatGrillMe('c1');
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/chats/c1/grill-me');
+    expect(result).toEqual(mockGrillMe);
+  });
+
+  it('calls concludeGrillMe with chatId and answers', async () => {
+    const mockTickets = { chatId: 'c1', projectId: 'p1', userInput: 'Input', isAllChosen: false, drafts: [], chosenTickets: [] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue(mockTickets),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { concludeGrillMe } = await import('./api');
+    const answers = [{ questionId: 'q1', answer: 'Resposta 1' }];
+    const result = await concludeGrillMe('c1', answers);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/chats/c1/grill-me-concluded',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      })
+    );
+    expect(result).toEqual(mockTickets);
+  });
+
+  it('throws ApiError with status and errors on API failure', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: 'Bad Request',
+      json: vi.fn().mockResolvedValue({ error: 'Erro de validação', errors: ['Campo inválido'] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getChatGrillMe, ApiError } = await import('./api');
+    await expect(getChatGrillMe('c1')).rejects.toThrow('Erro de validação');
+
+    try {
+      await getChatGrillMe('c1');
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiError);
+      const apiErr = err as InstanceType<typeof ApiError>;
+      expect(apiErr.status).toBe(400);
+      expect(apiErr.errors).toEqual(['Campo inválido']);
+    }
+  });
 });
 
 

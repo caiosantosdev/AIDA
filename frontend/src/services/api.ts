@@ -1,6 +1,10 @@
 import type {
   ProcessCardRequest,
   ProcessCardResponse,
+  ProcessResponse,
+  ChatGrillMeDto,
+  ConcludeGrillMeAnswerInput,
+  ChatTicketsResponse,
   ContextCard,
   ContextCardEvaluation,
   GenerateTicketOptionsResponse,
@@ -17,12 +21,48 @@ export const getApiBaseUrl = (): string => {
 
 export const API_BASE_URL = getApiBaseUrl();
 
+export interface ApiErrorData {
+  error?: string;
+  errors?: string[];
+}
+
+export class ApiError extends Error {
+  status: number;
+  errors?: string[];
+
+  constructor(message: string, status: number, errors?: string[]) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.errors = errors;
+  }
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    throw new Error(`Erro na API: ${response.status} ${response.statusText}`);
+    let errorData: ApiErrorData | null = null;
+    try {
+      errorData = await response.json();
+    } catch {
+      // not JSON
+    }
+    const message = errorData?.error || `Erro na API: ${response.status} ${response.statusText}`;
+    throw new ApiError(message, response.status, errorData?.errors);
   }
   return response.json();
 }
+
+export const process = async (
+  projectId: string,
+  userInput: string
+): Promise<ProcessResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/cards/process`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId, userInput }),
+  });
+  return handleResponse<ProcessResponse>(response);
+};
 
 export const processCard = async (text: string): Promise<ProcessCardResponse> => {
   const requestBody: ProcessCardRequest = { rawContent: text };
@@ -171,6 +211,25 @@ export const chooseTicketDrafts = async (
     body: JSON.stringify({ chosenDraftIds }),
   });
   return handleResponse<import('../types/api').ChatTicketsResponse>(response);
+};
+
+export const getChatGrillMe = async (
+  chatId: string
+): Promise<ChatGrillMeDto> => {
+  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/grill-me`);
+  return handleResponse<ChatGrillMeDto>(response);
+};
+
+export const concludeGrillMe = async (
+  chatId: string,
+  answers: ConcludeGrillMeAnswerInput[]
+): Promise<ChatTicketsResponse> => {
+  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/grill-me-concluded`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answers }),
+  });
+  return handleResponse<ChatTicketsResponse>(response);
 };
 
 

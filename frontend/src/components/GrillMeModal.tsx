@@ -1,0 +1,193 @@
+import React, { useState } from 'react';
+import {
+  Dialog,
+  DialogTitle,
+  TextField,
+  Button,
+  CircularProgress,
+  Box,
+  Alert,
+} from '@mui/material';
+import type { ChatGrillMeQuestionDto, ConcludeGrillMeAnswerInput } from '../types/api';
+import {
+  ModalContentContainer,
+  QuestionItemBox,
+  QuestionTitle,
+  QuestionReason,
+  SuggestionBox,
+  ModalFooter,
+  DiscardCaption,
+  ActionButtonGroup,
+} from './GrillMeModal.styles';
+
+export interface GrillMeModalProps {
+  open: boolean;
+  questions: ChatGrillMeQuestionDto[];
+  onClose: () => void;
+  onConclude: (answers: ConcludeGrillMeAnswerInput[]) => Promise<void>;
+  loading?: boolean;
+  error?: string | null;
+  errors?: string[];
+}
+
+const GrillMeModal: React.FC<GrillMeModalProps> = ({
+  open,
+  questions,
+  onClose,
+  onConclude,
+  loading = false,
+  error = null,
+  errors = [],
+}) => {
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+
+  const sortedQuestions = [...questions].sort((a, b) => a.order - b.order);
+
+  const handleAnswerChange = (questionId: string, val: string) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: val,
+    }));
+  };
+
+  const handleUseSuggestion = (questionId: string, suggestedAnswer: string) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: suggestedAnswer,
+    }));
+  };
+
+  const unansweredCount = sortedQuestions.filter(
+    (q) => !answers[q.id]?.trim()
+  ).length;
+
+  const captionText =
+    unansweredCount === 1
+      ? '1 pergunta não respondida será descartada'
+      : `${unansweredCount} perguntas não respondidas serão descartadas`;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+
+    const nonBlankAnswers: ConcludeGrillMeAnswerInput[] = sortedQuestions
+      .filter((q) => Boolean(answers[q.id]?.trim()))
+      .map((q) => ({
+        questionId: q.id,
+        answer: answers[q.id].trim(),
+      }));
+
+    await onConclude(nonBlankAnswers);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={loading ? undefined : onClose}
+      maxWidth="md"
+      fullWidth
+      disablePortal
+      data-testid="grill-me-modal"
+    >
+      <form onSubmit={handleSubmit} data-testid="grill-me-form">
+        <DialogTitle sx={{ fontWeight: 600, pb: 1 }}>
+          Refinamento da Demanda (Grill Me)
+        </DialogTitle>
+
+        <ModalContentContainer dividers>
+          {error && <Alert severity="error">{error}</Alert>}
+
+          {errors && errors.length > 0 && (
+            <Alert severity="error">
+              <Box component="ul" sx={{ pl: 2, m: 0 }}>
+                {errors.map((msg, idx) => (
+                  <li key={idx}>{msg}</li>
+                ))}
+              </Box>
+            </Alert>
+          )}
+
+          {sortedQuestions.map((q) => {
+            const hasSuggestion = Boolean(q.suggestedAnswer && q.suggestedAnswer.trim().length > 0);
+            const currentAnswer = answers[q.id] || '';
+
+            return (
+              <QuestionItemBox key={q.id} data-testid={`question-item-${q.id}`}>
+                <QuestionTitle variant="subtitle2">
+                  {`${q.order}. ${q.text}`}
+                </QuestionTitle>
+
+                {q.reason && (
+                  <QuestionReason variant="caption">
+                    {`Motivo: ${q.reason}`}
+                  </QuestionReason>
+                )}
+
+                <TextField
+                  multiline
+                  minRows={2}
+                  maxRows={6}
+                  placeholder="Sua resposta (opcional)..."
+                  value={currentAnswer}
+                  onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                  disabled={loading}
+                  fullWidth
+                  slotProps={{
+                    htmlInput: {
+                      'data-testid': `question-answer-${q.id}`,
+                    },
+                  }}
+                />
+
+                {hasSuggestion && (
+                  <SuggestionBox>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="secondary"
+                      onClick={() => handleUseSuggestion(q.id, q.suggestedAnswer!)}
+                      disabled={loading}
+                      data-testid={`use-suggestion-${q.id}`}
+                      sx={{ textTransform: 'none', fontSize: '0.75rem' }}
+                    >
+                      Usar sugestão
+                    </Button>
+                  </SuggestionBox>
+                )}
+              </QuestionItemBox>
+            );
+          })}
+        </ModalContentContainer>
+
+        <ModalFooter>
+          <DiscardCaption variant="caption" data-testid="unanswered-caption">
+            {captionText}
+          </DiscardCaption>
+
+          <ActionButtonGroup>
+            <Button
+              onClick={onClose}
+              disabled={loading}
+              color="inherit"
+              data-testid="cancel-grill-me-btn"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              color="primary"
+              disabled={loading}
+              startIcon={loading ? <CircularProgress size={18} color="inherit" /> : null}
+              data-testid="conclude-grill-me-btn"
+            >
+              {loading ? 'Concluindo...' : 'Concluir'}
+            </Button>
+          </ActionButtonGroup>
+        </ModalFooter>
+      </form>
+    </Dialog>
+  );
+};
+
+export default GrillMeModal;

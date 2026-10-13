@@ -18,7 +18,6 @@ import {
   ModalFooter,
   DiscardCaption,
   ActionButtonGroup,
-  ModalAlertHeadline,
 } from './GrillMeModal.styles';
 
 export interface GrillMeModalProps {
@@ -69,19 +68,18 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
       ? '1 pergunta não respondida será descartada'
       : `${unansweredCount} perguntas não respondidas serão descartadas`;
 
-  const getFormattedAnswers = (): ConcludeGrillMeAnswerInput[] => {
-    return sortedQuestions
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+
+    const nonBlankAnswers: ConcludeGrillMeAnswerInput[] = sortedQuestions
       .filter((q) => Boolean(answers[q.id]?.trim()))
       .map((q) => ({
         questionId: q.id,
         answer: answers[q.id].trim(),
       }));
-  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading) return;
-    await onConclude(getFormattedAnswers());
+    await onConclude(nonBlankAnswers);
   };
 
   const handleRetry = () => {
@@ -90,7 +88,14 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
       onRetry();
       return;
     }
-    onConclude(getFormattedAnswers());
+    const nonBlankAnswers: ConcludeGrillMeAnswerInput[] = sortedQuestions
+      .filter((q) => Boolean(answers[q.id]?.trim()))
+      .map((q) => ({
+        questionId: q.id,
+        answer: answers[q.id].trim(),
+      }));
+
+    onConclude(nonBlankAnswers);
   };
 
   return (
@@ -127,9 +132,14 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
               }
             >
               {error && (
-                <ModalAlertHeadline $hasErrors={errors && errors.length > 0}>
+                <Box
+                  sx={{
+                    fontWeight: errors && errors.length > 0 ? 600 : 'normal',
+                    mb: errors && errors.length > 0 ? 0.5 : 0,
+                  }}
+                >
                   {error}
-                </ModalAlertHeadline>
+                </Box>
               )}
 
               {errors && errors.length > 0 && (

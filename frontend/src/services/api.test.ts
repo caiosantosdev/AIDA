@@ -41,7 +41,10 @@ describe('api service configuration', () => {
   });
 
   it('calls getProjectScopes and returns scope list', async () => {
-    const mockScopes = [{ value: 1, name: 'Frontend', label: 'Frontend' }];
+    const mockScopes = [
+      { value: 1, name: 'Frontend', label: 'Frontend' },
+      { value: 5, name: 'Infra', label: 'Infraestrutura' },
+    ];
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: vi.fn().mockResolvedValue(mockScopes),

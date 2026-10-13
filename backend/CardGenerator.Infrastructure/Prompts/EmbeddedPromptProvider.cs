@@ -2,6 +2,7 @@ using System.Reflection;
 using CardGenerator.Domain.Interfaces;
 using CardGenerator.Infrastructure.Configuration;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CardGenerator.Infrastructure.Prompts;
 
@@ -34,6 +35,7 @@ public class EmbeddedPromptProvider : IPromptProvider
     {
     }
 
+    [ActivatorUtilitiesConstructor]
     public EmbeddedPromptProvider(TicketOptions options)
         : this(options.EnabledTypes)
     {

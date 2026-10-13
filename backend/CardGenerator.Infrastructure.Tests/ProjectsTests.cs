@@ -16,16 +16,39 @@ namespace CardGenerator.Infrastructure.Tests;
 public class ProjectsTests
 {
     [Fact]
-    public async Task GetProjectScopesQueryHandler_ShouldReturnAllFourScopesWithLabels()
+    public async Task GetProjectScopesQueryHandler_ShouldReturnAllFiveScopesWithLabels()
     {
         var handler = new GetProjectScopesQueryHandler();
         var result = await handler.Handle(new GetProjectScopesQuery(), CancellationToken.None);
 
-        Assert.Equal(4, result.Count);
+        Assert.Equal(5, result.Count);
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Frontend && s.Name == "Frontend" && s.Label == "Frontend");
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Backend && s.Name == "Backend" && s.Label == "Backend");
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Fullstack && s.Name == "Fullstack" && s.Label == "Fullstack");
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Mobile && s.Name == "Mobile" && s.Label == "Mobile");
+        Assert.Contains(result, s => s.Value == (int)ProjectScope.Infra && s.Name == "Infra" && s.Label == "Infraestrutura");
+    }
+
+    [Fact]
+    public async Task CreateProjectCommandHandler_WithInfraScope_ShouldCreateProjectWithInfraScope()
+    {
+        // Arrange
+        var fakeRepo = new FakeProjectRepository();
+        var iaService = new MockIaService();
+        var handler = new CreateProjectCommandHandler(fakeRepo, iaService);
+
+        var command = new CreateProjectCommand("Projeto Infraestrutura", ProjectScope.Infra);
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Projeto Infraestrutura", result.Name);
+        Assert.Equal(ProjectScope.Infra, result.Scope);
+        Assert.NotEqual(Guid.Empty, result.Id);
+        Assert.NotNull(fakeRepo.SavedProject);
+        Assert.Equal(ProjectScope.Infra, fakeRepo.SavedProject.Scope);
     }
 
     [Fact]
@@ -155,6 +178,26 @@ public class ProjectsTests
         Assert.Equal(project.Id, result.Id);
         Assert.Equal("Atualizado", project.Name);
         Assert.Equal(ProjectScope.Backend, project.Scope);
+        Assert.True(fakeRepo.SaveChangesCalled);
+    }
+
+    [Fact]
+    public async Task UpdateProjectCommandHandler_WithInfraScope_ShouldUpdateScopeToInfra()
+    {
+        // Arrange
+        var project = new Project("Original", ProjectScope.Backend);
+        var fakeRepo = new FakeProjectRepository(new[] { project });
+        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo);
+
+        var command = new CardGenerator.Application.Commands.UpdateProject.UpdateProjectCommand(project.Id, "Projeto Infra", ProjectScope.Infra);
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        Assert.Equal("Projeto Infra", result.Name);
+        Assert.Equal(ProjectScope.Infra, result.Scope);
+        Assert.Equal(ProjectScope.Infra, project.Scope);
         Assert.True(fakeRepo.SaveChangesCalled);
     }
 

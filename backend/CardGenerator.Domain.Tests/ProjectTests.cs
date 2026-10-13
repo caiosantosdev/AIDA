@@ -81,4 +81,21 @@ public class ProjectTests
         Assert.Equal(ProjectScope.Fullstack, project.Scope);
         Assert.True(project.UpdatedAt >= initialUpdatedAt);
     }
+
+    [Fact]
+    public void Project_CreationAndScopeUpdate_WithInfraScope_ShouldSetScopeCorrectly()
+    {
+        // Arrange & Act
+        var project = new Project("Infra Project", ProjectScope.Infra);
+
+        // Assert
+        Assert.Equal(ProjectScope.Infra, project.Scope);
+
+        // Act 2
+        project.UpdateScope(ProjectScope.Backend);
+        Assert.Equal(ProjectScope.Backend, project.Scope);
+
+        project.UpdateScope(ProjectScope.Infra);
+        Assert.Equal(ProjectScope.Infra, project.Scope);
+    }
 }

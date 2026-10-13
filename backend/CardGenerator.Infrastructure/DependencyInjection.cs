@@ -23,7 +23,8 @@ public static class DependencyInjection
 
         var ticketOptions = CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider.BindOptions(configuration);
         services.AddSingleton(ticketOptions);
-        services.AddSingleton<CardGenerator.Domain.Interfaces.IPromptProvider, CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider>();
+        services.AddSingleton<CardGenerator.Domain.Interfaces.IPromptProvider>(sp =>
+            new CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider(sp.GetRequiredService<CardGenerator.Infrastructure.Configuration.TicketOptions>()));
 
         var llmOptions = new CardGenerator.Infrastructure.Configuration.LlmOptions
         {

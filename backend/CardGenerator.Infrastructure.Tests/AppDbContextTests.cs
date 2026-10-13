@@ -44,10 +44,20 @@ public class AppDbContextTests
         var services = new ServiceCollection();
         services.AddInfrastructure(configuration);
 
-        using var serviceProvider = services.BuildServiceProvider();
-        var context = serviceProvider.GetService<AppDbContext>();
+        using var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
+        var promptProvider = serviceProvider.GetService<CardGenerator.Domain.Interfaces.IPromptProvider>();
+        Assert.NotNull(promptProvider);
+
+        using var scope = serviceProvider.CreateScope();
+        var context = scope.ServiceProvider.GetService<AppDbContext>();
+        var iaService = scope.ServiceProvider.GetService<CardGenerator.Domain.Interfaces.IIaService>();
 
         Assert.NotNull(context);
+        Assert.NotNull(iaService);
     }
 
     [Fact]
@@ -269,6 +279,27 @@ public class AppDbContextTests
         Assert.Contains(loadedChat.GrillMeQuestions, q => q.Text == "Pergunta 1?" && q.Reason == "Motivo 1");
         Assert.Contains(loadedChat.GrillMeQuestions, q => q.Text == "Pergunta 2?" && q.Reason == "Motivo 2");
         Assert.Contains(loadedChat.TicketDrafts, d => d.Title == "Draft 1");
+    }
+
+    [Fact]
+    public async Task ProjectRepository_ShouldPersistAndLoadProjectWithInfraScope()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        using var dbContext = new AppDbContext(options);
+        var project = new Project("Infra Project", ProjectScope.Infra);
+        await dbContext.Projects.AddAsync(project);
+        await dbContext.SaveChangesAsync();
+
+        using var readContext = new AppDbContext(options);
+        var repository = new Persistence.Repositories.ProjectRepository(readContext);
+        var loaded = await repository.GetByIdAsync(project.Id);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(ProjectScope.Infra, loaded.Scope);
+        Assert.Equal("Infra Project", loaded.Name);
     }
 
     private sealed class TestConfiguration : IConfiguration

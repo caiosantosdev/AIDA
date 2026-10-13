@@ -9,3 +9,4 @@ CONTEXT.MD
 .local/
 Library/
 *.binlog
+.env*

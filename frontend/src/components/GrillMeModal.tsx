@@ -18,6 +18,7 @@ import {
   ModalFooter,
   DiscardCaption,
   ActionButtonGroup,
+  ModalAlertHeadline,
 } from './GrillMeModal.styles';
 
 export interface GrillMeModalProps {
@@ -28,6 +29,7 @@ export interface GrillMeModalProps {
   loading?: boolean;
   error?: string | null;
   errors?: string[];
+  onRetry?: () => void;
 }
 
 const GrillMeModal: React.FC<GrillMeModalProps> = ({
@@ -38,6 +40,7 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
   loading = false,
   error = null,
   errors = [],
+  onRetry,
 }) => {
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
@@ -66,18 +69,28 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
       ? '1 pergunta não respondida será descartada'
       : `${unansweredCount} perguntas não respondidas serão descartadas`;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading) return;
-
-    const nonBlankAnswers: ConcludeGrillMeAnswerInput[] = sortedQuestions
+  const getFormattedAnswers = (): ConcludeGrillMeAnswerInput[] => {
+    return sortedQuestions
       .filter((q) => Boolean(answers[q.id]?.trim()))
       .map((q) => ({
         questionId: q.id,
         answer: answers[q.id].trim(),
       }));
+  };
 
-    await onConclude(nonBlankAnswers);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    await onConclude(getFormattedAnswers());
+  };
+
+  const handleRetry = () => {
+    if (loading) return;
+    if (onRetry) {
+      onRetry();
+      return;
+    }
+    onConclude(getFormattedAnswers());
   };
 
   return (
@@ -95,15 +108,37 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
         </DialogTitle>
 
         <ModalContentContainer dividers>
-          {error && <Alert severity="error">{error}</Alert>}
+          {(error || (errors && errors.length > 0)) && (
+            <Alert
+              severity="error"
+              sx={{ mb: 2 }}
+              action={
+                error && (!errors || errors.length === 0) ? (
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={handleRetry}
+                    disabled={loading}
+                    data-testid="modal-retry-btn"
+                  >
+                    Tentar novamente
+                  </Button>
+                ) : undefined
+              }
+            >
+              {error && (
+                <ModalAlertHeadline $hasErrors={errors && errors.length > 0}>
+                  {error}
+                </ModalAlertHeadline>
+              )}
 
-          {errors && errors.length > 0 && (
-            <Alert severity="error">
-              <Box component="ul" sx={{ pl: 2, m: 0 }}>
-                {errors.map((msg, idx) => (
-                  <li key={idx}>{msg}</li>
-                ))}
-              </Box>
+              {errors && errors.length > 0 && (
+                <Box component="ul" sx={{ pl: 2, m: 0 }}>
+                  {errors.map((msg, idx) => (
+                    <li key={idx}>{msg}</li>
+                  ))}
+                </Box>
+              )}
             </Alert>
           )}
 

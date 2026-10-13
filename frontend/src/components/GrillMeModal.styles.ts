@@ -77,3 +77,16 @@ export const ActionButtonGroup = styled(Box)(({ theme }) => ({
   display: 'flex',
   gap: theme.spacing(1),
 }));
+
+/**
+ * Título/destaque de mensagem de erro no alerta do modal.
+ */
+export const ModalAlertHeadline = styled(Typography, {
+  shouldForwardProp: (prop) => prop !== '$hasErrors',
+})<{ $hasErrors?: boolean }>(({ theme, $hasErrors }) => ({
+  fontWeight: $hasErrors ? 600 : 400,
+  marginBottom: $hasErrors ? theme.spacing(0.5) : 0,
+  fontSize: '0.875rem',
+}));
+
+

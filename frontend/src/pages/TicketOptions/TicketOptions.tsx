@@ -1,25 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Alert, CircularProgress, Typography } from '@mui/material';
+import { Alert, CircularProgress, Typography, Button } from '@mui/material';
 import Sidebar from '../../components/Sidebar';
 import TicketCarousel from '../../components/TicketCarousel';
 import GrillMeModal from '../../components/GrillMeModal';
 import {
   confirmFinalTicket,
-  getChatTickets,
   chooseTicketDrafts,
-  getChatGrillMe,
-  concludeGrillMe,
-  ApiError,
 } from '../../services/api';
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
-import type {
-  TicketDraftDto,
-  ChatTicketsResponse,
-  ChatGrillMeDto,
-  ConcludeGrillMeAnswerInput,
-} from '../../types/api';
+import { useGrillMeFlow } from '../../hooks/useGrillMeFlow';
+import type { TicketDraftDto } from '../../types/api';
 import {
   PageContainer,
   PageMain,
@@ -49,68 +41,39 @@ const TicketOptions = () => {
   const rawInput = useCardStore((s) => s.rawInput);
   const saveSession = useTicketHistoryStore((s) => s.saveSession);
 
-  // Chat-based ticket drafts state
-  const [chatData, setChatData] = useState<ChatTicketsResponse | null>(null);
-  const [loadingChat, setLoadingChat] = useState<boolean>(Boolean(chatId));
-  const [chosenDraftIds, setChosenDraftIds] = useState<string[]>([]);
+  const onNavigate = useCallback((path: string, opts?: { replace?: boolean }) => {
+    navigate(path, opts);
+  }, [navigate]);
 
-  // Grill Me state
-  const [grillMeData, setGrillMeData] = useState<ChatGrillMeDto | null>(null);
-  const [grillMeModalOpen, setGrillMeModalOpen] = useState(false);
-  const [concluding, setConcluding] = useState(false);
-  const [modalError, setModalError] = useState<string | null>(null);
-  const [modalValidationErrors, setModalValidationErrors] = useState<string[]>([]);
+  const {
+    chatData,
+    grillMeData,
+    loading: loadingChat,
+    concluding,
+    modalOpen: grillMeModalOpen,
+    error: grillMeError,
+    modalError,
+    modalValidationErrors,
+    handleConclude: handleConcludeGrillMe,
+    handleRetryAutoConclude,
+    closeModal: handleCloseGrillMeModal,
+  } = useGrillMeFlow({ chatId, onNavigate });
+
+  const [chosenDraftIds, setChosenDraftIds] = useState<string[]>([]);
 
   // Step counter
   const [currentStep, setCurrentStep] = useState(0);
   const [legacySelections, setLegacySelections] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!chatId) {
-      if (ticketSets.length === 0) {
-        navigate('/');
-      }
-      return;
+    if (!chatId && ticketSets.length === 0) {
+      navigate('/');
     }
+  }, [chatId, ticketSets.length, navigate]);
 
-    let isMounted = true;
-
-    getChatGrillMe(chatId)
-      .then(async (grillMe) => {
-        if (!isMounted) return;
-        setGrillMeData(grillMe);
-
-        if (grillMe.isPending) {
-          if (grillMe.questions && grillMe.questions.length > 0) {
-            setGrillMeModalOpen(true);
-          }
-        } else {
-          // Chat already has Ticket Drafts: show the carousel exactly as today
-          const ticketsData = await getChatTickets(chatId);
-          if (!isMounted) return;
-          if (ticketsData.isAllChosen) {
-            navigate(`/ticket-result?chatId=${chatId}`, { replace: true });
-            return;
-          }
-          setChatData(ticketsData);
-        }
-      })
-      .catch((err) => {
-        if (!isMounted) return;
-        setError(err instanceof Error ? err.message : 'Erro ao carregar dados do chat.');
-      })
-      .finally(() => {
-        if (isMounted) {
-          setLoadingChat(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [chatId, ticketSets.length, navigate, location.key]);
+  const error = grillMeError || confirmError;
 
   if (loadingChat) {
     return (
@@ -169,12 +132,12 @@ const TicketOptions = () => {
       }
 
       setConfirming(true);
-      setError(null);
+      setConfirmError(null);
       try {
         await chooseTicketDrafts(chatData.chatId, newChosenIds);
         navigate(`/ticket-result?chatId=${chatData.chatId}`);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Erro ao confirmar escolhas de ticket.');
+        setConfirmError(err instanceof Error ? err.message : 'Erro ao confirmar escolhas de ticket.');
         setConfirming(false);
       }
     } else {
@@ -188,50 +151,17 @@ const TicketOptions = () => {
       }
 
       setConfirming(true);
-      setError(null);
+      setConfirmError(null);
       try {
         await confirmFinalTicket(newSelections);
         setFinalTickets(newSelections);
         saveSession(rawInput, newSelections);
         navigate('/ticket-result', { state: { tickets: newSelections } });
       } catch {
-        setError('Erro ao confirmar os tickets. Tente novamente.');
+        setConfirmError('Erro ao confirmar os tickets. Tente novamente.');
         setConfirming(false);
       }
     }
-  };
-
-  const handleConcludeGrillMe = async (answers: ConcludeGrillMeAnswerInput[]) => {
-    if (!chatId) return;
-    setConcluding(true);
-    setModalError(null);
-    setModalValidationErrors([]);
-
-    try {
-      const ticketsResponse = await concludeGrillMe(chatId, answers);
-      setGrillMeModalOpen(false);
-      if (ticketsResponse.isAllChosen) {
-        navigate(`/ticket-result?chatId=${chatId}`, { replace: true });
-        return;
-      }
-      setChatData(ticketsResponse);
-      if (grillMeData) {
-        setGrillMeData({ ...grillMeData, isPending: false });
-      }
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setModalError(err.message);
-        setModalValidationErrors(err.errors || []);
-      } else {
-        setModalError(err instanceof Error ? err.message : 'Erro ao concluir Grill Me.');
-      }
-    } finally {
-      setConcluding(false);
-    }
-  };
-
-  const handleCloseGrillMeModal = () => {
-    navigate('/');
   };
 
   if (!chatData && grillMeData?.isPending) {
@@ -241,9 +171,28 @@ const TicketOptions = () => {
         <PageMain>
           <ContentContainer>
             {error && (
-              <Alert severity="error" sx={{ mb: 3 }}>
+              <Alert
+                severity="error"
+                sx={{ mb: 3 }}
+                action={
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={handleRetryAutoConclude}
+                    data-testid="retry-auto-conclude-btn"
+                  >
+                    Tentar novamente
+                  </Button>
+                }
+              >
                 {error}
               </Alert>
+            )}
+
+            {concluding && (
+              <LoadingContainer data-testid="auto-conclude-loading">
+                <CircularProgress />
+              </LoadingContainer>
             )}
 
             {grillMeData.questions && grillMeData.questions.length > 0 && (
@@ -263,7 +212,23 @@ const TicketOptions = () => {
     );
   }
 
-  if (totalSteps === 0) return null;
+  if (totalSteps === 0) {
+    if (error) {
+      return (
+        <PageContainer>
+          <Sidebar />
+          <PageMain>
+            <ContentContainer>
+              <Alert severity="error" sx={{ mb: 3 }}>
+                {error}
+              </Alert>
+            </ContentContainer>
+          </PageMain>
+        </PageContainer>
+      );
+    }
+    return null;
+  }
 
   return (
     <PageContainer>

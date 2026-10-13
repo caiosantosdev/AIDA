@@ -112,7 +112,7 @@ describe('GrillMeModal Component', () => {
     expect(html).toContain('Pergunta inválida');
   });
 
-  it('renders loading state when loading is true', () => {
+  it('renders 502 AI failure message with "Tentar novamente" button', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>
         <GrillMeModal
@@ -120,12 +120,32 @@ describe('GrillMeModal Component', () => {
           questions={mockQuestions}
           onClose={vi.fn()}
           onConclude={vi.fn()}
-          loading={true}
+          error="Falha na comunicação com o serviço de IA."
         />
       </ThemeProvider>
     );
 
-    expect(html).toContain('Concluindo...');
+    expect(html).toContain('Falha na comunicação com o serviço de IA.');
+    expect(html).toContain('data-testid="modal-retry-btn"');
+    expect(html).toContain('Tentar novamente');
+  });
+
+  it('renders 409 conflict message with "Tentar novamente" button', () => {
+    const html = renderToString(
+      <ThemeProvider theme={theme}>
+        <GrillMeModal
+          open={true}
+          questions={mockQuestions}
+          onClose={vi.fn()}
+          onConclude={vi.fn()}
+          error="Este chat já teve os tickets gerados."
+        />
+      </ThemeProvider>
+    );
+
+    expect(html).toContain('Este chat já teve os tickets gerados.');
+    expect(html).toContain('data-testid="modal-retry-btn"');
+    expect(html).toContain('Tentar novamente');
   });
 });
 

@@ -157,7 +157,7 @@ public class OnboardingSessionTests
     }
 
     [Fact]
-    public void OnboardingSession_Complete_WhenQuestionsAreUnanswered_ShouldThrowDomainException()
+    public void OnboardingSession_Complete_WhenQuestionsArePartiallyAnswered_ShouldSucceed()
     {
         // Arrange
         var session = new OnboardingSession(Guid.NewGuid());
@@ -165,9 +165,28 @@ public class OnboardingSessionTests
         session.AddQuestion("Q2", ProjectPart.Frontend, 1);
         q1.Answer("Resp 1");
 
-        // Act & Assert
-        var ex = Assert.Throws<DomainException>(() => session.Complete());
-        Assert.Equal("A sessão só pode ser concluída quando todas as perguntas forem respondidas.", ex.Message);
+        // Act
+        session.Complete();
+
+        // Assert
+        Assert.True(session.IsCompleted);
+        Assert.NotNull(session.CompletedAt);
+    }
+
+    [Fact]
+    public void OnboardingSession_Complete_WhenNoQuestionsAreAnswered_ShouldSucceed()
+    {
+        // Arrange
+        var session = new OnboardingSession(Guid.NewGuid());
+        session.AddQuestion("Q1", ProjectPart.Backend, 0);
+        session.AddQuestion("Q2", ProjectPart.Frontend, 1);
+
+        // Act
+        session.Complete();
+
+        // Assert
+        Assert.True(session.IsCompleted);
+        Assert.NotNull(session.CompletedAt);
     }
 
     [Fact]

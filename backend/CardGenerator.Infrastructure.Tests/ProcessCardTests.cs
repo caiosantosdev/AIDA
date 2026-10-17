@@ -83,7 +83,7 @@ public class ProcessCardTests
 
     private static Project CreateProjectWithCompletedOnboarding(string projectName = "Projeto Alpha")
     {
-        var project = new Project(projectName, ProjectScope.Fullstack);
+        var project = new Project(projectName, ProjectScope.Backend);
         var session = project.CreateOnboardingSession();
         var q1 = session.AddQuestion("Qual a tecnologia backend?", ProjectPart.Backend, 1);
         q1.Answer("C# com .NET 10");
@@ -276,5 +276,36 @@ public class ProcessCardTests
         Assert.Contains("C# com .NET 10", fakeLlm.LastUserPrompt);
         Assert.Contains("Qual a biblioteca de UI?", fakeLlm.LastUserPrompt);
         Assert.Contains("MUI v5", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task ProcessCard_WithPartialOnboarding_PromptInputsShouldExcludeUnansweredQuestions()
+    {
+        var project = new Project("Projeto Parcial", ProjectScope.Backend);
+        var session = project.CreateOnboardingSession();
+        var q1 = session.AddQuestion("Qual a tecnologia backend?", ProjectPart.Backend, 1);
+        q1.Answer("C# com .NET 10");
+        session.AddQuestion("Pergunta em branco", ProjectPart.Frontend, 2);
+        session.Complete();
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository();
+
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "{\"questions\": []}"
+        };
+
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+
+        var demanda = "Adicionar exportação para formato PDF";
+        var command = new ProcessCardCommand(project.Id, demanda);
+        await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(fakeLlm.LastUserPrompt);
+        Assert.Contains("Qual a tecnologia backend?", fakeLlm.LastUserPrompt);
+        Assert.Contains("C# com .NET 10", fakeLlm.LastUserPrompt);
+        Assert.DoesNotContain("Pergunta em branco", fakeLlm.LastUserPrompt);
     }
 }

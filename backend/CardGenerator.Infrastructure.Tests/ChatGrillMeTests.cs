@@ -110,7 +110,7 @@ public class ChatGrillMeTests
 
     private static Project CreateProjectWithCompletedOnboarding(string projectName = "Projeto Alpha")
     {
-        var project = new Project(projectName, ProjectScope.Fullstack);
+        var project = new Project(projectName, ProjectScope.Backend);
         var session = project.CreateOnboardingSession();
         var q1 = session.AddQuestion("Qual o backend?", ProjectPart.Backend, 1);
         q1.Answer(".NET 10");

@@ -426,7 +426,7 @@ public class IaServiceTests
         var promptProvider = new EmbeddedPromptProvider();
         var service = new IaService(promptProvider, fakeLlm);
 
-        var result = await service.GenerateOnboardingQuestionsAsync("Meu App", ProjectScope.Fullstack);
+        var result = await service.GenerateOnboardingQuestionsAsync("Meu App", ProjectScope.Backend);
 
         Assert.NotNull(result);
         Assert.Equal(2, result.Count);
@@ -442,7 +442,7 @@ public class IaServiceTests
         Assert.Contains(promptProvider.GetOnboardingInstruction(), fakeLlm.LastSystemPrompt);
         Assert.Contains("DADOS DO PROJETO PARA ONBOARDING", fakeLlm.LastUserPrompt);
         Assert.Contains("NOME DO PROJETO: Meu App", fakeLlm.LastUserPrompt);
-        Assert.Contains("ESCOPO DO PROJETO: Fullstack", fakeLlm.LastUserPrompt);
+        Assert.Contains("ESCOPO DO PROJETO: Backend", fakeLlm.LastUserPrompt);
     }
 
     [Fact]

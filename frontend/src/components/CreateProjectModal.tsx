@@ -26,7 +26,7 @@ const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   onSuccess,
 }) => {
   const [name, setName] = useState('');
-  const [scope, setScope] = useState<number>(3); // Default to Fullstack (3)
+  const [scope, setScope] = useState<number>(1); // Default to Frontend (1)
   const [scopes, setScopes] = useState<ProjectScopeDto[]>([]);
   const [loadingScopes, setLoadingScopes] = useState(false);
   const [submitting, setSubmitting] = useState(false);

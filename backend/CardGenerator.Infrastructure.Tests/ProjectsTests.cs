@@ -19,16 +19,14 @@ namespace CardGenerator.Infrastructure.Tests;
 public class ProjectsTests
 {
     [Fact]
-    public async Task GetProjectScopesQueryHandler_ShouldReturnAllFiveScopesWithLabels()
+    public async Task GetProjectScopesQueryHandler_ShouldReturnAllThreeScopesWithLabels()
     {
         var handler = new GetProjectScopesQueryHandler();
         var result = await handler.Handle(new GetProjectScopesQuery(), CancellationToken.None);
 
-        Assert.Equal(5, result.Count);
+        Assert.Equal(3, result.Count);
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Frontend && s.Name == "Frontend" && s.Label == "Frontend");
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Backend && s.Name == "Backend" && s.Label == "Backend");
-        Assert.Contains(result, s => s.Value == (int)ProjectScope.Fullstack && s.Name == "Fullstack" && s.Label == "Fullstack");
-        Assert.Contains(result, s => s.Value == (int)ProjectScope.Mobile && s.Name == "Mobile" && s.Label == "Mobile");
         Assert.Contains(result, s => s.Value == (int)ProjectScope.Infra && s.Name == "Infra" && s.Label == "Infraestrutura");
     }
 
@@ -62,7 +60,7 @@ public class ProjectsTests
         var iaService = new MockIaService();
         var handler = new CreateProjectCommandHandler(fakeRepo, iaService);
 
-        var command = new CreateProjectCommand("Sistema AIDA", ProjectScope.Fullstack);
+        var command = new CreateProjectCommand("Sistema AIDA", ProjectScope.Backend);
 
         // Act
         var result = await handler.Handle(command, CancellationToken.None);
@@ -70,7 +68,7 @@ public class ProjectsTests
         // Assert
         Assert.NotNull(result);
         Assert.Equal("Sistema AIDA", result.Name);
-        Assert.Equal(ProjectScope.Fullstack, result.Scope);
+        Assert.Equal(ProjectScope.Backend, result.Scope);
         Assert.NotEqual(Guid.Empty, result.Id);
         Assert.NotEqual(Guid.Empty, result.OnboardingSessionId);
 
@@ -164,7 +162,7 @@ public class ProjectsTests
     public async Task GetProjectsQueryHandler_ShouldReturnProjectsWithFormattedChats()
     {
         // Arrange
-        var project = new Project("Sistema Core", ProjectScope.Fullstack);
+        var project = new Project("Sistema Core", ProjectScope.Backend);
         project.CreateChat("Uma demanda bem longa que deve ser truncada se exceder o limite de caracteres definido para o nome");
         var fakeRepo = new FakeProjectRepository(new List<Project> { project });
         var handler = new CardGenerator.Application.Handlers.GetProjects.GetProjectsQueryHandler(fakeRepo);
@@ -260,7 +258,7 @@ public class ProjectsTests
     public async Task DeleteProjectCommandHandler_ShouldDeleteProject()
     {
         // Arrange
-        var project = new Project("Para Deletar", ProjectScope.Fullstack);
+        var project = new Project("Para Deletar", ProjectScope.Backend);
         var fakeRepo = new FakeProjectRepository(new[] { project });
         var handler = new CardGenerator.Application.Handlers.DeleteProject.DeleteProjectCommandHandler(fakeRepo);
 

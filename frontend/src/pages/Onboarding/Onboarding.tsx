@@ -87,19 +87,15 @@ const Onboarding: React.FC = () => {
     e.preventDefault();
     if (!projectId || !session) return;
 
-    const allAnswered = session.questions.every((q) => Boolean(answers[q.id]?.trim()));
-    if (!allAnswered) {
-      setError('Todas as perguntas devem ser respondidas para concluir o onboarding.');
-      return;
-    }
-
     setSubmitting(true);
     setError(null);
     try {
-      const payload = session.questions.map((q) => ({
-        questionId: q.id,
-        answerText: answers[q.id].trim(),
-      }));
+      const payload = session.questions
+        .filter((q) => Boolean(answers[q.id]?.trim()))
+        .map((q) => ({
+          questionId: q.id,
+          answerText: answers[q.id].trim(),
+        }));
 
       await completeProjectOnboarding(projectId, payload);
       setSelectedProjectId(projectId);
@@ -165,10 +161,6 @@ const Onboarding: React.FC = () => {
       setEditingQuestionId(null);
     }
   };
-
-  const allQuestionsAnswered =
-    Boolean(session?.questions?.length) &&
-    session!.questions.every((q) => Boolean(answers[q.id]?.trim()));
 
   return (
     <PageContainer>
@@ -319,7 +311,7 @@ const Onboarding: React.FC = () => {
                 /* ── Mode 1: Initial Wizard Form ── */
                 <form onSubmit={handleCompleteWizard} data-testid="wizard-form">
                   <Alert severity="info" sx={{ mb: 3 }}>
-                    Responda às perguntas abaixo para finalizar o onboarding do seu projeto. Todas as respostas são obrigatórias.
+                    Responda às perguntas abaixo para finalizar o onboarding do seu projeto.
                   </Alert>
 
                   {session.questions
@@ -341,7 +333,6 @@ const Onboarding: React.FC = () => {
                           fullWidth
                           multiline
                           rows={2}
-                          required
                           value={answers[q.id] || ''}
                           onChange={(e) =>
                             setAnswers((prev) => ({
@@ -367,7 +358,7 @@ const Onboarding: React.FC = () => {
                       variant="contained"
                       color="primary"
                       size="large"
-                      disabled={submitting || !allQuestionsAnswered}
+                      disabled={submitting}
                       data-testid="submit-onboarding-btn"
                       startIcon={submitting ? <CircularProgress size={20} color="inherit" /> : null}
                     >

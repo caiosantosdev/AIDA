@@ -46,9 +46,6 @@ public class OnboardingSession : AuditableEntity
         if (_questions.Count == 0)
             throw new DomainException("A sessão de onboarding não possui perguntas cadastradas.");
 
-        if (_questions.Any(q => string.IsNullOrWhiteSpace(q.AnswerText)))
-            throw new DomainException("A sessão só pode ser concluída quando todas as perguntas forem respondidas.");
-
         CompletedAt = DateTime.UtcNow;
         Touch();
     }

@@ -12,7 +12,7 @@ public class ProjectTests
     {
         // Arrange
         var name = "  AIDA Platform  ";
-        var scope = ProjectScope.Fullstack;
+        var scope = ProjectScope.Backend;
 
         // Act
         var project = new Project(name, scope);
@@ -20,7 +20,7 @@ public class ProjectTests
         // Assert
         Assert.NotEqual(Guid.Empty, project.Id);
         Assert.Equal("AIDA Platform", project.Name);
-        Assert.Equal(ProjectScope.Fullstack, project.Scope);
+        Assert.Equal(ProjectScope.Backend, project.Scope);
         Assert.True(project.CreatedAt <= DateTime.UtcNow);
         Assert.True(project.UpdatedAt <= DateTime.UtcNow);
         Assert.Empty(project.OnboardingSessions);
@@ -60,7 +60,7 @@ public class ProjectTests
     public void Project_UpdateName_WithInvalidName_ShouldThrowDomainException(string? invalidName)
     {
         // Arrange
-        var project = new Project("Valid Name", ProjectScope.Mobile);
+        var project = new Project("Valid Name", ProjectScope.Frontend);
 
         // Act & Assert
         var ex = Assert.Throws<DomainException>(() => project.UpdateName(invalidName!));
@@ -75,10 +75,10 @@ public class ProjectTests
         var initialUpdatedAt = project.UpdatedAt;
 
         // Act
-        project.UpdateScope(ProjectScope.Fullstack);
+        project.UpdateScope(ProjectScope.Infra);
 
         // Assert
-        Assert.Equal(ProjectScope.Fullstack, project.Scope);
+        Assert.Equal(ProjectScope.Infra, project.Scope);
         Assert.True(project.UpdatedAt >= initialUpdatedAt);
     }
 

@@ -40,8 +40,9 @@ public class ProcessCardCommandHandler : IRequestHandler<ProcessCardCommand, Pro
             throw new DomainException("Conclua o onboarding do projeto antes de criar um ticket.");
 
         var projectContext = completedSession.Questions
+            .Where(q => !string.IsNullOrWhiteSpace(q.AnswerText))
             .OrderBy(q => q.Order)
-            .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText ?? string.Empty))
+            .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText!.Trim()))
             .ToList();
 
         // A IA é chamada ANTES de qualquer persistência

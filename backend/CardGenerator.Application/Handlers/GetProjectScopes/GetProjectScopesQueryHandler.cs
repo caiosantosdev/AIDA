@@ -22,8 +22,6 @@ public class GetProjectScopesQueryHandler : IRequestHandler<GetProjectScopesQuer
     {
         ProjectScope.Frontend => "Frontend",
         ProjectScope.Backend => "Backend",
-        ProjectScope.Fullstack => "Fullstack",
-        ProjectScope.Mobile => "Mobile",
         ProjectScope.Infra => "Infraestrutura",
         _ => scope.ToString()
     };

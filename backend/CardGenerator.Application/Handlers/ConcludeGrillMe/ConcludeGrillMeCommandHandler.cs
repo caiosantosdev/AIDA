@@ -39,8 +39,9 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
 
         var projectContext = completedSession != null
             ? completedSession.Questions
+                .Where(q => !string.IsNullOrWhiteSpace(q.AnswerText))
                 .OrderBy(q => q.Order)
-                .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText ?? string.Empty))
+                .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText!.Trim()))
                 .ToList()
             : new List<ProjectContextItem>();
 

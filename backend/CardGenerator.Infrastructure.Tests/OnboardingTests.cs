@@ -63,23 +63,51 @@ public class OnboardingTests
     }
 
     [Fact]
-    public async Task CompleteOnboardingSession_WhenMissingAnswer_ShouldThrowDomainException()
+    public async Task CompleteOnboardingSession_WhenPartialAnswers_ShouldCompleteAndSaveOnlyProvidedAnswers()
     {
         var projectId = Guid.NewGuid();
         var session = new OnboardingSession(projectId);
         var q1 = session.AddQuestion("Pergunta 1", ProjectPart.Frontend, 1);
-        session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
+        var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
         var handler = new CompleteOnboardingSessionCommandHandler(repo);
 
-        // Only answer q1, q2 is missing
+        // Only answer q1, q2 is omitted
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>
         {
             new(q1.Id, "Resposta 1")
         });
 
-        await Assert.ThrowsAsync<DomainException>(() => handler.Handle(command, CancellationToken.None));
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.True(result.IsCompleted);
+        Assert.Equal("Resposta 1", q1.AnswerText);
+        Assert.Null(q2.AnswerText);
+        Assert.True(repo.SaveChangesCalled);
+    }
+
+    [Fact]
+    public async Task CompleteOnboardingSession_WhenNoAnswersProvided_ShouldCompleteWithNullAnswers()
+    {
+        var projectId = Guid.NewGuid();
+        var session = new OnboardingSession(projectId);
+        var q1 = session.AddQuestion("Pergunta 1", ProjectPart.Frontend, 1);
+        var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
+
+        var repo = new FakeOnboardingSessionRepository(new[] { session });
+        var handler = new CompleteOnboardingSessionCommandHandler(repo);
+
+        var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>());
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.True(result.IsCompleted);
+        Assert.Null(q1.AnswerText);
+        Assert.Null(q2.AnswerText);
+        Assert.True(repo.SaveChangesCalled);
     }
 
     [Fact]

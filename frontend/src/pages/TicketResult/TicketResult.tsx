@@ -15,7 +15,8 @@ import AddIcon from '@mui/icons-material/Add';
 import Sidebar from '../../components/Sidebar';
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
-import { getChatTickets } from '../../services/api';
+import { useProjectStore } from '../../store/projectStore';
+import { getChatTickets, getProjects } from '../../services/api';
 import {
   PageContainer,
   PageMain,
@@ -35,13 +36,23 @@ import {
   WindowDot,
 } from './TicketResult.styles';
 
-interface LocationState {
+export interface LocationState {
   tickets?: string[];
   sessionId?: string;
   chatId?: string;
+  projectId?: string;
+  projectName?: string;
 }
 
-const TicketResult = () => {
+export interface TicketResultProps {
+  projectId?: string;
+  projectName?: string;
+}
+
+const TicketResult: React.FC<TicketResultProps> = ({
+  projectId: propProjectId,
+  projectName: propProjectName,
+} = {}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -59,6 +70,11 @@ const TicketResult = () => {
   const [apiTickets, setApiTickets] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(Boolean(chatId));
   const [error, setError] = useState<string | null>(null);
+  const [chatProjectId, setChatProjectId] = useState<string | null>(null);
+  const [loadedProjectName, setLoadedProjectName] = useState<string | null>(null);
+
+  const projects = useProjectStore((s) => s.projects);
+  const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
 
   useEffect(() => {
     if (!chatId) return;
@@ -70,6 +86,9 @@ const TicketResult = () => {
         if (!data.isAllChosen) {
           navigate(`/ticket-options?chatId=${chatId}`, { replace: true });
           return;
+        }
+        if (data.projectId) {
+          setChatProjectId(data.projectId);
         }
         const formatted = data.chosenTickets.map(
           (t) => `${t.title}\n\n${t.content}`
@@ -90,6 +109,33 @@ const TicketResult = () => {
       isMounted = false;
     };
   }, [chatId, navigate]);
+
+  useEffect(() => {
+    if (!chatProjectId) return;
+    const found = projects.find((p) => p.id === chatProjectId);
+    if (found) {
+      setLoadedProjectName(found.name);
+      return;
+    }
+    getProjects()
+      .then((projs) => {
+        const match = projs.find((p) => p.id === chatProjectId);
+        if (match) setLoadedProjectName(match.name);
+      })
+      .catch(() => {});
+  }, [chatProjectId, projects]);
+
+  const targetProjectId =
+    propProjectId ||
+    chatProjectId ||
+    routeState?.projectId ||
+    selectedProjectId;
+  const project = projects.find((p) => p.id === targetProjectId);
+  const projectName =
+    propProjectName ||
+    routeState?.projectName ||
+    project?.name ||
+    loadedProjectName;
 
   const tickets: string[] = chatId
     ? apiTickets
@@ -209,6 +255,16 @@ const TicketResult = () => {
               </Button>
             </HeaderActions>
           </ResultHeader>
+
+          {projectName && !isHistoryView && (
+            <Alert
+              severity="info"
+              sx={{ mb: 3 }}
+              data-testid="project-ticket-alert"
+            >
+              Estes tickets estão dentro do projeto <strong>{projectName}</strong>.
+            </Alert>
+          )}
 
           {/* ── Ticket blocks ── */}
           <TicketListContainer>

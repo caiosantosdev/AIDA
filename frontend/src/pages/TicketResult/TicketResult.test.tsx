@@ -42,7 +42,7 @@ describe('TicketResult Page Component', () => {
 
     expect(html).toContain('Revise e copie os tickets em Markdown prontos para uso.');
     expect(html).toContain('data-testid="project-ticket-alert"');
-    expect(html).toContain('Estes tickets estão dentro do projeto');
+    expect(html).toContain('Estes tickets pertencem ao projeto');
     expect(html).toContain('Sistema de Cobrança');
   });
 
@@ -57,14 +57,21 @@ describe('TicketResult Page Component', () => {
 
     expect(html).toContain('Revise e copie os tickets em Markdown prontos para uso.');
     expect(html).toContain('data-testid="project-ticket-alert"');
-    expect(html).toContain('Estes tickets estão dentro do projeto');
+    expect(html).toContain('Estes tickets pertencem ao projeto');
     expect(html).toContain('Sistema de Cobrança');
   });
 
-  it('does not render project alert for legacy sessions without a project', () => {
+  it('does not render project alert for legacy sessions without a project, even if selectedProjectId is set', () => {
     useProjectStore.setState({
-      projects: [],
-      selectedProjectId: null,
+      projects: [
+        {
+          id: 'proj-123',
+          name: 'Sistema de Cobrança',
+          scope: 1,
+          chats: [],
+        },
+      ],
+      selectedProjectId: 'proj-123',
     });
 
     const html = renderToString(

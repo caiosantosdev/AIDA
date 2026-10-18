@@ -129,7 +129,7 @@ const TicketResult: React.FC<TicketResultProps> = ({
     propProjectId ||
     chatProjectId ||
     routeState?.projectId ||
-    selectedProjectId;
+    (chatId ? selectedProjectId : null);
   const project = projects.find((p) => p.id === targetProjectId);
   const projectName =
     propProjectName ||
@@ -233,6 +233,15 @@ const TicketResult: React.FC<TicketResultProps> = ({
                   ? 'Visualizando sessão do histórico.'
                   : 'Revise e copie os tickets em Markdown prontos para uso.'}
               </Typography>
+              {projectName && !isHistoryView && (
+                <Alert
+                  severity="info"
+                  sx={{ mt: 1.5 }}
+                  data-testid="project-ticket-alert"
+                >
+                  Estes tickets pertencem ao projeto <strong>{projectName}</strong>.
+                </Alert>
+              )}
             </Box>
 
             <HeaderActions>
@@ -255,16 +264,6 @@ const TicketResult: React.FC<TicketResultProps> = ({
               </Button>
             </HeaderActions>
           </ResultHeader>
-
-          {projectName && !isHistoryView && (
-            <Alert
-              severity="info"
-              sx={{ mb: 3 }}
-              data-testid="project-ticket-alert"
-            >
-              Estes tickets estão dentro do projeto <strong>{projectName}</strong>.
-            </Alert>
-          )}
 
           {/* ── Ticket blocks ── */}
           <TicketListContainer>

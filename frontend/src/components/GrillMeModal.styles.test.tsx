@@ -6,7 +6,7 @@ import {
   ModalContentContainer,
   QuestionItemBox,
   QuestionTitle,
-  QuestionReason,
+  QuestionSuggestion,
   SuggestionBox,
   ModalFooter,
   DiscardCaption,
@@ -14,18 +14,18 @@ import {
 } from './GrillMeModal.styles';
 
 describe('GrillMeModal.styles', () => {
-  it('renders QuestionItemBox, QuestionTitle and QuestionReason', () => {
+  it('renders QuestionItemBox, QuestionTitle and QuestionSuggestion', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>
         <QuestionItemBox>
           <QuestionTitle variant="subtitle2">1. Pergunta teste</QuestionTitle>
-          <QuestionReason variant="caption">Motivo: Teste</QuestionReason>
+          <QuestionSuggestion variant="caption">Sugestão: Teste</QuestionSuggestion>
         </QuestionItemBox>
       </ThemeProvider>
     );
 
     expect(html).toContain('1. Pergunta teste');
-    expect(html).toContain('Motivo: Teste');
+    expect(html).toContain('Sugestão: Teste');
   });
 
   it('renders SuggestionBox, ModalContentContainer, ModalFooter, DiscardCaption, and ActionButtonGroup', () => {

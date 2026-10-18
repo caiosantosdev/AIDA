@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
   Box,
-  Button,
   Typography,
   Divider,
   List,
@@ -14,7 +13,6 @@ import {
   ListItemIcon,
 } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
-import HubIcon from '@mui/icons-material/Hub';
 import HistoryIcon from '@mui/icons-material/History';
 import AddIcon from '@mui/icons-material/Add';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
@@ -33,11 +31,17 @@ import CreateProjectModal from './CreateProjectModal';
 import EditProjectModal from './EditProjectModal';
 import DeleteProjectDialog from './DeleteProjectDialog';
 
-const Sidebar = () => {
+export interface SidebarProps {
+  initialExpandedProjects?: Record<string, boolean>;
+  projects?: ProjectDto[];
+}
+
+const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarProps = {}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const sessions = useTicketHistoryStore((s) => s.sessions);
-  const projects = useProjectStore((s) => s.projects);
+  const storeProjects = useProjectStore((s) => s.projects);
+  const projects = propProjects ?? storeProjects;
   const setProjects = useProjectStore((s) => s.setProjects);
   const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
   const setSelectedProjectId = useProjectStore((s) => s.setSelectedProjectId);
@@ -46,7 +50,7 @@ const Sidebar = () => {
   const removeProjectFromStore = useProjectStore((s) => s.removeProject);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>(initialExpandedProjects || {});
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [activeMenuProject, setActiveMenuProject] = useState<ProjectDto | null>(null);
   const [editModalProject, setEditModalProject] = useState<ProjectDto | null>(null);
@@ -65,8 +69,6 @@ const Sidebar = () => {
     }));
   };
 
-  const isActive = (path: string) => location.pathname === path;
-
   return (
     <Box
       sx={{
@@ -83,30 +85,20 @@ const Sidebar = () => {
     >
       {/* ── Brand ── */}
       <Typography
-        variant="h6"
-        sx={{ mb: 2, fontWeight: 'bold', cursor: 'pointer', color: 'primary.main' }}
+        variant="h4"
+        sx={{
+          mb: 2,
+          fontWeight: 800,
+          letterSpacing: 1,
+          cursor: 'pointer',
+          color: 'primary.main',
+        }}
         onClick={() => navigate('/')}
       >
         AIDA
       </Typography>
 
-      {/* ── Nav ── */}
-      <Button
-        variant={isActive('/integrations') ? 'contained' : 'outlined'}
-        color="primary"
-        fullWidth
-        startIcon={<HubIcon />}
-        onClick={() => navigate('/integrations')}
-        sx={{
-          justifyContent: 'flex-start',
-          textTransform: 'none',
-          py: 1.5,
-        }}
-      >
-        Recuperação de Contexto
-      </Button>
-
-      <Divider sx={{ my: 2 }} />
+      <Divider sx={{ mb: 2 }} />
 
       {/* ── Projects section header ── */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, px: 0.5 }}>
@@ -261,7 +253,11 @@ const Sidebar = () => {
                           <ChatBubbleOutlineIcon sx={{ fontSize: 13, color: 'text.secondary', flexShrink: 0 }} />
                           <ListItemText
                             primary={chat.name}
-                            secondary={new Date(chat.updatedAt).toLocaleDateString()}
+                            secondary={new Date(chat.updatedAt).toLocaleDateString('pt-BR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                            })}
                             slotProps={{
                               primary: {
                                 sx: {
@@ -340,7 +336,7 @@ const Sidebar = () => {
       <Box sx={{ flexShrink: 0 }}>
         <Divider sx={{ my: 2 }} />
         <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', display: 'block' }}>
-          TCC Project © 2026
+          Made By @caiosantosdev
         </Typography>
       </Box>
 

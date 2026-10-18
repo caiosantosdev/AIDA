@@ -13,7 +13,7 @@ import {
   ModalContentContainer,
   QuestionItemBox,
   QuestionTitle,
-  QuestionReason,
+  QuestionSuggestion,
   SuggestionBox,
   ModalFooter,
   DiscardCaption,
@@ -162,10 +162,10 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
                   {`${q.order}. ${q.text}`}
                 </QuestionTitle>
 
-                {q.reason && (
-                  <QuestionReason variant="caption">
-                    {`Motivo: ${q.reason}`}
-                  </QuestionReason>
+                {hasSuggestion && (
+                  <QuestionSuggestion variant="caption" data-testid={`question-suggestion-${q.id}`}>
+                    {`Sugestão: ${q.suggestedAnswer}`}
+                  </QuestionSuggestion>
                 )}
 
                 <TextField
@@ -189,7 +189,7 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
                     <Button
                       size="small"
                       variant="outlined"
-                      color="secondary"
+                      color="primary"
                       onClick={() => handleUseSuggestion(q.id, q.suggestedAnswer!)}
                       disabled={loading}
                       data-testid={`use-suggestion-${q.id}`}

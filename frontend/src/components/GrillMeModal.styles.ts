@@ -33,11 +33,20 @@ export const QuestionTitle = styled(Typography)(({ theme }) => ({
 }));
 
 /**
- * Motivo explicativo de por que a pergunta está sendo feita.
+ * Motivo explicativo de por que a pergunta está sendo feita (legado).
  */
 export const QuestionReason = styled(Typography)(({ theme }) => ({
   fontStyle: 'italic',
   color: theme.palette.text.secondary,
+}));
+
+/**
+ * Sugestão de resposta da pergunta formulada pela IA.
+ */
+export const QuestionSuggestion = styled(Typography)(({ theme }) => ({
+  fontStyle: 'italic',
+  color: theme.palette.text.secondary,
+  fontSize: '0.8rem',
 }));
 
 /**

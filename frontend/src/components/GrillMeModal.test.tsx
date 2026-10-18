@@ -25,7 +25,7 @@ describe('GrillMeModal Component', () => {
     },
   ];
 
-  it('renders questions in order with text and reason', () => {
+  it('renders questions in order with text and suggestion, without reason', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>
         <GrillMeModal
@@ -39,12 +39,12 @@ describe('GrillMeModal Component', () => {
 
     expect(html).toContain('Refinamento da Demanda (Grill Me)');
     expect(html).toContain('1. Qual o perfil de usuário afetado?');
-    expect(html).toContain('Motivo: Definir permissões de acesso e autorização.');
+    expect(html).toContain('Sugestão: Usuário administrador.');
+    expect(html).not.toContain('Motivo:');
     expect(html).toContain('2. Existe regra de expiração de dados?');
-    expect(html).toContain('Motivo: Evitar acúmulo desnecessário no banco.');
   });
 
-  it('renders "Usar sugestão" button only when suggestedAnswer is present', () => {
+  it('renders "Usar sugestão" button with primary color only when suggestedAnswer is present', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>
         <GrillMeModal
@@ -57,6 +57,8 @@ describe('GrillMeModal Component', () => {
     );
 
     expect(html).toContain('data-testid="use-suggestion-q1"');
+    expect(html).toContain('MuiButton-colorPrimary');
+    expect(html).not.toContain('MuiButton-colorSecondary');
     expect(html).not.toContain('data-testid="use-suggestion-q2"');
     expect(html).toContain('Usar sugestão');
   });

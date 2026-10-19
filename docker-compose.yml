@@ -36,6 +36,7 @@ services:
       - LLM__APIKEY=${LLM__APIKEY:-}
       - LLM__BASEURL=${LLM__BASEURL:-https://api.deepseek.com}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - Auth__RegistrationKey=${Auth__RegistrationKey:-}
     volumes:
       - ./backend:/app
       - /app/CardGenerator.API/bin

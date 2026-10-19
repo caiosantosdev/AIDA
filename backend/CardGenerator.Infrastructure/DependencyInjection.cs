@@ -20,6 +20,8 @@ public static class DependencyInjection
         services.AddScoped<CardGenerator.Domain.Interfaces.IProjectRepository, CardGenerator.Infrastructure.Persistence.Repositories.ProjectRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IOnboardingSessionRepository, CardGenerator.Infrastructure.Persistence.Repositories.OnboardingSessionRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IChatRepository, CardGenerator.Infrastructure.Persistence.Repositories.ChatRepository>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IUserRepository, CardGenerator.Infrastructure.Persistence.Repositories.UserRepository>();
+        services.AddSingleton<CardGenerator.Domain.Interfaces.IPasswordHasher, CardGenerator.Infrastructure.Services.Pbkdf2PasswordHasher>();
 
         var ticketOptions = CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider.BindOptions(configuration);
         services.AddSingleton(ticketOptions);

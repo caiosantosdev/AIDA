@@ -1,0 +1,71 @@
+using System.Security.Cryptography;
+using System.Text;
+using CardGenerator.Application.Commands.RegisterUser;
+using CardGenerator.Domain.Exceptions;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CardGenerator.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class AuthController : ControllerBase
+{
+    private readonly IMediator _mediator;
+    private readonly IConfiguration _configuration;
+
+    public AuthController(IMediator mediator, IConfiguration configuration)
+    {
+        _mediator = mediator;
+        _configuration = configuration;
+    }
+
+    public record RegisterRequest(string Email);
+
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+    {
+        var expectedKey = _configuration["Auth:RegistrationKey"] ?? _configuration["Auth__RegistrationKey"];
+        if (string.IsNullOrWhiteSpace(expectedKey))
+        {
+            return NotFound(new { error = "Rota de cadastro desabilitada ou chave não configurada." });
+        }
+
+        if (!Request.Headers.TryGetValue("X-Registration-Key", out var providedKeyValues) ||
+            string.IsNullOrEmpty(providedKeyValues.ToString()))
+        {
+            return Unauthorized(new { error = "Chave de cadastro não informada." });
+        }
+
+        var providedKey = providedKeyValues.ToString();
+        var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
+        var providedBytes = Encoding.UTF8.GetBytes(providedKey);
+
+        var expectedHash = SHA256.HashData(expectedBytes);
+        var providedHash = SHA256.HashData(providedBytes);
+
+        if (!CryptographicOperations.FixedTimeEquals(expectedHash, providedHash))
+        {
+            return Unauthorized(new { error = "Chave de cadastro inválida." });
+        }
+
+        try
+        {
+            var result = await _mediator.Send(new RegisterUserCommand(request?.Email ?? string.Empty));
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                email = result.Email,
+                password = result.Password
+            });
+        }
+        catch (UserAlreadyExistsException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message, errors = ex.Errors });
+        }
+    }
+}
+

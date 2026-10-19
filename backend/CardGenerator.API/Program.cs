@@ -34,7 +34,10 @@ if (app.Environment.IsDevelopment())
 
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await dbContext.Database.MigrateAsync();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.MigrateAsync();
+    }
 }
 
 app.UseCors("AllowFrontend");
@@ -84,4 +87,6 @@ static void LoadDotEnv()
         }
     }
 }
+
+public partial class Program { }
 

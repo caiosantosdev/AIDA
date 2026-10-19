@@ -1,0 +1,63 @@
+erDiagram
+  USER {
+    uuid id PK
+    varchar email
+    text password_hash
+    timestamp created_at
+  }
+  PROJECT {
+    uuid id PK
+    varchar name
+    enum scope
+    timestamp created_at
+    timestamp updated_at
+  }
+  ONBOARDING_SESSION {
+    uuid id PK
+    uuid project_id FK
+    timestamp created_at
+    timestamp completed_at
+    timestamp updated_at
+  }
+  ONBOARDING_QUESTION {
+    uuid id PK
+    uuid onboarding_session_id FK
+    text question_text
+    text answer_text
+    enum project_part
+    int order
+    timestamp created_at
+    timestamp updated_at
+  }
+  CHAT {
+    uuid id PK
+    uuid project_id FK
+    text user_input
+    timestamp created_at
+  }
+  TICKET_DRAFT {
+    uuid id PK
+    uuid chat_id FK
+    varchar title
+    text content
+    boolean is_chosen
+    timestamp created_at
+    timestamp updated_at
+  }
+  GRILL_ME_QUESTION {
+    uuid id PK
+    uuid chat_id FK
+    int order
+    text text
+    text reason
+    text suggested_answer
+    text answer
+    timestamp answered_at
+    timestamp created_at
+  }
+
+  PROJECT ||--o{ ONBOARDING_SESSION : "has s1"
+  ONBOARDING_SESSION ||--o{ ONBOARDING_QUESTION : "contains s2"
+  PROJECT ||--o{ CHAT : "has s3"
+  CHAT ||--o{ TICKET_DRAFT : "generates s4"
+  CHAT ||--o{ GRILL_ME_QUESTION : "asks s5"

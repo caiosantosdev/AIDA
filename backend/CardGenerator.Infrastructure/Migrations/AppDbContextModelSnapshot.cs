@@ -25,7 +25,6 @@ namespace CardGenerator.Infrastructure.Migrations
             modelBuilder.Entity("CardGenerator.Domain.Entities.Chat", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -58,7 +57,6 @@ namespace CardGenerator.Infrastructure.Migrations
             modelBuilder.Entity("CardGenerator.Domain.Entities.GrillMeQuestion", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -108,7 +106,6 @@ namespace CardGenerator.Infrastructure.Migrations
             modelBuilder.Entity("CardGenerator.Domain.Entities.OnboardingQuestion", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -155,7 +152,6 @@ namespace CardGenerator.Infrastructure.Migrations
             modelBuilder.Entity("CardGenerator.Domain.Entities.OnboardingSession", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -187,7 +183,6 @@ namespace CardGenerator.Infrastructure.Migrations
             modelBuilder.Entity("CardGenerator.Domain.Entities.Project", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -220,7 +215,6 @@ namespace CardGenerator.Infrastructure.Migrations
             modelBuilder.Entity("CardGenerator.Domain.Entities.TicketDraft", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -262,6 +256,37 @@ namespace CardGenerator.Infrastructure.Migrations
                         .HasDatabaseName("ix_ticket_drafts_chat_id");
 
                     b.ToTable("ticket_drafts", (string)null);
+                });
+
+            modelBuilder.Entity("CardGenerator.Domain.Entities.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_users");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_email");
+
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("CardGenerator.Domain.Entities.Chat", b =>

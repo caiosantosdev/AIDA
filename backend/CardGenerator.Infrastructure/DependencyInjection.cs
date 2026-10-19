@@ -22,6 +22,17 @@ public static class DependencyInjection
         services.AddScoped<CardGenerator.Domain.Interfaces.IChatRepository, CardGenerator.Infrastructure.Persistence.Repositories.ChatRepository>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IUserRepository, CardGenerator.Infrastructure.Persistence.Repositories.UserRepository>();
         services.AddSingleton<CardGenerator.Domain.Interfaces.IPasswordHasher, CardGenerator.Infrastructure.Services.Pbkdf2PasswordHasher>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IRefreshTokenRepository, CardGenerator.Infrastructure.Persistence.Repositories.RefreshTokenRepository>();
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<CardGenerator.Domain.Interfaces.ITokenService>(sp =>
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            var jwtSecret = config["Auth:JwtSecret"] 
+                         ?? config["Auth__JwtSecret"];
+
+            return new CardGenerator.Infrastructure.Services.JwtTokenService(jwtSecret!, sp.GetRequiredService<TimeProvider>());
+        });
 
         var ticketOptions = CardGenerator.Infrastructure.Prompts.EmbeddedPromptProvider.BindOptions(configuration);
         services.AddSingleton(ticketOptions);

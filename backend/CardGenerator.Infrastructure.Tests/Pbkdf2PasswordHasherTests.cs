@@ -41,5 +41,13 @@ public class Pbkdf2PasswordHasherTests
 
         Assert.False(isValid);
     }
+
+    [Fact]
+    public void VerifyDummyPassword_ExecutesWithoutError()
+    {
+        var hasher = new Pbkdf2PasswordHasher();
+        var exception = Record.Exception(() => hasher.VerifyDummyPassword("AnyPassword123!"));
+        Assert.Null(exception);
+    }
 }
 

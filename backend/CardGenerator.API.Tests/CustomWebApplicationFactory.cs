@@ -11,6 +11,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _dbName = Guid.NewGuid().ToString();
     public string? RegistrationKey { get; set; } = "valid-test-key-123";
+    public string? JwtSecret { get; set; } = "a-very-long-test-jwt-secret-that-has-more-than-32-chars!";
+    public TimeProvider? TimeProvider { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -31,6 +33,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             {
                 options.UseInMemoryDatabase(_dbName);
             });
+
+            if (TimeProvider != null)
+            {
+                var timeDescriptors = services.Where(d => d.ServiceType == typeof(TimeProvider)).ToList();
+                foreach (var descriptor in timeDescriptors)
+                {
+                    services.Remove(descriptor);
+                }
+                services.AddSingleton(TimeProvider);
+            }
         });
 
         builder.ConfigureAppConfiguration((_, config) =>
@@ -44,6 +56,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             if (RegistrationKey != null)
             {
                 settings["Auth:RegistrationKey"] = RegistrationKey;
+            }
+
+            if (JwtSecret != null)
+            {
+                settings["Auth:JwtSecret"] = JwtSecret;
             }
 
             config.AddInMemoryCollection(settings);

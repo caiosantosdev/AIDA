@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using CardGenerator.Application.Commands.Login;
 using CardGenerator.Application.Commands.RegisterUser;
 using CardGenerator.Domain.Exceptions;
 using MediatR;
@@ -65,6 +66,26 @@ public class AuthController : ControllerBase
         catch (ValidationException ex)
         {
             return BadRequest(new { error = ex.Message, errors = ex.Errors });
+        }
+    }
+
+    public record LoginRequest(string Email, string Password);
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    {
+        try
+        {
+            var result = await _mediator.Send(new LoginCommand(request?.Email ?? string.Empty, request?.Password ?? string.Empty));
+            return Ok(new
+            {
+                accessToken = result.AccessToken,
+                refreshToken = result.RefreshToken
+            });
+        }
+        catch (InvalidCredentialsException ex)
+        {
+            return Unauthorized(new { error = ex.Message });
         }
     }
 }

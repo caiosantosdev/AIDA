@@ -38,7 +38,8 @@ public class AppDbContextTests
     {
         var configuration = new TestConfiguration(new Dictionary<string, string?>
         {
-            { "ConnectionStrings:DefaultConnection", "Host=localhost;Database=test;Username=postgres;Password=postgres" }
+            { "ConnectionStrings:DefaultConnection", "Host=localhost;Database=test;Username=postgres;Password=postgres" },
+            { "Auth:JwtSecret", "test-secret-that-is-at-least-32-characters-long!" }
         });
 
         var services = new ServiceCollection();

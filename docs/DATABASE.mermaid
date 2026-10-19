@@ -5,6 +5,15 @@ erDiagram
     text password_hash
     timestamp created_at
   }
+  REFRESH_TOKEN {
+    uuid id PK
+    uuid user_id FK
+    varchar token_hash
+    timestamp expires_at
+    timestamp revoked_at
+    uuid replaced_by_id
+    timestamp created_at
+  }
   PROJECT {
     uuid id PK
     varchar name
@@ -61,3 +70,4 @@ erDiagram
   PROJECT ||--o{ CHAT : "has s3"
   CHAT ||--o{ TICKET_DRAFT : "generates s4"
   CHAT ||--o{ GRILL_ME_QUESTION : "asks s5"
+  USER ||--o{ REFRESH_TOKEN : "issues s6"

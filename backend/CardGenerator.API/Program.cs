@@ -27,6 +27,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
+// Ensure critical auth configurations (like Auth__JwtSecret) are valid on startup
+app.Services.GetRequiredService<CardGenerator.Domain.Interfaces.ITokenService>();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {

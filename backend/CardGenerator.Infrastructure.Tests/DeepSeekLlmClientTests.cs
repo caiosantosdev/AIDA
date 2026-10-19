@@ -275,7 +275,8 @@ public class DeepSeekLlmClientTests
         {
             { "ConnectionStrings:DefaultConnection", "Host=localhost;Database=test;Username=postgres;Password=postgres" },
             { "Llm:Provider", "DeepSeek" },
-            { "Llm:ApiKey", "" }
+            { "Llm:ApiKey", "" },
+            { "Auth:JwtSecret", "test-secret-at-least-32-characters-long!" }
         };
 
         var configuration = new ConfigurationBuilder()
@@ -304,7 +305,8 @@ public class DeepSeekLlmClientTests
             { "ConnectionStrings:DefaultConnection", "Host=localhost;Database=test;Username=postgres;Password=postgres" },
             { "Llm:Provider", "DeepSeek" },
             { "Llm:ApiKey", "sk-valid-key-xyz" },
-            { "Llm:BaseUrl", "https://api.deepseek.com" }
+            { "Llm:BaseUrl", "https://api.deepseek.com" },
+            { "Auth:JwtSecret", "test-secret-at-least-32-characters-long!" }
         };
 
         var configuration = new ConfigurationBuilder()
@@ -337,7 +339,8 @@ public class DeepSeekLlmClientTests
             { "Llm:BaseUrl", "https://custom.endpoint.com" },
             { "Llm:TimeoutSeconds", "120" },
             { "Llm:RetryAttempts", "5" },
-            { "Llm:InitialRetryDelayMs", "500" }
+            { "Llm:InitialRetryDelayMs", "500" },
+            { "Auth:JwtSecret", "test-secret-at-least-32-characters-long!" }
         };
 
         var configuration = new ConfigurationBuilder()

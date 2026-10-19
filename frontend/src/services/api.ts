@@ -49,175 +49,189 @@ async function handleResponse<T>(response: Response): Promise<T> {
     const message = errorData?.error || `Erro na API: ${response.status} ${response.statusText}`;
     throw new ApiError(message, response.status, errorData?.errors);
   }
+  if (response.status === 204) {
+    return undefined as unknown as T;
+  }
   return response.json();
+}
+
+export interface RequestOptions {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+}
+
+export async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const url = `${getApiBaseUrl()}${normalizedPath}`;
+
+  let init: RequestInit | undefined = undefined;
+
+  if (options) {
+    const { method, headers: customHeaders, body } = options;
+    const headers: Record<string, string> = { ...customHeaders };
+    let serializedBody: string | undefined = undefined;
+
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      serializedBody = JSON.stringify(body);
+    }
+
+    const candidateInit: RequestInit = {};
+    if (method) {
+      candidateInit.method = method;
+    }
+    if (Object.keys(headers).length > 0) {
+      candidateInit.headers = headers;
+    }
+    if (serializedBody !== undefined) {
+      candidateInit.body = serializedBody;
+    }
+
+    if (Object.keys(candidateInit).length > 0) {
+      init = candidateInit;
+    }
+  }
+
+  const response = init !== undefined ? await fetch(url, init) : await fetch(url);
+  return handleResponse<T>(response);
 }
 
 export const process = async (
   projectId: string,
   userInput: string
 ): Promise<ProcessResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/cards/process`, {
+  return request<ProcessResponse>('/cards/process', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ projectId, userInput }),
+    body: { projectId, userInput },
   });
-  return handleResponse<ProcessResponse>(response);
 };
 
 export const processCard = async (text: string): Promise<ProcessCardResponse> => {
   const requestBody: ProcessCardRequest = { rawContent: text };
-  const response = await fetch(`${getApiBaseUrl()}/cards/process`, {
+  return request<ProcessCardResponse>('/cards/process', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(requestBody),
+    body: requestBody,
   });
-  return handleResponse<ProcessCardResponse>(response);
 };
 
 export const getContextCards = async (): Promise<ContextCard[]> => {
-  const response = await fetch(`${getApiBaseUrl()}/cards/context-cards`);
-  return handleResponse<ContextCard[]>(response);
+  return request<ContextCard[]>('/cards/context-cards');
 };
 
 export const generateTicketOptions = async (
   evaluations: ContextCardEvaluation[]
 ): Promise<GenerateTicketOptionsResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/cards/generate-ticket-options`, {
+  return request<GenerateTicketOptionsResponse>('/cards/generate-ticket-options', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ evaluations }),
+    body: { evaluations },
   });
-  return handleResponse<GenerateTicketOptionsResponse>(response);
 };
 
 export const confirmFinalTicket = async (selectedTickets: string[]): Promise<void> => {
   const body: ConfirmFinalTicketRequest = { selectedTickets };
-  const response = await fetch(`${getApiBaseUrl()}/cards/confirm-final-ticket`, {
+  await request<unknown>('/cards/confirm-final-ticket', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body,
   });
-  await handleResponse<unknown>(response);
 };
 
 export const connectTrello = async (payload: ConnectTrelloRequest): Promise<ConnectTrelloResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/integrations/trello/connect`, {
+  return request<ConnectTrelloResponse>('/integrations/trello/connect', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: payload,
   });
-  return handleResponse<ConnectTrelloResponse>(response);
 };
 
 export const getProjectScopes = async (): Promise<import('../types/api').ProjectScopeDto[]> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects/scopes`);
-  return handleResponse<import('../types/api').ProjectScopeDto[]>(response);
+  return request<import('../types/api').ProjectScopeDto[]>('/projects/scopes');
 };
 
 export const getProjects = async (): Promise<import('../types/api').ProjectDto[]> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects`);
-  return handleResponse<import('../types/api').ProjectDto[]>(response);
+  return request<import('../types/api').ProjectDto[]>('/projects');
 };
 
 export const createProject = async (
   payload: import('../types/api').CreateProjectRequest
 ): Promise<import('../types/api').CreateProjectResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects`, {
+  return request<import('../types/api').CreateProjectResponse>('/projects', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: payload,
   });
-  return handleResponse<import('../types/api').CreateProjectResponse>(response);
 };
 
 export const updateProject = async (
   id: string,
   payload: import('../types/api').UpdateProjectRequest
 ): Promise<import('../types/api').UpdateProjectResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects/${id}`, {
+  return request<import('../types/api').UpdateProjectResponse>(`/projects/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: payload,
   });
-  return handleResponse<import('../types/api').UpdateProjectResponse>(response);
 };
 
 export const deleteProject = async (id: string): Promise<void> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects/${id}`, {
+  await request<void>(`/projects/${id}`, {
     method: 'DELETE',
   });
-  if (!response.ok) {
-    throw new Error(`Erro na API: ${response.status} ${response.statusText}`);
-  }
 };
 
 export const getProjectOnboarding = async (
   projectId: string
 ): Promise<import('../types/api').OnboardingSessionDto> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects/${projectId}/onboarding`);
-  return handleResponse<import('../types/api').OnboardingSessionDto>(response);
+  return request<import('../types/api').OnboardingSessionDto>(`/projects/${projectId}/onboarding`);
 };
 
 export const completeProjectOnboarding = async (
   projectId: string,
   answers: { questionId: string; answerText: string }[]
 ): Promise<import('../types/api').OnboardingSessionDto> => {
-  const response = await fetch(`${getApiBaseUrl()}/projects/${projectId}/onboarding/complete`, {
+  return request<import('../types/api').OnboardingSessionDto>(`/projects/${projectId}/onboarding/complete`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers }),
+    body: { answers },
   });
-  return handleResponse<import('../types/api').OnboardingSessionDto>(response);
 };
 
 export const updateQuestionAnswer = async (
   questionId: string,
   answerText: string
 ): Promise<import('../types/api').OnboardingQuestionDto> => {
-  const response = await fetch(`${getApiBaseUrl()}/onboarding-questions/${questionId}`, {
+  return request<import('../types/api').OnboardingQuestionDto>(`/onboarding-questions/${questionId}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answerText }),
+    body: { answerText },
   });
-  return handleResponse<import('../types/api').OnboardingQuestionDto>(response);
 };
 
 export const getChatTickets = async (
   chatId: string
 ): Promise<import('../types/api').ChatTicketsResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/tickets`);
-  return handleResponse<import('../types/api').ChatTicketsResponse>(response);
+  return request<import('../types/api').ChatTicketsResponse>(`/chats/${chatId}/tickets`);
 };
 
 export const chooseTicketDrafts = async (
   chatId: string,
   chosenDraftIds: string[]
 ): Promise<import('../types/api').ChatTicketsResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/ticket-drafts/choose`, {
+  return request<import('../types/api').ChatTicketsResponse>(`/chats/${chatId}/ticket-drafts/choose`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chosenDraftIds }),
+    body: { chosenDraftIds },
   });
-  return handleResponse<import('../types/api').ChatTicketsResponse>(response);
 };
 
 export const getChatGrillMe = async (
   chatId: string
 ): Promise<ChatGrillMeDto> => {
-  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/grill-me`);
-  return handleResponse<ChatGrillMeDto>(response);
+  return request<ChatGrillMeDto>(`/chats/${chatId}/grill-me`);
 };
 
 export const concludeGrillMe = async (
   chatId: string,
   answers: ConcludeGrillMeAnswerInput[]
 ): Promise<ChatTicketsResponse> => {
-  const response = await fetch(`${getApiBaseUrl()}/chats/${chatId}/grill-me-concluded`, {
+  return request<ChatTicketsResponse>(`/chats/${chatId}/grill-me-concluded`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers }),
+    body: { answers },
   });
-  return handleResponse<ChatTicketsResponse>(response);
 };
 
 

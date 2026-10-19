@@ -328,6 +328,74 @@ describe('api service configuration', () => {
       expect(apiErr.errors).toEqual(['Campo inválido']);
     }
   });
+
+  describe('request helper', () => {
+    it('normalizes path without leading slash and builds full URL', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ test: 'ok' }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      const result = await request('custom/endpoint');
+
+      expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/custom/endpoint');
+      expect(result).toEqual({ test: 'ok' });
+    });
+
+    it('rejects when response contains invalid JSON on a 200 OK response', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token in JSON')),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      await expect(request('/data')).rejects.toThrow('Unexpected token in JSON');
+    });
+
+    it('serializes object body and includes Content-Type alongside custom headers', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ success: true }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      await request('/test', {
+        method: 'POST',
+        headers: { 'X-Custom-Header': 'custom-val' },
+        body: { foo: 'bar' },
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:5299/api/test',
+        expect.objectContaining({
+          method: 'POST',
+          headers: {
+            'X-Custom-Header': 'custom-val',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ foo: 'bar' }),
+        })
+      );
+    });
+
+    it('handles 204 No Content returning undefined without calling json()', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 204,
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      const result = await request('/no-content', { method: 'DELETE' });
+
+      expect(result).toBeUndefined();
+    });
+  });
 });
 
 

@@ -72,7 +72,7 @@ public class JwtTokenService : ITokenService
         );
     }
 
-    public ValidatedToken? ValidateToken(string token, string expectedTokenUse)
+    public ValidatedToken? ValidateToken(string token, string expectedTokenUse, bool validateLifetime = true)
     {
         if (string.IsNullOrWhiteSpace(token))
             return null;
@@ -83,15 +83,17 @@ public class JwtTokenService : ITokenService
             IssuerSigningKey = _signingKey,
             ValidateIssuer = false,
             ValidateAudience = false,
-            ValidateLifetime = true,
+            ValidateLifetime = validateLifetime,
             ClockSkew = TimeSpan.Zero,
-            LifetimeValidator = (notBefore, expires, _, _) =>
-            {
-                var now = _timeProvider.GetUtcNow().UtcDateTime;
-                if (notBefore.HasValue && notBefore.Value > now) return false;
-                if (expires.HasValue && expires.Value <= now) return false;
-                return true;
-            }
+            LifetimeValidator = validateLifetime
+                ? (notBefore, expires, _, _) =>
+                {
+                    var now = _timeProvider.GetUtcNow().UtcDateTime;
+                    if (notBefore.HasValue && notBefore.Value > now) return false;
+                    if (expires.HasValue && expires.Value <= now) return false;
+                    return true;
+                }
+                : null
         };
 
         try

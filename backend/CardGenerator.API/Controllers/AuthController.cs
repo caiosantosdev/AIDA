@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using CardGenerator.Application.Commands.Login;
 using CardGenerator.Application.Commands.RegisterUser;
+using CardGenerator.Application.Commands.RotateRefreshToken;
 using CardGenerator.Domain.Exceptions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -84,6 +85,26 @@ public class AuthController : ControllerBase
             });
         }
         catch (InvalidCredentialsException ex)
+        {
+            return Unauthorized(new { error = ex.Message });
+        }
+    }
+
+    public record RefreshRequest(string RefreshToken);
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
+    {
+        try
+        {
+            var result = await _mediator.Send(new RefreshTokenCommand(request?.RefreshToken ?? string.Empty));
+            return Ok(new
+            {
+                accessToken = result.AccessToken,
+                refreshToken = result.RefreshToken
+            });
+        }
+        catch (InvalidTokenException ex)
         {
             return Unauthorized(new { error = ex.Message });
         }

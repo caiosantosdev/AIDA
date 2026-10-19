@@ -27,6 +27,6 @@ public record ValidatedToken(
 public interface ITokenService
 {
     GeneratedTokens GenerateTokens(User user);
-    ValidatedToken? ValidateToken(string token, string expectedTokenUse);
+    ValidatedToken? ValidateToken(string token, string expectedTokenUse, bool validateLifetime = true);
     string HashToken(string token);
 }

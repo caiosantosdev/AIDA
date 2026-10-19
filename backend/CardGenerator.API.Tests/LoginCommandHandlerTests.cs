@@ -54,6 +54,10 @@ public class LoginCommandHandlerTests
             AddedToken = refreshToken;
             return Task.CompletedTask;
         }
+
+        public Task<RefreshToken?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<RefreshToken?>(null);
+        public Task RotateAsync(RefreshToken oldToken, RefreshToken newToken, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RevokeAllForUserAsync(Guid userId, DateTime revokedAt, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private class FakeTokenService : ITokenService
@@ -71,7 +75,7 @@ public class LoginCommandHandlerTests
             );
         }
 
-        public ValidatedToken? ValidateToken(string token, string expectedTokenUse) => null;
+        public ValidatedToken? ValidateToken(string token, string expectedTokenUse, bool validateLifetime = true) => null;
         public string HashToken(string token) => "hash_" + token;
     }
 

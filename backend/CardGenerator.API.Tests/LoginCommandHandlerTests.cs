@@ -57,6 +57,7 @@ public class LoginCommandHandlerTests
 
         public Task<RefreshToken?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<RefreshToken?>(null);
         public Task RotateAsync(RefreshToken oldToken, RefreshToken newToken, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RevokeAsync(RefreshToken token, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task RevokeAllForUserAsync(Guid userId, DateTime revokedAt, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 

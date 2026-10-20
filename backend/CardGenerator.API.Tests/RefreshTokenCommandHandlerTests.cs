@@ -48,6 +48,11 @@ public class RefreshTokenCommandHandlerTests
             return Task.CompletedTask;
         }
 
+        public Task RevokeAsync(RefreshToken token, CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
+        }
+
         public Task RevokeAllForUserAsync(Guid userId, DateTime revokedAt, CancellationToken cancellationToken = default)
         {
             RevokeAllForUserCalled = true;

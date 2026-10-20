@@ -31,6 +31,12 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task RevokeAsync(RefreshToken token, CancellationToken cancellationToken = default)
+    {
+        _context.RefreshTokens.Update(token);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task RevokeAllForUserAsync(Guid userId, DateTime revokedAt, CancellationToken cancellationToken = default)
     {
         var tokens = await _context.RefreshTokens

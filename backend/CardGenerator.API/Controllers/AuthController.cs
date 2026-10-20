@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using CardGenerator.Application.Commands.Login;
+using CardGenerator.Application.Commands.Logout;
 using CardGenerator.Application.Commands.RegisterUser;
 using CardGenerator.Application.Commands.RotateRefreshToken;
 using CardGenerator.Domain.Exceptions;
@@ -108,6 +109,15 @@ public class AuthController : ControllerBase
         {
             return Unauthorized(new { error = ex.Message });
         }
+    }
+
+    public record LogoutRequest(string? RefreshToken);
+
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout([FromBody] LogoutRequest? request)
+    {
+        await _mediator.Send(new LogoutCommand(request?.RefreshToken));
+        return NoContent();
     }
 }
 

@@ -1,4 +1,4 @@
-import { getAccessToken } from './auth';
+import { getAccessToken, getRefreshToken, setTokens, clearTokens } from './auth';
 import type {
   ProcessCardRequest,
   ProcessCardResponse,
@@ -60,6 +60,58 @@ export interface RequestOptions {
   method?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  _isRetry?: boolean;
+}
+
+export const redirectToLoginExpired = (): void => {
+  if (typeof window !== 'undefined' && window.location) {
+    window.location.href = '/login?expired=true';
+  }
+};
+
+let activeRefreshPromise: Promise<boolean> | null = null;
+
+function handleRefreshFailure(): false {
+  clearTokens();
+  redirectToLoginExpired();
+  return false;
+}
+
+async function executeRefresh(): Promise<boolean> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    return false;
+  }
+
+  try {
+    const url = `${getApiBaseUrl()}/auth/refresh`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      return handleRefreshFailure();
+    }
+
+    const data: LoginResponse = await response.json();
+    setTokens(data.accessToken, data.refreshToken);
+    return true;
+  } catch {
+    return handleRefreshFailure();
+  }
+}
+
+async function getOrStartRefresh(): Promise<boolean> {
+  if (!activeRefreshPromise) {
+    activeRefreshPromise = executeRefresh().finally(() => {
+      activeRefreshPromise = null;
+    });
+  }
+  return activeRefreshPromise;
 }
 
 export async function request<T>(path: string, options?: RequestOptions): Promise<T> {
@@ -95,6 +147,23 @@ export async function request<T>(path: string, options?: RequestOptions): Promis
   const init: RequestInit | undefined = Object.keys(candidateInit).length > 0 ? candidateInit : undefined;
 
   const response = init !== undefined ? await fetch(url, init) : await fetch(url);
+
+  if (response.status === 401 && !isAuthRoute && !options?._isRetry) {
+    const refreshed = await getOrStartRefresh();
+    if (refreshed) {
+      const retryHeaders = { ...customHeaders };
+      const newToken = getAccessToken();
+      if (newToken) {
+        retryHeaders['Authorization'] = `Bearer ${newToken}`;
+      }
+      return request<T>(path, {
+        ...options,
+        headers: retryHeaders,
+        _isRetry: true,
+      });
+    }
+  }
+
   return handleResponse<T>(response);
 }
 
@@ -250,7 +319,18 @@ export const login = async (
   });
 };
 
-
-
-
-
+export const logout = async (): Promise<void> => {
+  const refreshToken = getRefreshToken();
+  try {
+    if (refreshToken) {
+      await request('/auth/logout', {
+        method: 'POST',
+        body: { refreshToken },
+      });
+    }
+  } catch {
+    // If logout request fails, local session is still cleared
+  } finally {
+    clearTokens();
+  }
+};

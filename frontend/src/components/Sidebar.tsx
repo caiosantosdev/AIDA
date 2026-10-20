@@ -25,11 +25,17 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { useTicketHistoryStore } from '../store/ticketHistoryStore';
 import { useProjectStore } from '../store/projectStore';
-import { getProjects, deleteProject, getChatTickets } from '../services/api';
+import { getProjects, deleteProject, getChatTickets, logout } from '../services/api';
+import { getUserEmail } from '../services/auth';
 import type { ProjectDto } from '../types/api';
 import CreateProjectModal from './CreateProjectModal';
 import EditProjectModal from './EditProjectModal';
 import DeleteProjectDialog from './DeleteProjectDialog';
+import {
+  SidebarUserSection,
+  SidebarUserEmail,
+  SidebarLogoutButton,
+} from './Sidebar.styles';
 
 export interface SidebarProps {
   initialExpandedProjects?: Record<string, boolean>;
@@ -55,6 +61,13 @@ const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarPro
   const [activeMenuProject, setActiveMenuProject] = useState<ProjectDto | null>(null);
   const [editModalProject, setEditModalProject] = useState<ProjectDto | null>(null);
   const [deleteModalProject, setDeleteModalProject] = useState<ProjectDto | null>(null);
+
+  const userEmail = getUserEmail();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   useEffect(() => {
     getProjects()
@@ -335,6 +348,26 @@ const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarPro
       {/* ── Footer ── */}
       <Box sx={{ flexShrink: 0 }}>
         <Divider sx={{ my: 2 }} />
+        {userEmail && (
+          <SidebarUserSection>
+            <SidebarUserEmail
+              variant="caption"
+              data-testid="sidebar-user-email"
+              title={userEmail}
+            >
+              {userEmail}
+            </SidebarUserEmail>
+            <SidebarLogoutButton
+              size="small"
+              variant="outlined"
+              color="inherit"
+              data-testid="logout-btn"
+              onClick={handleLogout}
+            >
+              Sair
+            </SidebarLogoutButton>
+          </SidebarUserSection>
+        )}
         <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', display: 'block' }}>
           Made By @caiosantosdev
         </Typography>

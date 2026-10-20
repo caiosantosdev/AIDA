@@ -548,6 +548,231 @@ describe('api service configuration', () => {
       );
       expect(result).toEqual(mockLoginResponse);
     });
+
+    describe('401 automatic refresh and retry', () => {
+      it('performs one refresh and one retry when a request answers 401', async () => {
+        const { request } = await import('./api');
+        localStorage.setItem('accessToken', 'expired-token');
+        localStorage.setItem('refreshToken', 'valid-refresh');
+
+        let callCount = 0;
+        const fetchMock = vi.fn().mockImplementation((url: string) => {
+          if (url.includes('/api/projects')) {
+            callCount++;
+            if (callCount === 1) {
+              return Promise.resolve({
+                ok: false,
+                status: 401,
+                statusText: 'Unauthorized',
+                json: () => Promise.resolve({ error: 'Token expired' }),
+              });
+            }
+            return Promise.resolve({
+              ok: true,
+              status: 200,
+              json: () => Promise.resolve([{ id: 'p1', name: 'Project 1' }]),
+            });
+          }
+          if (url.includes('/api/auth/refresh')) {
+            return Promise.resolve({
+              ok: true,
+              status: 200,
+              json: () => Promise.resolve({ accessToken: 'renewed-access', refreshToken: 'renewed-refresh' }),
+            });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        const result = await request('/projects');
+
+        expect(result).toEqual([{ id: 'p1', name: 'Project 1' }]);
+        expect(localStorage.getItem('accessToken')).toBe('renewed-access');
+        expect(localStorage.getItem('refreshToken')).toBe('renewed-refresh');
+
+        // Verify refresh call
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:5299/api/auth/refresh',
+          expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({ refreshToken: 'valid-refresh' }),
+          })
+        );
+
+        // Verify retry had renewed token
+        expect(fetchMock).toHaveBeenLastCalledWith(
+          'http://localhost:5299/api/projects',
+          expect.objectContaining({
+            headers: expect.objectContaining({
+              Authorization: 'Bearer renewed-access',
+            }),
+          })
+        );
+      });
+
+      it('shares a single in-flight refresh call among concurrent 401 requests', async () => {
+        const { request } = await import('./api');
+        localStorage.setItem('accessToken', 'expired-token');
+        localStorage.setItem('refreshToken', 'valid-refresh');
+
+        let refreshCallCount = 0;
+        const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+          if (url.includes('/api/auth/refresh')) {
+            refreshCallCount++;
+            return new Promise((resolve) => {
+              setTimeout(() => {
+                resolve({
+                  ok: true,
+                  status: 200,
+                  json: () => Promise.resolve({ accessToken: 'renewed-access', refreshToken: 'renewed-refresh' }),
+                });
+              }, 10);
+            });
+          }
+          // Original requests fail with 401 first, then succeed with renewed token
+          const authHeader = (init?.headers as Record<string, string> | undefined)?.Authorization;
+          if (authHeader === 'Bearer renewed-access') {
+            return Promise.resolve({
+              ok: true,
+              status: 200,
+              json: () => Promise.resolve({ success: true, url }),
+            });
+          }
+          return Promise.resolve({
+            ok: false,
+            status: 401,
+            statusText: 'Unauthorized',
+            json: () => Promise.resolve({ error: 'Expired' }),
+          });
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        const [res1, res2] = await Promise.all([
+          request('/projects'),
+          request('/cards/process'),
+        ]);
+
+        expect(res1).toEqual({ success: true, url: 'http://localhost:5299/api/projects' });
+        expect(res2).toEqual({ success: true, url: 'http://localhost:5299/api/cards/process' });
+        expect(refreshCallCount).toBe(1);
+      });
+
+      it('does not produce infinite retry loop when retried request still answers 401', async () => {
+        const { request } = await import('./api');
+        localStorage.setItem('accessToken', 'expired-token');
+        localStorage.setItem('refreshToken', 'valid-refresh');
+
+        let projectCallCount = 0;
+        const fetchMock = vi.fn().mockImplementation((url: string) => {
+          if (url.includes('/api/projects')) {
+            projectCallCount++;
+            return Promise.resolve({
+              ok: false,
+              status: 401,
+              statusText: 'Unauthorized',
+              json: () => Promise.resolve({ error: 'Still unauthorized' }),
+            });
+          }
+          if (url.includes('/api/auth/refresh')) {
+            return Promise.resolve({
+              ok: true,
+              status: 200,
+              json: () => Promise.resolve({ accessToken: 'new-acc', refreshToken: 'new-ref' }),
+            });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(request('/projects')).rejects.toThrow('Still unauthorized');
+        expect(projectCallCount).toBe(2); // Initial + exactly 1 retry
+      });
+
+      it('clears stored tokens and redirects to /login?expired=true when refresh fails', async () => {
+        const { request } = await import('./api');
+        localStorage.setItem('accessToken', 'expired-token');
+        localStorage.setItem('refreshToken', 'revoked-refresh');
+
+        let redirectedUrl: string | null = null;
+        vi.stubGlobal('window', {
+          location: {
+            set href(val: string) {
+              redirectedUrl = val;
+            },
+            get href() {
+              return redirectedUrl || '';
+            },
+          },
+        });
+
+        const fetchMock = vi.fn().mockImplementation((url: string) => {
+          if (url.includes('/api/projects')) {
+            return Promise.resolve({
+              ok: false,
+              status: 401,
+              statusText: 'Unauthorized',
+              json: () => Promise.resolve({ error: 'Unauthorized' }),
+            });
+          }
+          if (url.includes('/api/auth/refresh')) {
+            return Promise.resolve({
+              ok: false,
+              status: 401,
+              statusText: 'Unauthorized',
+              json: () => Promise.resolve({ error: 'Invalid refresh token' }),
+            });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        await expect(request('/projects')).rejects.toThrow();
+
+        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('refreshToken')).toBeNull();
+        expect(redirectedUrl).toBe('/login?expired=true');
+      });
+    });
+
+    describe('logout', () => {
+      it('calls logout route with refresh token and clears tokens', async () => {
+        const { logout } = await import('./api');
+        localStorage.setItem('accessToken', 'current-access');
+        localStorage.setItem('refreshToken', 'current-refresh');
+
+        const fetchMock = vi.fn().mockResolvedValue({
+          ok: true,
+          status: 204,
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        await logout();
+
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:5299/api/auth/logout',
+          expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({ refreshToken: 'current-refresh' }),
+          })
+        );
+        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('refreshToken')).toBeNull();
+      });
+
+      it('clears local session even if the logout request fails', async () => {
+        const { logout } = await import('./api');
+        localStorage.setItem('accessToken', 'current-access');
+        localStorage.setItem('refreshToken', 'current-refresh');
+
+        const fetchMock = vi.fn().mockRejectedValue(new Error('Network error on logout'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await logout();
+
+        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('refreshToken')).toBeNull();
+      });
+    });
   });
 });
 

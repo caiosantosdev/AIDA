@@ -67,6 +67,13 @@ describe('useLogin hook', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('initializes with "Sua sessão expirou" error message when landing with ?expired=true', async () => {
+    const { result, mount } = renderLoginHook(['/login?expired=true']);
+    await mount();
+
+    expect(result.current.error).toBe('Sua sessão expirou');
+  });
+
   it('keeps submission disabled for invalid e-mail formats', async () => {
     const { result, mount } = renderLoginHook();
     await mount();

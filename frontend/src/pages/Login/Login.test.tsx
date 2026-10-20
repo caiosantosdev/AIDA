@@ -79,4 +79,22 @@ describe('Login Component UI', () => {
     expect(html).toContain('data-testid="login-error"');
     expect(html).toContain('e-mail ou senha incorretos');
   });
+
+  it('renders "Sua sessão expirou" message when session has expired', () => {
+    vi.spyOn(useLoginModule, 'useLogin').mockReturnValue({
+      email: '',
+      setEmail: vi.fn(),
+      password: '',
+      setPassword: vi.fn(),
+      error: 'Sua sessão expirou',
+      isEmailValid: false,
+      isButtonDisabled: true,
+      handleSubmit: vi.fn(),
+    });
+
+    const html = renderComponent();
+
+    expect(html).toContain('data-testid="login-error"');
+    expect(html).toContain('Sua sessão expirou');
+  });
 });

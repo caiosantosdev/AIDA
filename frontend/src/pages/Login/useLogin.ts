@@ -5,12 +5,17 @@ import { setTokens } from '../../services/auth';
 import { isValidEmailFormat } from '../../utils/validation';
 
 export function useLogin() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
   const navigate = useNavigate();
   const location = useLocation();
+
+  const searchParams = new URLSearchParams(location.search);
+  const isSessionExpired = searchParams.get('expired') === 'true';
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(
+    isSessionExpired ? 'Sua sessão expirou' : null
+  );
 
   const isEmailValid = isValidEmailFormat(email);
   const isButtonDisabled = !isEmailValid;

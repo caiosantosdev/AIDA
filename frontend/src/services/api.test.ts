@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getApiBaseUrl, DEFAULT_API_BASE_URL, processCard } from './api';
+import { getApiBaseUrl, DEFAULT_API_BASE_URL, processCard, login } from './api';
+import { ensureLocalStorage } from '../test/mockLocalStorage';
+
+ensureLocalStorage();
 
 describe('api service configuration', () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
+    localStorage.clear();
+    localStorage.setItem('accessToken', 'mock-access-token');
   });
 
   afterEach(() => {
@@ -36,6 +41,9 @@ describe('api service configuration', () => {
       'http://custom-host:8080/api/cards/process',
       expect.objectContaining({
         method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
       })
     );
   });
@@ -54,7 +62,14 @@ describe('api service configuration', () => {
     const { getProjectScopes } = await import('./api');
     const result = await getProjectScopes();
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/projects/scopes');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects/scopes',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
+      })
+    );
     expect(result).toEqual(mockScopes);
   });
 
@@ -73,14 +88,17 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/projects',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ name: 'Proj 1', scope: 3 }),
       })
     );
     expect(result).toEqual(mockCreated);
   });
 
-  it('calls getProjects and returns project list with chats', async () => {
+  it('calls getProjects and returns project list with chats attaching Authorization header', async () => {
     const mockProjects = [
       {
         id: 'p1',
@@ -100,7 +118,14 @@ describe('api service configuration', () => {
     const { getProjects } = await import('./api');
     const result = await getProjects();
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/projects');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
+      })
+    );
     expect(result).toEqual(mockProjects);
   });
 
@@ -119,7 +144,10 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/projects/p1',
       expect.objectContaining({
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ name: 'Atualizado', scope: 2 }),
       })
     );
@@ -140,6 +168,9 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/projects/p1',
       expect.objectContaining({
         method: 'DELETE',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
       })
     );
   });
@@ -155,7 +186,14 @@ describe('api service configuration', () => {
     const { getProjectOnboarding } = await import('./api');
     const result = await getProjectOnboarding('p1');
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/projects/p1/onboarding');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/projects/p1/onboarding',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
+      })
+    );
     expect(result).toEqual(mockSession);
   });
 
@@ -175,7 +213,10 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/projects/p1/onboarding/complete',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ answers }),
       })
     );
@@ -197,7 +238,10 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/onboarding-questions/q1',
       expect.objectContaining({
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ answerText: 'Updated Ans' }),
       })
     );
@@ -215,7 +259,14 @@ describe('api service configuration', () => {
     const { getChatTickets } = await import('./api');
     const result = await getChatTickets('c1');
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/chats/c1/tickets');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/chats/c1/tickets',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
+      })
+    );
     expect(result).toEqual(mockTickets);
   });
 
@@ -235,7 +286,10 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/chats/c1/ticket-drafts/choose',
       expect.objectContaining({
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ chosenDraftIds }),
       })
     );
@@ -257,7 +311,10 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/cards/process',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ projectId: 'p1', userInput: 'Minha demanda' }),
       })
     );
@@ -280,7 +337,14 @@ describe('api service configuration', () => {
     const { getChatGrillMe } = await import('./api');
     const result = await getChatGrillMe('c1');
 
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/chats/c1/grill-me');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:5299/api/chats/c1/grill-me',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer mock-access-token',
+        }),
+      })
+    );
     expect(result).toEqual(mockGrillMe);
   });
 
@@ -300,7 +364,10 @@ describe('api service configuration', () => {
       'http://localhost:5299/api/chats/c1/grill-me-concluded',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer mock-access-token',
+        },
         body: JSON.stringify({ answers }),
       })
     );
@@ -340,7 +407,10 @@ describe('api service configuration', () => {
       const { request } = await import('./api');
       const result = await request('custom/endpoint');
 
-      expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/custom/endpoint');
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:5299/api/custom/endpoint',
+        expect.anything()
+      );
       expect(result).toEqual({ test: 'ok' });
     });
 
@@ -374,10 +444,10 @@ describe('api service configuration', () => {
         'http://localhost:5299/api/test',
         expect.objectContaining({
           method: 'POST',
-          headers: {
+          headers: expect.objectContaining({
             'X-Custom-Header': 'custom-val',
             'Content-Type': 'application/json',
-          },
+          }),
           body: JSON.stringify({ foo: 'bar' }),
         })
       );
@@ -394,6 +464,89 @@ describe('api service configuration', () => {
       const result = await request('/no-content', { method: 'DELETE' });
 
       expect(result).toBeUndefined();
+    });
+
+    it('attaches Bearer Authorization header when access token exists in localStorage', async () => {
+      localStorage.setItem('accessToken', 'mock-jwt-token-xyz');
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ data: 123 }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      await request('/protected-resource');
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:5299/api/protected-resource',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: 'Bearer mock-jwt-token-xyz',
+          }),
+        })
+      );
+    });
+
+    it('does not attach Authorization header when access token is not in localStorage', async () => {
+      localStorage.clear();
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ data: 123 }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      await request('/public-or-unauthenticated-resource');
+
+      expect(fetchMock).toHaveBeenCalledWith('http://localhost:5299/api/public-or-unauthenticated-resource');
+    });
+
+    it('does not attach Authorization header to auth routes even when access token exists', async () => {
+      localStorage.setItem('accessToken', 'mock-jwt-token-xyz');
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ accessToken: 'new-acc', refreshToken: 'new-ref' }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { request } = await import('./api');
+      await request('/auth/refresh', {
+        method: 'POST',
+        body: { refreshToken: 'ref-token' },
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:5299/api/auth/refresh',
+        expect.objectContaining({
+          headers: expect.not.objectContaining({
+            Authorization: expect.anything(),
+          }),
+        })
+      );
+    });
+
+    it('calls login with email and password without Authorization header', async () => {
+      localStorage.setItem('accessToken', 'old-token');
+      const mockLoginResponse = { accessToken: 'new-token', refreshToken: 'new-refresh' };
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue(mockLoginResponse),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await login('evaluator@domain.com', 'mypassword');
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        'http://localhost:5299/api/auth/login',
+        expect.objectContaining({
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email: 'evaluator@domain.com', password: 'mypassword' }),
+        })
+      );
+      expect(result).toEqual(mockLoginResponse);
     });
   });
 });

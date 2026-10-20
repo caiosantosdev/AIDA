@@ -9,6 +9,8 @@ import TicketOptions from './pages/TicketOptions';
 import TicketResult from './pages/TicketResult';
 import ContextRecovery from './pages/ContextRecovery';
 import Onboarding from './pages/Onboarding/Onboarding';
+import Login from './pages/Login';
+import AuthGuard from './components/AuthGuard';
 
 function App() {
   return (
@@ -22,12 +24,15 @@ function App() {
         >
           <AppContainer>
             <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/context-cards" element={<ContextCards />} />
-              <Route path="/ticket-options" element={<TicketOptions />} />
-              <Route path="/ticket-result" element={<TicketResult />} />
-              <Route path="/integrations" element={<ContextRecovery />} />
-              <Route path="/projects/:projectId/onboarding" element={<Onboarding />} />
+              <Route path="/login" element={<Login />} />
+              <Route element={<AuthGuard />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/context-cards" element={<ContextCards />} />
+                <Route path="/ticket-options" element={<TicketOptions />} />
+                <Route path="/ticket-result" element={<TicketResult />} />
+                <Route path="/integrations" element={<ContextRecovery />} />
+                <Route path="/projects/:projectId/onboarding" element={<Onboarding />} />
+              </Route>
             </Routes>
           </AppContainer>
         </SnackbarProvider>

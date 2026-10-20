@@ -1,3 +1,4 @@
+import { getAccessToken } from './auth';
 import type {
   ProcessCardRequest,
   ProcessCardResponse,
@@ -65,33 +66,33 @@ export async function request<T>(path: string, options?: RequestOptions): Promis
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = `${getApiBaseUrl()}${normalizedPath}`;
 
-  let init: RequestInit | undefined = undefined;
+  const customHeaders = options?.headers ?? {};
+  const headers: Record<string, string> = { ...customHeaders };
+  let serializedBody: string | undefined = undefined;
 
-  if (options) {
-    const { method, headers: customHeaders, body } = options;
-    const headers: Record<string, string> = { ...customHeaders };
-    let serializedBody: string | undefined = undefined;
-
-    if (body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      serializedBody = JSON.stringify(body);
-    }
-
-    const candidateInit: RequestInit = {};
-    if (method) {
-      candidateInit.method = method;
-    }
-    if (Object.keys(headers).length > 0) {
-      candidateInit.headers = headers;
-    }
-    if (serializedBody !== undefined) {
-      candidateInit.body = serializedBody;
-    }
-
-    if (Object.keys(candidateInit).length > 0) {
-      init = candidateInit;
-    }
+  if (options?.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    serializedBody = JSON.stringify(options.body);
   }
+
+  const isAuthRoute = normalizedPath.startsWith('/auth/');
+  const token = getAccessToken();
+  if (!isAuthRoute && token && !headers['Authorization']) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const candidateInit: RequestInit = {};
+  if (options?.method) {
+    candidateInit.method = options.method;
+  }
+  if (Object.keys(headers).length > 0) {
+    candidateInit.headers = headers;
+  }
+  if (serializedBody !== undefined) {
+    candidateInit.body = serializedBody;
+  }
+
+  const init: RequestInit | undefined = Object.keys(candidateInit).length > 0 ? candidateInit : undefined;
 
   const response = init !== undefined ? await fetch(url, init) : await fetch(url);
   return handleResponse<T>(response);
@@ -233,6 +234,22 @@ export const concludeGrillMe = async (
     body: { answers },
   });
 };
+
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export const login = async (
+  email: string,
+  password: string
+): Promise<LoginResponse> => {
+  return request<LoginResponse>('/auth/login', {
+    method: 'POST',
+    body: { email, password },
+  });
+};
+
 
 
 

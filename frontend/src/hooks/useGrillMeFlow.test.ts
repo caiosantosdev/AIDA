@@ -4,85 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { useGrillMeFlow } from './useGrillMeFlow';
 import * as api from '../services/api';
 import type { ChatTicketsResponse, ChatGrillMeDto } from '../types/api';
+import { ensureMockDom, makeEl } from '../test/mockDom';
 
-// Mini-DOM setup for testing hooks in Vitest node environment
-(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-interface MockNode {
-  nodeType: number;
-  tagName?: string;
-  nodeName?: string;
-  ownerDocument?: unknown;
-  style?: Record<string, unknown>;
-  childNodes?: MockNode[];
-  children?: MockNode[];
-  textContent?: string;
-  setAttribute?: (name: string, value: string) => void;
-  removeAttribute?: (name: string) => void;
-  getAttribute?: (name: string) => string | null;
-  appendChild?: (child: MockNode) => MockNode;
-  removeChild?: (child: MockNode) => MockNode;
-  insertBefore?: (child: MockNode, before: MockNode) => MockNode;
-  addEventListener?: () => void;
-  removeEventListener?: () => void;
-}
-
-function makeEl(tag: string): MockNode {
-  const children: MockNode[] = [];
-  const el: MockNode = {
-    nodeType: 1,
-    tagName: tag.toUpperCase(),
-    nodeName: tag.toUpperCase(),
-    ownerDocument: globalThis.document,
-    style: {},
-    childNodes: children,
-    children: children,
-    textContent: '',
-    setAttribute: () => {},
-    removeAttribute: () => {},
-    getAttribute: () => null,
-    appendChild: (c: MockNode) => {
-      children.push(c);
-      return c;
-    },
-    removeChild: (c: MockNode) => {
-      const idx = children.indexOf(c);
-      if (idx > -1) children.splice(idx, 1);
-      return c;
-    },
-    insertBefore: (c: MockNode) => {
-      children.push(c);
-      return c;
-    },
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  };
-  return el;
-}
-
-interface GlobalWindow {
-  window?: unknown;
-  HTMLIFrameElement?: unknown;
-  document?: unknown;
-}
-
-const g = globalThis as unknown as GlobalWindow;
-if (!g.document) {
-  g.window = globalThis;
-  g.HTMLIFrameElement = class {};
-  g.document = {
-    nodeType: 9,
-    createElement: makeEl,
-    createElementNS: (_ns: string, tag: string) => makeEl(tag),
-    createTextNode: (t: string) => ({ nodeType: 3, textContent: t, style: {} }),
-    createComment: () => ({ nodeType: 8 }),
-    documentElement: makeEl('html'),
-    head: makeEl('head'),
-    body: makeEl('body'),
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  };
-}
+ensureMockDom();
 
 function renderHook<T>(hookFn: () => T) {
   const result = { current: undefined as unknown as T };

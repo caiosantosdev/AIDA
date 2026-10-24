@@ -137,7 +137,12 @@ public class ChatTests
         public Task<Project?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(_projects.FirstOrDefault(p => p.Id == id));
 
-        public Task<IReadOnlyList<Project>> GetAllWithChatsAsync(CancellationToken cancellationToken = default) =>
+        public Task<Project?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default) =>
+
+            GetByIdAsync(id, cancellationToken).ContinueWith(t => t.Result is { } p && p.OwnerId == ownerId ? p : null);
+
+
+        public Task<IReadOnlyList<Project>> GetAllWithChatsByOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Project>>(_projects);
 
         public Task AddAsync(Project project, CancellationToken cancellationToken = default)

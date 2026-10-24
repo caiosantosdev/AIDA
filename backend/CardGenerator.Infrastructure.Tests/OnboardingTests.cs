@@ -5,6 +5,7 @@ using CardGenerator.Application.Handlers.CompleteOnboardingSession;
 using CardGenerator.Application.Handlers.GetOnboardingSession;
 using CardGenerator.Application.Handlers.UpdateOnboardingQuestion;
 using CardGenerator.Application.Queries.GetOnboardingSession;
+using CardGenerator.Domain.Common;
 using CardGenerator.Domain.Entities;
 using CardGenerator.Domain.Enums;
 using CardGenerator.Domain.Exceptions;
@@ -17,6 +18,34 @@ namespace CardGenerator.Infrastructure.Tests;
 
 public class OnboardingTests
 {
+    private static OwnedProjectRepository OwnedBy(Guid projectId, Guid? ownerId = null)
+    {
+        var project = new Project("Projeto", ProjectScope.Backend, ownerId ?? FakeCurrentUser.DefaultId);
+        typeof(Entity).GetProperty(nameof(Entity.Id))!.SetValue(project, projectId);
+        return new OwnedProjectRepository(project);
+    }
+
+    [Fact]
+    public async Task GetOnboardingSession_WhenProjectBelongsToAnotherUser_ShouldReturnNull()
+    {
+        var projectId = Guid.NewGuid();
+        var repo = new FakeOnboardingSessionRepository(new[] { new OnboardingSession(projectId) });
+        var handler = new GetOnboardingSessionByProjectQueryHandler(repo, OwnedBy(projectId, Guid.NewGuid()), new FakeCurrentUser());
+
+        Assert.Null(await handler.Handle(new GetOnboardingSessionByProjectQuery(projectId), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CompleteOnboardingSession_WhenProjectBelongsToAnotherUser_ShouldThrowKeyNotFoundException()
+    {
+        var projectId = Guid.NewGuid();
+        var repo = new FakeOnboardingSessionRepository(new[] { new OnboardingSession(projectId) });
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId, Guid.NewGuid()), new FakeCurrentUser());
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => handler.Handle(
+            new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>()), CancellationToken.None));
+    }
+
     [Fact]
     public async Task GetOnboardingSessionByProject_ShouldReturnSessionWithQuestions()
     {
@@ -26,7 +55,7 @@ public class OnboardingTests
         session.AddQuestion("Qual a auth?", ProjectPart.Architecture, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new GetOnboardingSessionByProjectQueryHandler(repo);
+        var handler = new GetOnboardingSessionByProjectQueryHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
 
         var result = await handler.Handle(new GetOnboardingSessionByProjectQuery(projectId), CancellationToken.None);
 
@@ -46,7 +75,7 @@ public class OnboardingTests
         var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo);
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
 
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>
         {
@@ -71,7 +100,7 @@ public class OnboardingTests
         var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo);
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
 
         // Only answer q1, q2 is omitted
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>
@@ -97,7 +126,7 @@ public class OnboardingTests
         var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo);
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
 
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>());
 

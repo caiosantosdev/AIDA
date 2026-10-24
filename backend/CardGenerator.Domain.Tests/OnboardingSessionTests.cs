@@ -36,7 +36,7 @@ public class OnboardingSessionTests
     public void Project_CreateOnboardingSession_WhenNoOpenSessionExists_ShouldSucceed()
     {
         // Arrange
-        var project = new Project("Test Project", ProjectScope.Backend);
+        var project = new Project("Test Project", ProjectScope.Backend, Guid.NewGuid());
 
         // Act
         var session = project.CreateOnboardingSession();
@@ -51,7 +51,7 @@ public class OnboardingSessionTests
     public void Project_CreateOnboardingSession_WhenSessionAlreadyOpen_ShouldThrowDomainException()
     {
         // Arrange
-        var project = new Project("Test Project", ProjectScope.Backend);
+        var project = new Project("Test Project", ProjectScope.Backend, Guid.NewGuid());
         project.CreateOnboardingSession();
 
         // Act & Assert
@@ -221,7 +221,7 @@ public class OnboardingSessionTests
     public void Project_CreateOnboardingSession_AfterPreviousSessionCompleted_ShouldSucceed()
     {
         // Arrange
-        var project = new Project("Test Project", ProjectScope.Backend);
+        var project = new Project("Test Project", ProjectScope.Backend, Guid.NewGuid());
         var s1 = project.CreateOnboardingSession();
         var q1 = s1.AddQuestion("Q1", ProjectPart.Backend, 0);
         q1.Answer("Resp 1");

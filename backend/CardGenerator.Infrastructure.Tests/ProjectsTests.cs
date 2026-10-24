@@ -36,7 +36,7 @@ public class ProjectsTests
         // Arrange
         var fakeRepo = new FakeProjectRepository();
         var iaService = new MockIaService();
-        var handler = new CreateProjectCommandHandler(fakeRepo, iaService);
+        var handler = new CreateProjectCommandHandler(fakeRepo, iaService, new FakeCurrentUser());
 
         var command = new CreateProjectCommand("Projeto Infraestrutura", ProjectScope.Infra);
 
@@ -58,7 +58,7 @@ public class ProjectsTests
         // Arrange
         var fakeRepo = new FakeProjectRepository();
         var iaService = new MockIaService();
-        var handler = new CreateProjectCommandHandler(fakeRepo, iaService);
+        var handler = new CreateProjectCommandHandler(fakeRepo, iaService, new FakeCurrentUser());
 
         var command = new CreateProjectCommand("Sistema AIDA", ProjectScope.Backend);
 
@@ -87,7 +87,7 @@ public class ProjectsTests
         var promptProvider = new EmbeddedPromptProvider();
         var mockLlm = new MockLlmClient();
         var iaService = new IaService(promptProvider, mockLlm);
-        var handler = new CreateProjectCommandHandler(fakeRepo, iaService);
+        var handler = new CreateProjectCommandHandler(fakeRepo, iaService, new FakeCurrentUser());
 
         var command = new CreateProjectCommand("Sistema Cloud", ProjectScope.Infra);
 
@@ -109,7 +109,7 @@ public class ProjectsTests
         // Arrange
         var fakeRepo = new FakeProjectRepository();
         var throwingIa = new ThrowingIaService();
-        var handler = new CreateProjectCommandHandler(fakeRepo, throwingIa);
+        var handler = new CreateProjectCommandHandler(fakeRepo, throwingIa, new FakeCurrentUser());
 
         var command = new CreateProjectCommand("Projeto Falha", ProjectScope.Backend);
 
@@ -159,13 +159,54 @@ public class ProjectsTests
     }
 
     [Fact]
+    public async Task CreateProjectCommandHandler_ShouldAssignCurrentUserAsOwner()
+    {
+        var fakeRepo = new FakeProjectRepository();
+        var currentUser = new FakeCurrentUser(Guid.NewGuid());
+        var handler = new CreateProjectCommandHandler(fakeRepo, new MockIaService(), currentUser);
+
+        await handler.Handle(new CreateProjectCommand("Meu Projeto", ProjectScope.Backend), CancellationToken.None);
+
+        Assert.Equal(currentUser.Id, fakeRepo.SavedProject!.OwnerId);
+    }
+
+    [Fact]
+    public async Task GetProjectsQueryHandler_ShouldReturnOnlyProjectsOwnedByCurrentUser()
+    {
+        var mine = new Project("Meu", ProjectScope.Backend, FakeCurrentUser.DefaultId);
+        var theirs = new Project("Dele", ProjectScope.Backend, Guid.NewGuid());
+        var fakeRepo = new FakeProjectRepository(new[] { mine, theirs });
+        var handler = new CardGenerator.Application.Handlers.GetProjects.GetProjectsQueryHandler(fakeRepo, new FakeCurrentUser());
+
+        var result = await handler.Handle(new CardGenerator.Application.Queries.GetProjects.GetProjectsQuery(), CancellationToken.None);
+
+        var item = Assert.Single(result);
+        Assert.Equal(mine.Id, item.Id);
+    }
+
+    [Fact]
+    public async Task UpdateAndDeleteHandlers_WhenProjectBelongsToAnotherUser_ShouldThrowKeyNotFoundException()
+    {
+        var theirs = new Project("Dele", ProjectScope.Backend, Guid.NewGuid());
+        var fakeRepo = new FakeProjectRepository(new[] { theirs });
+        var update = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo, new FakeCurrentUser());
+        var delete = new CardGenerator.Application.Handlers.DeleteProject.DeleteProjectCommandHandler(fakeRepo, new FakeCurrentUser());
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => update.Handle(
+            new CardGenerator.Application.Commands.UpdateProject.UpdateProjectCommand(theirs.Id, "X", ProjectScope.Backend), CancellationToken.None));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => delete.Handle(
+            new CardGenerator.Application.Commands.DeleteProject.DeleteProjectCommand(theirs.Id), CancellationToken.None));
+        Assert.Equal("Dele", theirs.Name);
+    }
+
+    [Fact]
     public async Task GetProjectsQueryHandler_ShouldReturnProjectsWithFormattedChats()
     {
         // Arrange
-        var project = new Project("Sistema Core", ProjectScope.Backend);
+        var project = new Project("Sistema Core", ProjectScope.Backend, FakeCurrentUser.DefaultId);
         project.CreateChat("Uma demanda bem longa que deve ser truncada se exceder o limite de caracteres definido para o nome");
         var fakeRepo = new FakeProjectRepository(new List<Project> { project });
-        var handler = new CardGenerator.Application.Handlers.GetProjects.GetProjectsQueryHandler(fakeRepo);
+        var handler = new CardGenerator.Application.Handlers.GetProjects.GetProjectsQueryHandler(fakeRepo, new FakeCurrentUser());
 
         // Act
         var result = await handler.Handle(new CardGenerator.Application.Queries.GetProjects.GetProjectsQuery(), CancellationToken.None);
@@ -204,9 +245,9 @@ public class ProjectsTests
     public async Task UpdateProjectCommandHandler_ShouldUpdateNameAndScope()
     {
         // Arrange
-        var project = new Project("Original", ProjectScope.Frontend);
+        var project = new Project("Original", ProjectScope.Frontend, FakeCurrentUser.DefaultId);
         var fakeRepo = new FakeProjectRepository(new[] { project });
-        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo);
+        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo, new FakeCurrentUser());
 
         var command = new CardGenerator.Application.Commands.UpdateProject.UpdateProjectCommand(project.Id, "Atualizado", ProjectScope.Backend);
 
@@ -226,9 +267,9 @@ public class ProjectsTests
     public async Task UpdateProjectCommandHandler_WithInfraScope_ShouldUpdateScopeToInfra()
     {
         // Arrange
-        var project = new Project("Original", ProjectScope.Backend);
+        var project = new Project("Original", ProjectScope.Backend, FakeCurrentUser.DefaultId);
         var fakeRepo = new FakeProjectRepository(new[] { project });
-        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo);
+        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo, new FakeCurrentUser());
 
         var command = new CardGenerator.Application.Commands.UpdateProject.UpdateProjectCommand(project.Id, "Projeto Infra", ProjectScope.Infra);
 
@@ -247,7 +288,7 @@ public class ProjectsTests
     {
         // Arrange
         var fakeRepo = new FakeProjectRepository();
-        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo);
+        var handler = new CardGenerator.Application.Handlers.UpdateProject.UpdateProjectCommandHandler(fakeRepo, new FakeCurrentUser());
         var command = new CardGenerator.Application.Commands.UpdateProject.UpdateProjectCommand(Guid.NewGuid(), "Nome", ProjectScope.Backend);
 
         // Act & Assert
@@ -258,9 +299,9 @@ public class ProjectsTests
     public async Task DeleteProjectCommandHandler_ShouldDeleteProject()
     {
         // Arrange
-        var project = new Project("Para Deletar", ProjectScope.Backend);
+        var project = new Project("Para Deletar", ProjectScope.Backend, FakeCurrentUser.DefaultId);
         var fakeRepo = new FakeProjectRepository(new[] { project });
-        var handler = new CardGenerator.Application.Handlers.DeleteProject.DeleteProjectCommandHandler(fakeRepo);
+        var handler = new CardGenerator.Application.Handlers.DeleteProject.DeleteProjectCommandHandler(fakeRepo, new FakeCurrentUser());
 
         var command = new CardGenerator.Application.Commands.DeleteProject.DeleteProjectCommand(project.Id);
 
@@ -277,7 +318,7 @@ public class ProjectsTests
     {
         // Arrange
         var fakeRepo = new FakeProjectRepository();
-        var handler = new CardGenerator.Application.Handlers.DeleteProject.DeleteProjectCommandHandler(fakeRepo);
+        var handler = new CardGenerator.Application.Handlers.DeleteProject.DeleteProjectCommandHandler(fakeRepo, new FakeCurrentUser());
         var command = new CardGenerator.Application.Commands.DeleteProject.DeleteProjectCommand(Guid.NewGuid());
 
         // Act & Assert
@@ -333,11 +374,16 @@ public class ProjectsTests
             return Task.FromResult(found);
         }
 
-        public Task<IReadOnlyList<Project>> GetAllWithChatsAsync(CancellationToken cancellationToken = default)
+        public Task<Project?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default) =>
+
+            GetByIdAsync(id, cancellationToken).ContinueWith(t => t.Result is { } p && p.OwnerId == ownerId ? p : null);
+
+
+        public Task<IReadOnlyList<Project>> GetAllWithChatsByOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default)
         {
             var all = new List<Project>(_projects);
             if (SavedProject != null && !all.Contains(SavedProject)) all.Add(SavedProject);
-            return Task.FromResult<IReadOnlyList<Project>>(all);
+            return Task.FromResult<IReadOnlyList<Project>>(all.Where(p => p.OwnerId == ownerId).ToList());
         }
 
         public Task AddAsync(Project project, CancellationToken cancellationToken = default)

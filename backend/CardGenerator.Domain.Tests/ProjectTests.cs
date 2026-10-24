@@ -15,7 +15,7 @@ public class ProjectTests
         var scope = ProjectScope.Backend;
 
         // Act
-        var project = new Project(name, scope);
+        var project = new Project(name, scope, Guid.NewGuid());
 
         // Assert
         Assert.NotEqual(Guid.Empty, project.Id);
@@ -27,6 +27,23 @@ public class ProjectTests
         Assert.Empty(project.Chats);
     }
 
+    [Fact]
+    public void Project_Creation_WithOwner_ShouldAssignOwnerId()
+    {
+        var ownerId = Guid.NewGuid();
+
+        var project = new Project("AIDA", ProjectScope.Backend, ownerId);
+
+        Assert.Equal(ownerId, project.OwnerId);
+    }
+
+    [Fact]
+    public void Project_Creation_WithEmptyOwner_ShouldThrowDomainException()
+    {
+        var ex = Assert.Throws<DomainException>(() => new Project("AIDA", ProjectScope.Backend, Guid.Empty));
+        Assert.Equal("O projeto precisa ter um dono.", ex.Message);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -34,7 +51,7 @@ public class ProjectTests
     public void Project_Creation_WithInvalidName_ShouldThrowDomainException(string? invalidName)
     {
         // Act & Assert
-        var ex = Assert.Throws<DomainException>(() => new Project(invalidName!, ProjectScope.Backend));
+        var ex = Assert.Throws<DomainException>(() => new Project(invalidName!, ProjectScope.Backend, Guid.NewGuid()));
         Assert.Equal("O nome do projeto não pode ser vazio.", ex.Message);
     }
 
@@ -42,7 +59,7 @@ public class ProjectTests
     public void Project_UpdateName_WithValidName_ShouldUpdateNameAndRefreshUpdatedAt()
     {
         // Arrange
-        var project = new Project("Original Name", ProjectScope.Frontend);
+        var project = new Project("Original Name", ProjectScope.Frontend, Guid.NewGuid());
         var initialUpdatedAt = project.UpdatedAt;
 
         // Act
@@ -60,7 +77,7 @@ public class ProjectTests
     public void Project_UpdateName_WithInvalidName_ShouldThrowDomainException(string? invalidName)
     {
         // Arrange
-        var project = new Project("Valid Name", ProjectScope.Frontend);
+        var project = new Project("Valid Name", ProjectScope.Frontend, Guid.NewGuid());
 
         // Act & Assert
         var ex = Assert.Throws<DomainException>(() => project.UpdateName(invalidName!));
@@ -71,7 +88,7 @@ public class ProjectTests
     public void Project_UpdateScope_ShouldUpdateScopeAndRefreshUpdatedAt()
     {
         // Arrange
-        var project = new Project("Project Alpha", ProjectScope.Backend);
+        var project = new Project("Project Alpha", ProjectScope.Backend, Guid.NewGuid());
         var initialUpdatedAt = project.UpdatedAt;
 
         // Act
@@ -86,7 +103,7 @@ public class ProjectTests
     public void Project_CreationAndScopeUpdate_WithInfraScope_ShouldSetScopeCorrectly()
     {
         // Arrange & Act
-        var project = new Project("Infra Project", ProjectScope.Infra);
+        var project = new Project("Infra Project", ProjectScope.Infra, Guid.NewGuid());
 
         // Assert
         Assert.Equal(ProjectScope.Infra, project.Scope);

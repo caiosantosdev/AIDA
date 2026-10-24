@@ -196,6 +196,10 @@ namespace CardGenerator.Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
                     b.Property<string>("Scope")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -208,6 +212,9 @@ namespace CardGenerator.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_projects");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_projects_owner_id");
 
                     b.ToTable("projects", (string)null);
                 });
@@ -379,6 +386,15 @@ namespace CardGenerator.Infrastructure.Migrations
                         .HasConstraintName("fk_onboarding_sessions_projects_project_id");
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("CardGenerator.Domain.Entities.Project", b =>
+                {
+                    b.HasOne("CardGenerator.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_projects_users_owner_id");
                 });
 
             modelBuilder.Entity("CardGenerator.Domain.Entities.RefreshToken", b =>

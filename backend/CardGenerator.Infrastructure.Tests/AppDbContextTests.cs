@@ -290,7 +290,7 @@ public class AppDbContextTests
             .Options;
 
         using var dbContext = new AppDbContext(options);
-        var project = new Project("Infra Project", ProjectScope.Infra);
+        var project = new Project("Infra Project", ProjectScope.Infra, Guid.NewGuid());
         await dbContext.Projects.AddAsync(project);
         await dbContext.SaveChangesAsync();
 

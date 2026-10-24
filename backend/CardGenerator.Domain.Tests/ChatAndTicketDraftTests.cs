@@ -49,7 +49,7 @@ public class ChatAndTicketDraftTests
     public void Project_CreateChat_ShouldAddChatToProjectAndTouchProject()
     {
         // Arrange
-        var project = new Project("AIDA", ProjectScope.Backend);
+        var project = new Project("AIDA", ProjectScope.Backend, Guid.NewGuid());
         var initialUpdatedAt = project.UpdatedAt;
 
         // Act

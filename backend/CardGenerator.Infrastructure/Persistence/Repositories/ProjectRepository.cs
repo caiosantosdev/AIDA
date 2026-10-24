@@ -23,10 +23,20 @@ public class ProjectRepository : IProjectRepository
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Project>> GetAllWithChatsAsync(CancellationToken cancellationToken = default)
+    public async Task<Project?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Projects
+            .Include(p => p.OnboardingSessions)
+                .ThenInclude(s => s.Questions)
+            .Include(p => p.Chats)
+            .FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Project>> GetAllWithChatsByOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default)
     {
         return await _context.Projects
             .AsNoTracking()
+            .Where(p => p.OwnerId == ownerId)
             .Include(p => p.Chats)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync(cancellationToken);

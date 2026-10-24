@@ -35,7 +35,12 @@ public class EndToEndDeepSeekFlowTests
             return Task.FromResult(_projects.FirstOrDefault(p => p.Id == id));
         }
 
-        public Task<IReadOnlyList<Project>> GetAllWithChatsAsync(CancellationToken cancellationToken = default)
+        public Task<Project?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default) =>
+
+            GetByIdAsync(id, cancellationToken).ContinueWith(t => t.Result is { } p && p.OwnerId == ownerId ? p : null);
+
+
+        public Task<IReadOnlyList<Project>> GetAllWithChatsByOwnerAsync(Guid ownerId, CancellationToken cancellationToken = default)
         {
             return Task.FromResult<IReadOnlyList<Project>>(_projects.AsReadOnly());
         }
@@ -126,7 +131,7 @@ public class EndToEndDeepSeekFlowTests
         var chatRepo = new InMemoryChatRepository();
 
         // 1. Criar Projeto com Escopo Infra
-        var createProjectHandler = new CreateProjectCommandHandler(projectRepo, iaService);
+        var createProjectHandler = new CreateProjectCommandHandler(projectRepo, iaService, new FakeCurrentUser());
         var projectResult = await createProjectHandler.Handle(
             new CreateProjectCommand("Infraestrutura de Nuvem", ProjectScope.Infra),
             CancellationToken.None);
@@ -147,7 +152,7 @@ public class EndToEndDeepSeekFlowTests
         await onboardingRepo.AddAsync(session);
 
         // 2. Consultar Onboarding Session
-        var getOnboardingHandler = new GetOnboardingSessionByProjectQueryHandler(onboardingRepo);
+        var getOnboardingHandler = new GetOnboardingSessionByProjectQueryHandler(onboardingRepo, projectRepo, new FakeCurrentUser());
         var onboardingDto = await getOnboardingHandler.Handle(
             new GetOnboardingSessionByProjectQuery(project.Id),
             CancellationToken.None);
@@ -157,7 +162,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.Equal(5, onboardingDto.Questions.Count);
 
         // 3. Responder perguntas do Onboarding e Concluir
-        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo);
+        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo, projectRepo, new FakeCurrentUser());
         var answersInput = onboardingDto.Questions.Select(q =>
             new QuestionAnswerInput(q.Id, $"Definição técnica para {q.ProjectPart}: padrão corporativo")
         ).ToList();
@@ -238,7 +243,7 @@ public class EndToEndDeepSeekFlowTests
         var chatRepo = new InMemoryChatRepository();
 
         // Projeto com onboarding concluído
-        var project = new Project("Sistema Alpha", ProjectScope.Backend);
+        var project = new Project("Sistema Alpha", ProjectScope.Backend, Guid.NewGuid());
         var session = project.CreateOnboardingSession();
         var q = session.AddQuestion("Stack?", ProjectPart.Backend, 1);
         q.Answer(".NET 10");
@@ -274,7 +279,7 @@ public class EndToEndDeepSeekFlowTests
         var projectRepo = new InMemoryProjectRepository();
         var chatRepo = new InMemoryChatRepository();
 
-        var project = new Project("Sistema Beta", ProjectScope.Frontend);
+        var project = new Project("Sistema Beta", ProjectScope.Frontend, Guid.NewGuid());
         project.CreateOnboardingSession(); // Sessão aberta, não concluída
         await projectRepo.AddAsync(project);
 
@@ -355,7 +360,7 @@ public class EndToEndDeepSeekFlowTests
         var chatRepo = new InMemoryChatRepository();
 
         // 1. Create project (calls DeepSeek for onboarding)
-        var createProjectHandler = new CreateProjectCommandHandler(projectRepo, iaService);
+        var createProjectHandler = new CreateProjectCommandHandler(projectRepo, iaService, new FakeCurrentUser());
         var projectResult = await createProjectHandler.Handle(
             new CreateProjectCommand("Projeto Wire", ProjectScope.Infra),
             CancellationToken.None);
@@ -369,7 +374,7 @@ public class EndToEndDeepSeekFlowTests
 
         // 2. Complete onboarding
         await onboardingRepo.AddAsync(session);
-        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo);
+        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo, projectRepo, new FakeCurrentUser());
         await completeOnboardingHandler.Handle(
             new CompleteOnboardingSessionCommand(project.Id, new List<QuestionAnswerInput>
             {

@@ -19,6 +19,15 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
             .HasConversion<string>()
             .HasMaxLength(50);
 
+        builder.Property(p => p.OwnerId);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(p => p.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(p => p.OwnerId);
+
         builder.Property(p => p.CreatedAt)
             .IsRequired();
 

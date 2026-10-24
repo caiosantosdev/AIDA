@@ -18,6 +18,7 @@ erDiagram
     uuid id PK
     varchar name
     enum scope
+    uuid owner_id FK "nullable, unowned legacy rows"
     timestamp created_at
     timestamp updated_at
   }
@@ -71,3 +72,4 @@ erDiagram
   CHAT ||--o{ TICKET_DRAFT : "generates s4"
   CHAT ||--o{ GRILL_ME_QUESTION : "asks s5"
   USER ||--o{ REFRESH_TOKEN : "issues s6"
+  USER ||--o{ PROJECT : "owns s7"

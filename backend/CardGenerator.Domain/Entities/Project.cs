@@ -11,14 +11,19 @@ public class Project : AuditableEntity
 
     public string Name { get; private set; } = string.Empty;
     public ProjectScope Scope { get; private set; }
+    public Guid? OwnerId { get; private set; }
 
     public IReadOnlyCollection<OnboardingSession> OnboardingSessions => _onboardingSessions.AsReadOnly();
     public IReadOnlyCollection<Chat> Chats => _chats.AsReadOnly();
 
-    public Project(string name, ProjectScope scope) : base()
+    public Project(string name, ProjectScope scope, Guid ownerId) : base()
     {
+        if (ownerId == Guid.Empty)
+            throw new DomainException("O projeto precisa ter um dono.");
+
         SetName(name);
         Scope = scope;
+        OwnerId = ownerId;
     }
 
     protected Project() : base()

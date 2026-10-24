@@ -1,4 +1,5 @@
 using CardGenerator.Application.Queries.GetProjects;
+using CardGenerator.Application.Interfaces;
 using CardGenerator.Domain.Interfaces;
 using MediatR;
 
@@ -8,14 +9,20 @@ public class GetProjectsQueryHandler : IRequestHandler<GetProjectsQuery, List<Pr
 {
     private readonly IProjectRepository _projectRepository;
 
-    public GetProjectsQueryHandler(IProjectRepository projectRepository)
+    private readonly ICurrentUser _currentUser;
+
+    public GetProjectsQueryHandler(IProjectRepository projectRepository, ICurrentUser currentUser)
     {
         _projectRepository = projectRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<List<ProjectListItemDto>> Handle(GetProjectsQuery request, CancellationToken cancellationToken)
     {
-        var projects = await _projectRepository.GetAllWithChatsAsync(cancellationToken);
+        var ownerId = _currentUser.Id
+            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
+
+        var projects = await _projectRepository.GetAllWithChatsByOwnerAsync(ownerId, cancellationToken);
 
         return projects.Select(p => new ProjectListItemDto(
             p.Id,

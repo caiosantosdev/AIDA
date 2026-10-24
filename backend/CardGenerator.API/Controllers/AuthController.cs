@@ -6,12 +6,14 @@ using CardGenerator.Application.Commands.RegisterUser;
 using CardGenerator.Application.Commands.RotateRefreshToken;
 using CardGenerator.Domain.Exceptions;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CardGenerator.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -25,6 +27,7 @@ public class AuthController : ControllerBase
 
     public record RegisterRequest(string Email);
 
+    [AllowAnonymous]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -73,6 +76,7 @@ public class AuthController : ControllerBase
 
     public record LoginRequest(string Email, string Password);
 
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
@@ -93,6 +97,7 @@ public class AuthController : ControllerBase
 
     public record RefreshRequest(string RefreshToken);
 
+    [AllowAnonymous]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
     {
@@ -113,6 +118,7 @@ public class AuthController : ControllerBase
 
     public record LogoutRequest(string? RefreshToken);
 
+    [AllowAnonymous]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout([FromBody] LogoutRequest? request)
     {

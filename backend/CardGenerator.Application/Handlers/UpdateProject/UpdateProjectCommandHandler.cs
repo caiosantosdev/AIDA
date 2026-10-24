@@ -18,8 +18,7 @@ public class UpdateProjectCommandHandler : IRequestHandler<UpdateProjectCommand,
 
     public async Task<UpdateProjectResult> Handle(UpdateProjectCommand request, CancellationToken cancellationToken)
     {
-        var ownerId = _currentUser.Id
-            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
+        var ownerId = _currentUser.GetRequiredId();
 
         var project = await _projectRepository.GetByIdForOwnerAsync(request.Id, ownerId, cancellationToken);
         if (project == null)

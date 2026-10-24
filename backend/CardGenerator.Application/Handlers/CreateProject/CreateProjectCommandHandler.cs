@@ -21,8 +21,7 @@ public class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand,
 
     public async Task<CreateProjectResult> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
     {
-        var ownerId = _currentUser.Id
-            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
+        var ownerId = _currentUser.GetRequiredId();
 
         var project = new Project(request.Name, request.Scope, ownerId);
         var session = project.CreateOnboardingSession();

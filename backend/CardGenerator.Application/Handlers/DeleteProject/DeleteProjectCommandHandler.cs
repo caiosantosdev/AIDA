@@ -18,8 +18,7 @@ public class DeleteProjectCommandHandler : IRequestHandler<DeleteProjectCommand>
 
     public async Task Handle(DeleteProjectCommand request, CancellationToken cancellationToken)
     {
-        var ownerId = _currentUser.Id
-            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
+        var ownerId = _currentUser.GetRequiredId();
 
         var project = await _projectRepository.GetByIdForOwnerAsync(request.Id, ownerId, cancellationToken);
         if (project == null)

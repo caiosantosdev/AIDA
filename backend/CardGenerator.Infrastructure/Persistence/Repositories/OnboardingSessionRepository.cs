@@ -22,6 +22,18 @@ public class OnboardingSessionRepository : IOnboardingSessionRepository
             .FirstOrDefaultAsync(s => s.ProjectId == projectId, cancellationToken);
     }
 
+    public async Task<OnboardingSession?> GetByProjectIdForOwnerAsync(Guid projectId, Guid ownerId, CancellationToken cancellationToken = default)
+    {
+        return await (
+            from s in _context.OnboardingSessions
+                .Include(s => s.Questions)
+            join p in _context.Projects on s.ProjectId equals p.Id
+            where s.ProjectId == projectId && p.OwnerId == ownerId
+            orderby s.CreatedAt descending
+            select s
+        ).FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<OnboardingSession?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.OnboardingSessions
@@ -33,6 +45,17 @@ public class OnboardingSessionRepository : IOnboardingSessionRepository
     {
         return await _context.OnboardingQuestions
             .FirstOrDefaultAsync(q => q.Id == questionId, cancellationToken);
+    }
+
+    public async Task<OnboardingQuestion?> GetQuestionByIdForOwnerAsync(Guid questionId, Guid ownerId, CancellationToken cancellationToken = default)
+    {
+        return await (
+            from q in _context.OnboardingQuestions
+            join s in _context.OnboardingSessions on q.OnboardingSessionId equals s.Id
+            join p in _context.Projects on s.ProjectId equals p.Id
+            where q.Id == questionId && p.OwnerId == ownerId
+            select q
+        ).FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task AddAsync(OnboardingSession session, CancellationToken cancellationToken = default)

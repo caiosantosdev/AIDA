@@ -69,6 +69,9 @@ public class ChatGrillMeTests
         public Task<Chat?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(Chats.FirstOrDefault(c => c.Id == id));
 
+        public Task<Chat?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Chats.FirstOrDefault(c => c.Id == id));
+
         public Task AddAsync(Chat chat, CancellationToken cancellationToken = default)
         {
             Chats.Add(chat);
@@ -136,7 +139,7 @@ public class ChatGrillMeTests
         var q2 = chat.AddGrillMeQuestion("Pergunta 2?", "Motivo 2", null);
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo);
+        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo, new FakeCurrentUser());
 
         var result = await handler.Handle(new GetChatGrillMeQuery(chat.Id), CancellationToken.None);
 
@@ -161,7 +164,7 @@ public class ChatGrillMeTests
         chat.AddTicketDraft(1, "Draft 1", "Conteúdo");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo);
+        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo, new FakeCurrentUser());
 
         var result = await handler.Handle(new GetChatGrillMeQuery(chat.Id), CancellationToken.None);
 
@@ -175,7 +178,7 @@ public class ChatGrillMeTests
     public async Task GetChatGrillMe_UnknownChat_ShouldThrowKeyNotFoundException()
     {
         var fakeChatRepo = new FakeChatRepository();
-        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo);
+        var handler = new GetChatGrillMeQueryHandler(fakeChatRepo, new FakeCurrentUser());
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             handler.Handle(new GetChatGrillMeQuery(Guid.NewGuid()), CancellationToken.None));
@@ -199,7 +202,7 @@ public class ChatGrillMeTests
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         var answers = new List<ConcludeGrillMeAnswerInput>
         {
@@ -248,7 +251,7 @@ public class ChatGrillMeTests
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         var command = new ConcludeGrillMeCommand(chat.Id, new List<ConcludeGrillMeAnswerInput>());
         var result = await handler.Handle(command, CancellationToken.None);
@@ -274,7 +277,7 @@ public class ChatGrillMeTests
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         var ex = await Assert.ThrowsAsync<ChatAlreadyConcludedException>(() =>
             handler.Handle(new ConcludeGrillMeCommand(chat.Id, new()), CancellationToken.None));
@@ -292,7 +295,7 @@ public class ChatGrillMeTests
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             handler.Handle(new ConcludeGrillMeCommand(Guid.NewGuid(), new()), CancellationToken.None));
@@ -316,7 +319,7 @@ public class ChatGrillMeTests
         };
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         var answers = new List<ConcludeGrillMeAnswerInput> { new(q1.Id, "Minha resposta") };
         var command = new ConcludeGrillMeCommand(chat.Id, answers);
@@ -361,7 +364,7 @@ public class ChatGrillMeTests
         // Default prompt provider has only Feature enabled
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         var answers = new List<ConcludeGrillMeAnswerInput> { new(q1.Id, "Minha resposta") };
         var command = new ConcludeGrillMeCommand(chat.Id, answers);
@@ -407,7 +410,7 @@ public class ChatGrillMeTests
         var promptProvider = new EmbeddedPromptProvider(new[] { "Feature", "Bug" });
         var iaService = new IaService(promptProvider, fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
 
         var answers = new List<ConcludeGrillMeAnswerInput> { new(q1.Id, "Minha resposta") };
         var command = new ConcludeGrillMeCommand(chat.Id, answers);
@@ -525,7 +528,7 @@ public class ChatGrillMeTests
     public async Task ConcludeGrillMeCommandValidator_UnknownChat_ShouldThrowKeyNotFoundException()
     {
         var fakeChatRepo = new FakeChatRepository();
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
         var command = new ConcludeGrillMeCommand(Guid.NewGuid(), new());
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
@@ -540,7 +543,7 @@ public class ChatGrillMeTests
         chat.AddTicketDraft(1, "Draft 1", "Conteúdo"); // Not pending
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
         var command = new ConcludeGrillMeCommand(chat.Id, new()
         {
             new(Guid.NewGuid(), new string('a', 5000)) // even with invalid answers
@@ -561,7 +564,7 @@ public class ChatGrillMeTests
         var q2 = chat.AddGrillMeQuestion("Pergunta 2?");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
 
         // Empty list is valid
         var resultEmpty = await validator.ValidateAsync(new ConcludeGrillMeCommand(chat.Id, new()));
@@ -584,7 +587,7 @@ public class ChatGrillMeTests
         chat.AddGrillMeQuestion("Pergunta 1?");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
 
         var foreignId = Guid.NewGuid();
         var command = new ConcludeGrillMeCommand(chat.Id, new()
@@ -607,7 +610,7 @@ public class ChatGrillMeTests
         var q1 = chat.AddGrillMeQuestion("Como será a autenticação?");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
 
         var command = new ConcludeGrillMeCommand(chat.Id, new()
         {
@@ -630,7 +633,7 @@ public class ChatGrillMeTests
         var q1 = chat.AddGrillMeQuestion("Qual a arquitetura?");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
 
         var longAnswer = new string('x', 4001);
         var command = new ConcludeGrillMeCommand(chat.Id, new()
@@ -655,7 +658,7 @@ public class ChatGrillMeTests
         var foreignId = Guid.NewGuid();
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
 
         var command = new ConcludeGrillMeCommand(chat.Id, new()
         {
@@ -688,8 +691,8 @@ public class ChatGrillMeTests
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService);
-        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
+        var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
         var behavior = new CardGenerator.Application.Behaviors.ValidationBehavior<ConcludeGrillMeCommand, ChatTicketsDto>(
             new[] { validator });
 

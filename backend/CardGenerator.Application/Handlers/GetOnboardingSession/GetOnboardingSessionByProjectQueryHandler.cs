@@ -1,5 +1,5 @@
-using CardGenerator.Application.Queries.GetOnboardingSession;
 using CardGenerator.Application.Interfaces;
+using CardGenerator.Application.Queries.GetOnboardingSession;
 using CardGenerator.Domain.Interfaces;
 using MediatR;
 
@@ -8,22 +8,18 @@ namespace CardGenerator.Application.Handlers.GetOnboardingSession;
 public class GetOnboardingSessionByProjectQueryHandler : IRequestHandler<GetOnboardingSessionByProjectQuery, OnboardingSessionDto?>
 {
     private readonly IOnboardingSessionRepository _repository;
-    private readonly IProjectRepository _projectRepository;
     private readonly ICurrentUser _currentUser;
 
-    public GetOnboardingSessionByProjectQueryHandler(IOnboardingSessionRepository repository, IProjectRepository projectRepository, ICurrentUser currentUser)
+    public GetOnboardingSessionByProjectQueryHandler(IOnboardingSessionRepository repository, ICurrentUser currentUser)
     {
         _repository = repository;
-        _projectRepository = projectRepository;
         _currentUser = currentUser;
     }
 
     public async Task<OnboardingSessionDto?> Handle(GetOnboardingSessionByProjectQuery request, CancellationToken cancellationToken)
     {
-        var ownerId = _currentUser.Id
-            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
-        var project = await _projectRepository.GetByIdForOwnerAsync(request.ProjectId, ownerId, cancellationToken);
-        var session = project == null ? null : await _repository.GetByProjectIdAsync(request.ProjectId, cancellationToken);
+        var ownerId = _currentUser.GetRequiredId();
+        var session = await _repository.GetByProjectIdForOwnerAsync(request.ProjectId, ownerId, cancellationToken);
         if (session == null)
             return null;
 

@@ -1,4 +1,5 @@
 using CardGenerator.Application.Commands.ConcludeGrillMe;
+using CardGenerator.Application.Interfaces;
 using CardGenerator.Application.Queries.GetChatTickets;
 using CardGenerator.Domain.Exceptions;
 using CardGenerator.Domain.Interfaces;
@@ -11,27 +12,31 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
     private readonly IChatRepository _chatRepository;
     private readonly IProjectRepository _projectRepository;
     private readonly IIaService _iaService;
+    private readonly ICurrentUser _currentUser;
 
     public ConcludeGrillMeCommandHandler(
         IChatRepository chatRepository,
         IProjectRepository projectRepository,
-        IIaService iaService)
+        IIaService iaService,
+        ICurrentUser currentUser)
     {
         _chatRepository = chatRepository;
         _projectRepository = projectRepository;
         _iaService = iaService;
+        _currentUser = currentUser;
     }
 
     public async Task<ChatTicketsDto> Handle(ConcludeGrillMeCommand request, CancellationToken cancellationToken)
     {
-        var chat = await _chatRepository.GetByIdAsync(request.ChatId, cancellationToken);
+        var ownerId = _currentUser.GetRequiredId();
+        var chat = await _chatRepository.GetByIdForOwnerAsync(request.ChatId, ownerId, cancellationToken);
         if (chat == null)
             throw new KeyNotFoundException($"Chat com Id '{request.ChatId}' não encontrado.");
 
         if (!chat.IsPending)
             throw new ChatAlreadyConcludedException("Este chat já teve os tickets gerados.");
 
-        var project = await _projectRepository.GetByIdAsync(chat.ProjectId, cancellationToken);
+        var project = await _projectRepository.GetByIdForOwnerAsync(chat.ProjectId, ownerId, cancellationToken);
         var completedSession = project?.OnboardingSessions
             .Where(s => s.IsCompleted)
             .OrderByDescending(s => s.CompletedAt ?? s.CreatedAt)

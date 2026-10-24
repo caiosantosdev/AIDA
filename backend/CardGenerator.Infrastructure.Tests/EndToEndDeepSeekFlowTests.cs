@@ -71,6 +71,9 @@ public class EndToEndDeepSeekFlowTests
             return Task.FromResult(_sessions.FirstOrDefault(s => s.ProjectId == projectId));
         }
 
+        public Task<OnboardingSession?> GetByProjectIdForOwnerAsync(Guid projectId, Guid ownerId, CancellationToken cancellationToken = default) =>
+            GetByProjectIdAsync(projectId, cancellationToken);
+
         public Task<OnboardingSession?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return Task.FromResult(_sessions.FirstOrDefault(s => s.Id == id));
@@ -81,6 +84,9 @@ public class EndToEndDeepSeekFlowTests
             var q = _sessions.SelectMany(s => s.Questions).FirstOrDefault(x => x.Id == questionId);
             return Task.FromResult(q);
         }
+
+        public Task<OnboardingQuestion?> GetQuestionByIdForOwnerAsync(Guid questionId, Guid ownerId, CancellationToken cancellationToken = default) =>
+            GetQuestionByIdAsync(questionId, cancellationToken);
 
         public Task AddAsync(OnboardingSession session, CancellationToken cancellationToken = default)
         {
@@ -104,6 +110,9 @@ public class EndToEndDeepSeekFlowTests
         {
             return Task.FromResult(_chats.FirstOrDefault(c => c.Id == id));
         }
+
+        public Task<Chat?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default) =>
+            GetByIdAsync(id, cancellationToken);
 
         public Task AddAsync(Chat chat, CancellationToken cancellationToken = default)
         {
@@ -152,7 +161,7 @@ public class EndToEndDeepSeekFlowTests
         await onboardingRepo.AddAsync(session);
 
         // 2. Consultar Onboarding Session
-        var getOnboardingHandler = new GetOnboardingSessionByProjectQueryHandler(onboardingRepo, projectRepo, new FakeCurrentUser());
+        var getOnboardingHandler = new GetOnboardingSessionByProjectQueryHandler(onboardingRepo, new FakeCurrentUser());
         var onboardingDto = await getOnboardingHandler.Handle(
             new GetOnboardingSessionByProjectQuery(project.Id),
             CancellationToken.None);
@@ -162,7 +171,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.Equal(5, onboardingDto.Questions.Count);
 
         // 3. Responder perguntas do Onboarding e Concluir
-        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo, projectRepo, new FakeCurrentUser());
+        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo, new FakeCurrentUser());
         var answersInput = onboardingDto.Questions.Select(q =>
             new QuestionAnswerInput(q.Id, $"Definição técnica para {q.ProjectPart}: padrão corporativo")
         ).ToList();
@@ -175,7 +184,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.NotNull(completedDto.CompletedAt);
 
         // 4. Processar demanda do usuário (POST /api/cards/process)
-        var processCardHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService);
+        var processCardHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService, new FakeCurrentUser());
         var processResult = await processCardHandler.Handle(
             new ProcessCardCommand(project.Id, "Configurar cluster Kubernetes gerenciado na AWS com Terraform"),
             CancellationToken.None);
@@ -190,7 +199,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.Equal(processResult.Questions.Count, chat.GrillMeQuestions.Count);
 
         // 5. Responder perguntas do Grill Me e Concluir gerando Tickets (POST /api/chats/{id}/grill-me-concluded)
-        var concludeGrillMeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService);
+        var concludeGrillMeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService, new FakeCurrentUser());
         var grillMeAnswers = processResult.Questions.Take(1).Select(q =>
             new ConcludeGrillMeAnswerInput(q.Id, "Utilizar EKS com node groups gerenciados e terraform-aws-modules")
         ).ToList();
@@ -210,7 +219,7 @@ public class EndToEndDeepSeekFlowTests
         });
 
         // 6. Escolher variações de tickets (PUT /api/chats/{id}/ticket-drafts/choose)
-        var selectTicketsHandler = new SelectTicketDraftsCommandHandler(chatRepo);
+        var selectTicketsHandler = new SelectTicketDraftsCommandHandler(chatRepo, new FakeCurrentUser());
         var ticket1 = ticketsDto.Drafts.First(d => d.TicketNumber == 1);
         var ticket2 = ticketsDto.Drafts.First(d => d.TicketNumber == 2);
 
@@ -222,7 +231,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.Equal(2, chooseResult.ChosenTickets.Count);
 
         // 7. Consultar tickets finais (GET /api/chats/{id}/tickets)
-        var getTicketsHandler = new GetChatTicketsQueryHandler(chatRepo);
+        var getTicketsHandler = new GetChatTicketsQueryHandler(chatRepo, new FakeCurrentUser());
         var finalTickets = await getTicketsHandler.Handle(
             new GetChatTicketsQuery(chat.Id),
             CancellationToken.None);
@@ -243,7 +252,7 @@ public class EndToEndDeepSeekFlowTests
         var chatRepo = new InMemoryChatRepository();
 
         // Projeto com onboarding concluído
-        var project = new Project("Sistema Alpha", ProjectScope.Backend, Guid.NewGuid());
+        var project = new Project("Sistema Alpha", ProjectScope.Backend, FakeCurrentUser.DefaultId);
         var session = project.CreateOnboardingSession();
         var q = session.AddQuestion("Stack?", ProjectPart.Backend, 1);
         q.Answer(".NET 10");
@@ -251,7 +260,7 @@ public class EndToEndDeepSeekFlowTests
         await projectRepo.AddAsync(project);
 
         // Envio com demanda que dispara zero questions no mock
-        var processHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService);
+        var processHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService, new FakeCurrentUser());
         var processResult = await processHandler.Handle(
             new ProcessCardCommand(project.Id, "[demanda clara] implementar CRUD de usuários"),
             CancellationToken.None);
@@ -260,7 +269,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.Empty(processResult.Questions);
 
         // Auto-conclusão imediata passando lista vazia de respostas
-        var concludeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService);
+        var concludeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService, new FakeCurrentUser());
         var ticketsDto = await concludeHandler.Handle(
             new ConcludeGrillMeCommand(processResult.ChatId, new List<ConcludeGrillMeAnswerInput>()),
             CancellationToken.None);
@@ -279,11 +288,11 @@ public class EndToEndDeepSeekFlowTests
         var projectRepo = new InMemoryProjectRepository();
         var chatRepo = new InMemoryChatRepository();
 
-        var project = new Project("Sistema Beta", ProjectScope.Frontend, Guid.NewGuid());
+        var project = new Project("Sistema Beta", ProjectScope.Frontend, FakeCurrentUser.DefaultId);
         project.CreateOnboardingSession(); // Sessão aberta, não concluída
         await projectRepo.AddAsync(project);
 
-        var processHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService);
+        var processHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService, new FakeCurrentUser());
 
         var ex = await Assert.ThrowsAsync<DomainException>(() =>
             processHandler.Handle(new ProcessCardCommand(project.Id, "Criar tela de login"), CancellationToken.None));
@@ -374,7 +383,7 @@ public class EndToEndDeepSeekFlowTests
 
         // 2. Complete onboarding
         await onboardingRepo.AddAsync(session);
-        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo, projectRepo, new FakeCurrentUser());
+        var completeOnboardingHandler = new CompleteOnboardingSessionCommandHandler(onboardingRepo, new FakeCurrentUser());
         await completeOnboardingHandler.Handle(
             new CompleteOnboardingSessionCommand(project.Id, new List<QuestionAnswerInput>
             {
@@ -383,7 +392,7 @@ public class EndToEndDeepSeekFlowTests
             CancellationToken.None);
 
         // 3. Process Card (calls DeepSeek for Grill Me)
-        var processCardHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService);
+        var processCardHandler = new ProcessCardCommandHandler(projectRepo, chatRepo, iaService, new FakeCurrentUser());
         var processResult = await processCardHandler.Handle(
             new ProcessCardCommand(project.Id, "Provisionar infraestrutura"),
             CancellationToken.None);
@@ -392,7 +401,7 @@ public class EndToEndDeepSeekFlowTests
         Assert.Equal("Qual a região da AWS?", processResult.Questions[0].Text);
 
         // 4. Conclude Grill Me (calls DeepSeek for Tickets)
-        var concludeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService);
+        var concludeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService, new FakeCurrentUser());
         var ticketsResult = await concludeHandler.Handle(
             new ConcludeGrillMeCommand(processResult.ChatId, new List<ConcludeGrillMeAnswerInput>
             {

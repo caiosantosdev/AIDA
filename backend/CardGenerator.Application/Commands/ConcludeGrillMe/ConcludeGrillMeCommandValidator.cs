@@ -1,3 +1,4 @@
+using CardGenerator.Application.Interfaces;
 using CardGenerator.Domain.Exceptions;
 using CardGenerator.Domain.Interfaces;
 using FluentValidation;
@@ -8,12 +9,13 @@ public class ConcludeGrillMeCommandValidator : AbstractValidator<ConcludeGrillMe
 {
     private const int MaxAnswerLength = 4000;
 
-    public ConcludeGrillMeCommandValidator(IChatRepository chatRepository)
+    public ConcludeGrillMeCommandValidator(IChatRepository chatRepository, ICurrentUser currentUser)
     {
         RuleFor(x => x)
             .CustomAsync(async (command, context, cancellationToken) =>
             {
-                var chat = await chatRepository.GetByIdAsync(command.ChatId, cancellationToken);
+                var ownerId = currentUser.GetRequiredId();
+                var chat = await chatRepository.GetByIdForOwnerAsync(command.ChatId, ownerId, cancellationToken);
                 if (chat == null)
                     throw new KeyNotFoundException($"Chat com Id '{command.ChatId}' não encontrado.");
 
@@ -66,4 +68,3 @@ public class ConcludeGrillMeCommandValidator : AbstractValidator<ConcludeGrillMe
             });
     }
 }
-

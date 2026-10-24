@@ -1,4 +1,5 @@
 using CardGenerator.Application.Commands.ProcessCard;
+using CardGenerator.Application.Interfaces;
 using CardGenerator.Domain.Entities;
 using CardGenerator.Domain.Exceptions;
 using CardGenerator.Domain.Interfaces;
@@ -11,15 +12,18 @@ public class ProcessCardCommandHandler : IRequestHandler<ProcessCardCommand, Pro
     private readonly IProjectRepository _projectRepository;
     private readonly IChatRepository _chatRepository;
     private readonly IIaService _iaService;
+    private readonly ICurrentUser _currentUser;
 
     public ProcessCardCommandHandler(
         IProjectRepository projectRepository,
         IChatRepository chatRepository,
-        IIaService iaService)
+        IIaService iaService,
+        ICurrentUser currentUser)
     {
         _projectRepository = projectRepository;
         _chatRepository = chatRepository;
         _iaService = iaService;
+        _currentUser = currentUser;
     }
 
     public async Task<ProcessCardResult> Handle(ProcessCardCommand request, CancellationToken cancellationToken)
@@ -27,7 +31,8 @@ public class ProcessCardCommandHandler : IRequestHandler<ProcessCardCommand, Pro
         if (string.IsNullOrWhiteSpace(request.UserInput))
             throw new DomainException("O conteúdo da demanda não pode ser vazio.");
 
-        var project = await _projectRepository.GetByIdAsync(request.ProjectId, cancellationToken);
+        var ownerId = _currentUser.GetRequiredId();
+        var project = await _projectRepository.GetByIdForOwnerAsync(request.ProjectId, ownerId, cancellationToken);
         if (project == null)
             throw new KeyNotFoundException($"Projeto com Id '{request.ProjectId}' não encontrado.");
 

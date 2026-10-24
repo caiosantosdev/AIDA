@@ -24,7 +24,7 @@ public class ChatTests
         var d3 = chat.AddTicketDraft(2, "Draft 2A", "Conteúdo 2A");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var handler = new SelectTicketDraftsCommandHandler(fakeChatRepo);
+        var handler = new SelectTicketDraftsCommandHandler(fakeChatRepo, new FakeCurrentUser());
 
         // Select d1 for ticket 1 and d3 for ticket 2
         var command1 = new SelectTicketDraftsCommand(chat.Id, new List<Guid> { d1.Id, d3.Id });
@@ -55,7 +55,7 @@ public class ChatTests
         var d2 = chat.AddTicketDraft(2, "D2", "C2");
 
         var fakeChatRepo = new FakeChatRepository(new[] { chat });
-        var handler = new GetChatTicketsQueryHandler(fakeChatRepo);
+        var handler = new GetChatTicketsQueryHandler(fakeChatRepo, new FakeCurrentUser());
 
         // Initially neither is chosen
         var result1 = await handler.Handle(new GetChatTicketsQuery(chat.Id), CancellationToken.None);
@@ -108,6 +108,11 @@ public class ChatTests
         }
 
         public Task<Chat?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_chats.FirstOrDefault(c => c.Id == id));
+        }
+
+        public Task<Chat?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default)
         {
             return Task.FromResult(_chats.FirstOrDefault(c => c.Id == id));
         }

@@ -73,9 +73,9 @@ public class ProjectOwnershipApiTests
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var alice1 = await db.Users.SingleAsync(u => u.Email == "alice@tcc.edu.br");
+        var aliceUser = await db.Users.SingleAsync(u => u.Email == "alice@tcc.edu.br");
         var stored = await db.Projects.SingleAsync(p => p.Id == created.Id);
-        Assert.Equal(alice1.Id, stored.OwnerId);
+        Assert.Equal(aliceUser.Id, stored.OwnerId);
         Assert.Contains(await ListProjectsAsync(alice), p => p.Id == created.Id);
         Assert.Empty(await ListProjectsAsync(bob));
     }

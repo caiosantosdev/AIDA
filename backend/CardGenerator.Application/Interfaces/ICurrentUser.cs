@@ -7,3 +7,10 @@ public interface ICurrentUser
     bool IsAuthenticated { get; }
 }
 
+public static class CurrentUserExtensions
+{
+    public static Guid GetRequiredId(this ICurrentUser currentUser)
+    {
+        return currentUser.Id ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
+    }
+}

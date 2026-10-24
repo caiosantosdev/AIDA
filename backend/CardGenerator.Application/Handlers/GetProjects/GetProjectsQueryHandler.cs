@@ -19,8 +19,7 @@ public class GetProjectsQueryHandler : IRequestHandler<GetProjectsQuery, List<Pr
 
     public async Task<List<ProjectListItemDto>> Handle(GetProjectsQuery request, CancellationToken cancellationToken)
     {
-        var ownerId = _currentUser.Id
-            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
+        var ownerId = _currentUser.GetRequiredId();
 
         var projects = await _projectRepository.GetAllWithChatsByOwnerAsync(ownerId, cancellationToken);
 

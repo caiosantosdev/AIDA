@@ -22,6 +22,18 @@ public class ChatRepository : IChatRepository
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
+    public async Task<Chat?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default)
+    {
+        return await (
+            from c in _context.Chats
+                .Include(c => c.TicketDrafts)
+                .Include(c => c.GrillMeQuestions)
+            join p in _context.Projects on c.ProjectId equals p.Id
+            where c.Id == id && p.OwnerId == ownerId
+            select c
+        ).FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Chat chat, CancellationToken cancellationToken = default)
     {
         await _context.Chats.AddAsync(chat, cancellationToken);

@@ -281,6 +281,69 @@ public class AppDbContextTests
         Assert.Contains(loadedChat.GrillMeQuestions, q => q.Text == "Pergunta 2?" && q.Reason == "Motivo 2");
         Assert.Contains(loadedChat.TicketDrafts, d => d.Title == "Draft 1");
     }
+    [Fact]
+    public async Task ChatRepository_GetByIdForOwnerAsync_ShouldFilterByOwner()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        var ownerId = Guid.NewGuid();
+        var otherOwnerId = Guid.NewGuid();
+
+        using var dbContext = new AppDbContext(options);
+        var project = new Project("Proj", ProjectScope.Backend, ownerId);
+        var chat = project.CreateChat("Demanda");
+        chat.AddTicketDraft(1, "Draft 1", "Content");
+        await dbContext.Projects.AddAsync(project);
+        await dbContext.SaveChangesAsync();
+
+        using var readContext = new AppDbContext(options);
+        var repository = new Persistence.Repositories.ChatRepository(readContext);
+
+        var loadedForOwner = await repository.GetByIdForOwnerAsync(chat.Id, ownerId);
+        var loadedForOther = await repository.GetByIdForOwnerAsync(chat.Id, otherOwnerId);
+
+        Assert.NotNull(loadedForOwner);
+        Assert.Equal(chat.Id, loadedForOwner.Id);
+        Assert.Single(loadedForOwner.TicketDrafts);
+        Assert.Null(loadedForOther);
+    }
+
+    [Fact]
+    public async Task OnboardingSessionRepository_GetByProjectIdForOwnerAsync_ShouldFilterByOwner()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+
+        var ownerId = Guid.NewGuid();
+        var otherOwnerId = Guid.NewGuid();
+
+        using var dbContext = new AppDbContext(options);
+        var project = new Project("Proj", ProjectScope.Backend, ownerId);
+        var session = project.CreateOnboardingSession();
+        var q = session.AddQuestion("Q1", ProjectPart.Backend, 1);
+        await dbContext.Projects.AddAsync(project);
+        await dbContext.SaveChangesAsync();
+
+        using var readContext = new AppDbContext(options);
+        var repository = new Persistence.Repositories.OnboardingSessionRepository(readContext);
+
+        var loadedForOwner = await repository.GetByProjectIdForOwnerAsync(project.Id, ownerId);
+        var loadedForOther = await repository.GetByProjectIdForOwnerAsync(project.Id, otherOwnerId);
+        var loadedQuestionForOwner = await repository.GetQuestionByIdForOwnerAsync(q.Id, ownerId);
+        var loadedQuestionForOther = await repository.GetQuestionByIdForOwnerAsync(q.Id, otherOwnerId);
+
+        Assert.NotNull(loadedForOwner);
+        Assert.Equal(session.Id, loadedForOwner.Id);
+        Assert.Null(loadedForOther);
+
+        Assert.NotNull(loadedQuestionForOwner);
+        Assert.Equal(q.Id, loadedQuestionForOwner.Id);
+        Assert.Null(loadedQuestionForOther);
+    }
+
 
     [Fact]
     public async Task ProjectRepository_ShouldPersistAndLoadProjectWithInfraScope()

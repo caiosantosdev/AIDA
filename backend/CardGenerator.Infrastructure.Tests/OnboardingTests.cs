@@ -18,19 +18,13 @@ namespace CardGenerator.Infrastructure.Tests;
 
 public class OnboardingTests
 {
-    private static OwnedProjectRepository OwnedBy(Guid projectId, Guid? ownerId = null)
-    {
-        var project = new Project("Projeto", ProjectScope.Backend, ownerId ?? FakeCurrentUser.DefaultId);
-        typeof(Entity).GetProperty(nameof(Entity.Id))!.SetValue(project, projectId);
-        return new OwnedProjectRepository(project);
-    }
 
     [Fact]
     public async Task GetOnboardingSession_WhenProjectBelongsToAnotherUser_ShouldReturnNull()
     {
         var projectId = Guid.NewGuid();
-        var repo = new FakeOnboardingSessionRepository(new[] { new OnboardingSession(projectId) });
-        var handler = new GetOnboardingSessionByProjectQueryHandler(repo, OwnedBy(projectId, Guid.NewGuid()), new FakeCurrentUser());
+        var repo = new FakeOnboardingSessionRepository(new[] { new OnboardingSession(projectId) }, _ => Guid.NewGuid());
+        var handler = new GetOnboardingSessionByProjectQueryHandler(repo, new FakeCurrentUser());
 
         Assert.Null(await handler.Handle(new GetOnboardingSessionByProjectQuery(projectId), CancellationToken.None));
     }
@@ -39,8 +33,8 @@ public class OnboardingTests
     public async Task CompleteOnboardingSession_WhenProjectBelongsToAnotherUser_ShouldThrowKeyNotFoundException()
     {
         var projectId = Guid.NewGuid();
-        var repo = new FakeOnboardingSessionRepository(new[] { new OnboardingSession(projectId) });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId, Guid.NewGuid()), new FakeCurrentUser());
+        var repo = new FakeOnboardingSessionRepository(new[] { new OnboardingSession(projectId) }, _ => Guid.NewGuid());
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, new FakeCurrentUser());
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => handler.Handle(
             new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>()), CancellationToken.None));
@@ -55,7 +49,7 @@ public class OnboardingTests
         session.AddQuestion("Qual a auth?", ProjectPart.Architecture, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new GetOnboardingSessionByProjectQueryHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
+        var handler = new GetOnboardingSessionByProjectQueryHandler(repo, new FakeCurrentUser());
 
         var result = await handler.Handle(new GetOnboardingSessionByProjectQuery(projectId), CancellationToken.None);
 
@@ -75,7 +69,7 @@ public class OnboardingTests
         var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, new FakeCurrentUser());
 
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>
         {
@@ -100,7 +94,7 @@ public class OnboardingTests
         var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, new FakeCurrentUser());
 
         // Only answer q1, q2 is omitted
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>
@@ -126,7 +120,7 @@ public class OnboardingTests
         var q2 = session.AddQuestion("Pergunta 2", ProjectPart.Backend, 2);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new CompleteOnboardingSessionCommandHandler(repo, OwnedBy(projectId), new FakeCurrentUser());
+        var handler = new CompleteOnboardingSessionCommandHandler(repo, new FakeCurrentUser());
 
         var command = new CompleteOnboardingSessionCommand(projectId, new List<QuestionAnswerInput>());
 
@@ -140,6 +134,19 @@ public class OnboardingTests
     }
 
     [Fact]
+    public async Task UpdateOnboardingQuestionAnswer_WhenProjectBelongsToAnotherUser_ShouldThrowKeyNotFoundException()
+    {
+        var projectId = Guid.NewGuid();
+        var session = new OnboardingSession(projectId);
+        var q = session.AddQuestion("P1", ProjectPart.Backend, 1);
+        var repo = new FakeOnboardingSessionRepository(new[] { session }, _ => Guid.NewGuid());
+        var handler = new UpdateOnboardingQuestionAnswerCommandHandler(repo, new FakeCurrentUser());
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => handler.Handle(
+            new UpdateOnboardingQuestionAnswerCommand(q.Id, "Resposta"), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task UpdateOnboardingQuestionAnswer_ShouldUpdateAnswerText()
     {
         var projectId = Guid.NewGuid();
@@ -147,7 +154,7 @@ public class OnboardingTests
         var q1 = session.AddQuestion("Pergunta 1", ProjectPart.Architecture, 1);
 
         var repo = new FakeOnboardingSessionRepository(new[] { session });
-        var handler = new UpdateOnboardingQuestionAnswerCommandHandler(repo);
+        var handler = new UpdateOnboardingQuestionAnswerCommandHandler(repo, new FakeCurrentUser());
 
         var command = new UpdateOnboardingQuestionAnswerCommand(q1.Id, "Nova Resposta Inline");
         var result = await handler.Handle(command, CancellationToken.None);
@@ -161,7 +168,7 @@ public class OnboardingTests
     public async Task UpdateOnboardingQuestionAnswer_WhenQuestionNotFound_ShouldThrowKeyNotFoundException()
     {
         var repo = new FakeOnboardingSessionRepository();
-        var handler = new UpdateOnboardingQuestionAnswerCommandHandler(repo);
+        var handler = new UpdateOnboardingQuestionAnswerCommandHandler(repo, new FakeCurrentUser());
 
         var command = new UpdateOnboardingQuestionAnswerCommand(Guid.NewGuid(), "Texto");
         await Assert.ThrowsAsync<KeyNotFoundException>(() => handler.Handle(command, CancellationToken.None));
@@ -198,16 +205,30 @@ public class OnboardingTests
     private sealed class FakeOnboardingSessionRepository : IOnboardingSessionRepository
     {
         private readonly List<OnboardingSession> _sessions = new();
+        private readonly Func<Guid, Guid?>? _projectOwnerLookup;
         public bool SaveChangesCalled { get; private set; }
 
-        public FakeOnboardingSessionRepository(IEnumerable<OnboardingSession>? sessions = null)
+        public FakeOnboardingSessionRepository(IEnumerable<OnboardingSession>? sessions = null, Func<Guid, Guid?>? projectOwnerLookup = null)
         {
             if (sessions != null) _sessions.AddRange(sessions);
+            _projectOwnerLookup = projectOwnerLookup;
         }
 
         public Task<OnboardingSession?> GetByProjectIdAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
             return Task.FromResult(_sessions.FirstOrDefault(s => s.ProjectId == projectId));
+        }
+
+        public Task<OnboardingSession?> GetByProjectIdForOwnerAsync(Guid projectId, Guid ownerId, CancellationToken cancellationToken = default)
+        {
+            var session = _sessions.FirstOrDefault(s => s.ProjectId == projectId);
+            if (session == null) return Task.FromResult<OnboardingSession?>(null);
+            if (_projectOwnerLookup != null)
+            {
+                var owner = _projectOwnerLookup(projectId);
+                return Task.FromResult(owner == ownerId ? session : null);
+            }
+            return Task.FromResult<OnboardingSession?>(session);
         }
 
         public Task<OnboardingSession?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -220,6 +241,19 @@ public class OnboardingTests
             var question = _sessions
                 .SelectMany(s => s.Questions)
                 .FirstOrDefault(q => q.Id == questionId);
+            return Task.FromResult(question);
+        }
+
+        public Task<OnboardingQuestion?> GetQuestionByIdForOwnerAsync(Guid questionId, Guid ownerId, CancellationToken cancellationToken = default)
+        {
+            var session = _sessions.FirstOrDefault(s => s.Questions.Any(q => q.Id == questionId));
+            if (session == null) return Task.FromResult<OnboardingQuestion?>(null);
+            if (_projectOwnerLookup != null)
+            {
+                var owner = _projectOwnerLookup(session.ProjectId);
+                if (owner != ownerId) return Task.FromResult<OnboardingQuestion?>(null);
+            }
+            var question = session.Questions.FirstOrDefault(q => q.Id == questionId);
             return Task.FromResult(question);
         }
 

@@ -42,6 +42,11 @@ public class ProcessCardTests
             return Task.FromResult(Chats.FirstOrDefault(c => c.Id == id));
         }
 
+        public Task<Chat?> GetByIdForOwnerAsync(Guid id, Guid ownerId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Chats.FirstOrDefault(c => c.Id == id));
+        }
+
         public Task AddAsync(Chat chat, CancellationToken cancellationToken = default)
         {
             Chats.Add(chat);
@@ -88,7 +93,7 @@ public class ProcessCardTests
 
     private static Project CreateProjectWithCompletedOnboarding(string projectName = "Projeto Alpha")
     {
-        var project = new Project(projectName, ProjectScope.Backend, Guid.NewGuid());
+        var project = new Project(projectName, ProjectScope.Backend, FakeCurrentUser.DefaultId);
         var session = project.CreateOnboardingSession();
         var q1 = session.AddQuestion("Qual a tecnologia backend?", ProjectPart.Backend, 1);
         q1.Answer("C# com .NET 10");
@@ -126,7 +131,7 @@ public class ProcessCardTests
         };
 
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var command = new ProcessCardCommand(project.Id, "Implementar fluxo de aprovação de despesas");
         var result = await handler.Handle(command, CancellationToken.None);
@@ -167,7 +172,7 @@ public class ProcessCardTests
         };
 
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var command = new ProcessCardCommand(project.Id, "Demanda super clara e completa");
         var result = await handler.Handle(command, CancellationToken.None);
@@ -187,7 +192,7 @@ public class ProcessCardTests
         var fakeChatRepo = new FakeChatRepository();
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var command = new ProcessCardCommand(project.Id, "   ");
         var ex = await Assert.ThrowsAsync<DomainException>(() => handler.Handle(command, CancellationToken.None));
@@ -203,7 +208,7 @@ public class ProcessCardTests
         var fakeChatRepo = new FakeChatRepository();
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var unknownId = Guid.NewGuid();
         var command = new ProcessCardCommand(unknownId, "Demanda");
@@ -217,14 +222,14 @@ public class ProcessCardTests
     public async Task ProcessCard_ShouldRejectProjectWithNoCompletedOnboarding()
     {
         // Project with only incomplete onboarding session
-        var project = new Project("Projeto Sem Onboarding", ProjectScope.Backend, Guid.NewGuid());
+        var project = new Project("Projeto Sem Onboarding", ProjectScope.Backend, FakeCurrentUser.DefaultId);
         project.CreateOnboardingSession(); // not completed
 
         var fakeProjRepo = new FakeProjectRepository(new[] { project });
         var fakeChatRepo = new FakeChatRepository();
         var fakeLlm = new FakeLlmClient();
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var command = new ProcessCardCommand(project.Id, "Demanda");
         var ex = await Assert.ThrowsAsync<DomainException>(() => handler.Handle(command, CancellationToken.None));
@@ -246,7 +251,7 @@ public class ProcessCardTests
         };
 
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var command = new ProcessCardCommand(project.Id, "Demanda");
         await Assert.ThrowsAsync<IaException>(() => handler.Handle(command, CancellationToken.None));
@@ -269,7 +274,7 @@ public class ProcessCardTests
         };
 
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var demanda = "Adicionar exportação para formato PDF";
         var command = new ProcessCardCommand(project.Id, demanda);
@@ -286,7 +291,7 @@ public class ProcessCardTests
     [Fact]
     public async Task ProcessCard_WithPartialOnboarding_PromptInputsShouldExcludeUnansweredQuestions()
     {
-        var project = new Project("Projeto Parcial", ProjectScope.Backend, Guid.NewGuid());
+        var project = new Project("Projeto Parcial", ProjectScope.Backend, FakeCurrentUser.DefaultId);
         var session = project.CreateOnboardingSession();
         var q1 = session.AddQuestion("Qual a tecnologia backend?", ProjectPart.Backend, 1);
         q1.Answer("C# com .NET 10");
@@ -302,7 +307,7 @@ public class ProcessCardTests
         };
 
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService);
+        var handler = new ProcessCardCommandHandler(fakeProjRepo, fakeChatRepo, iaService, new FakeCurrentUser());
 
         var demanda = "Adicionar exportação para formato PDF";
         var command = new ProcessCardCommand(project.Id, demanda);

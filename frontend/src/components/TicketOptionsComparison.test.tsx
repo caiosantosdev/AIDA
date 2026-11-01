@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { ThemeProvider } from '@mui/material/styles';
+import { theme } from '../theme';
+import TicketOptionsComparison from './TicketOptionsComparison';
+import { optionLetter } from '../utils/optionLetter';
+
+const render = (tickets: string[]) =>
+  renderToString(
+    <ThemeProvider theme={theme}>
+      <TicketOptionsComparison tickets={tickets} onChoose={() => {}} />
+    </ThemeProvider>
+  );
+
+describe('TicketOptionsComparison', () => {
+  it('maps indexes to letters', () => {
+    expect(optionLetter(0)).toBe('A');
+    expect(optionLetter(1)).toBe('B');
+    expect(optionLetter(3)).toBe('D');
+  });
+
+  it('renders two options side by side labelled A and B, not numbered', () => {
+    const html = render(['Conteúdo um', 'Conteúdo dois']);
+
+    expect(html).toContain('Conteúdo um');
+    expect(html).toContain('Conteúdo dois');
+    expect(html).toContain('Escolher Opção A');
+    expect(html).toContain('Escolher Opção B');
+    expect(html).toContain('ticket-opcao-a.md');
+    expect(html).toContain('ticket-opcao-b.md');
+    expect(html).not.toContain('Opção 1');
+    expect(html).not.toContain('Opção 2');
+    expect(html).not.toContain('Opção anterior');
+  });
+
+  it('keeps lettering sequential when more than two options exist', () => {
+    const html = render(['a', 'b', 'c', 'd']);
+
+    expect(html).toContain('Escolher Opção C');
+    expect(html).toContain('Escolher Opção D');
+  });
+});

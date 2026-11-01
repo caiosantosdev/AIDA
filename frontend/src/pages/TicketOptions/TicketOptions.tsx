@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Alert, CircularProgress, Typography, Button } from '@mui/material';
 import Sidebar from '../../components/Sidebar';
-import TicketCarousel from '../../components/TicketCarousel';
+import TicketOptionsComparison from '../../components/TicketOptionsComparison';
 import GrillMeModal from '../../components/GrillMeModal';
 import {
   confirmFinalTicket,
@@ -284,7 +284,7 @@ const TicketOptions = () => {
               <CircularProgress />
             </LoadingContainer>
           ) : (
-            <TicketCarousel
+            <TicketOptionsComparison
               key={currentStep}
               tickets={currentOptions}
               onChoose={handleChoose}

@@ -14,7 +14,7 @@ Você DEVE escolher o tipo de cada ticket estritamente dentre os tipos permitido
 INSTRUÇÕES DE SAÍDA E FORMATO:
 1. Analise o BLOCO 3 cruzando com o BLOCO 1 e o histórico do BLOCO 2.
 2. Divida a demanda em 1 a 4 tickets lógicos de desenvolvimento (números 1, 2, ...).
-3. Para cada ticket lógico, gere 2 opções/variações de abordagem com o mesmo ticketNumber, para que o usuário possa escolher no carrossel.
+3. Para cada ticket lógico, gere EXATAMENTE 2 opções/variações de abordagem (nem mais, nem menos), todas com o mesmo ticketNumber, para que o usuário as compare lado a lado e escolha uma. Portanto, o array "tickets" deve conter exatamente 2 itens para cada ticketNumber.
 4. O conteúdo de cada ticket DEVE seguir estritamente o template correspondente ao tipo escolhido e ser formatado em Markdown.
 5. Responda APENAS com JSON válido, sem texto introdutório ou markdown antes ou depois:
 

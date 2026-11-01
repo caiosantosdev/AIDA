@@ -112,6 +112,10 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
           Refinamento da Demanda (Grill Me)
         </DialogTitle>
 
+        <DiscardCaption variant="caption" data-testid="unanswered-caption" sx={{ marginLeft: 3}}>
+          {captionText}
+        </DiscardCaption>
+
         <ModalContentContainer dividers>
           {(error || (errors && errors.length > 0)) && (
             <Alert
@@ -205,11 +209,7 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
         </ModalContentContainer>
 
         <ModalFooter>
-          <DiscardCaption variant="caption" data-testid="unanswered-caption">
-            {captionText}
-          </DiscardCaption>
-
-          <ActionButtonGroup>
+          <ActionButtonGroup sx={{ marginLeft: 'auto'}}>
             <Button
               onClick={onClose}
               disabled={loading}

@@ -135,7 +135,7 @@ describe('TicketOptions Page Component', () => {
     expect(html).toContain('data-testid="auto-conclude-loading"');
   });
 
-  it('renders carousel when chatData is available after conclusion', () => {
+  it('renders options side by side when chatData is available after conclusion', () => {
     vi.spyOn(grillMeFlowHook, 'useGrillMeFlow').mockReturnValue({
       ...defaultHookResult,
       chatData: {
@@ -147,8 +147,15 @@ describe('TicketOptions Page Component', () => {
           {
             id: 'd1',
             ticketNumber: 1,
-            title: 'Opção 1',
+            title: 'Título 1',
             content: 'Conteúdo 1',
+            isChosen: false,
+          },
+          {
+            id: 'd2',
+            ticketNumber: 1,
+            title: 'Título 2',
+            content: 'Conteúdo 2',
             isChosen: false,
           },
         ],
@@ -165,8 +172,10 @@ describe('TicketOptions Page Component', () => {
     );
 
     expect(html).toContain('Escolha a Melhor Versão');
-    expect(html).toContain('Opção 1');
     expect(html).toContain('Conteúdo 1');
+    expect(html).toContain('Conteúdo 2');
+    expect(html).toContain('Escolher Opção A');
+    expect(html).toContain('Escolher Opção B');
   });
 
   it('renders GrillMeModal when pending chat has questions', () => {

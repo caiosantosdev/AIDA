@@ -65,6 +65,18 @@ public class PromptProviderTests
     }
 
     [Fact]
+    public void GetTicketInstruction_ShouldRequireExactlyTwoOptionsPerTicketSideBySide()
+    {
+        var provider = new EmbeddedPromptProvider();
+
+        var text = provider.GetTicketInstruction();
+
+        Assert.Contains("EXATAMENTE 2 opções", text);
+        Assert.Contains("lado a lado", text);
+        Assert.DoesNotContain("carrossel", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void PromptProvider_ShouldFindEveryNewEmbeddedResource()
     {
         var provider = new EmbeddedPromptProvider();

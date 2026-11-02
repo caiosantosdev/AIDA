@@ -63,21 +63,40 @@ describe('GrillMeModal Component', () => {
     expect(html).toContain('Usar sugestão');
   });
 
-  it('shows how many unanswered questions will be discarded and keeps Concluir enabled', () => {
-    const html = renderToString(
+  it('shows how many unanswered questions will be discarded and renders Continuar in round 1 and Concluir in round 2', () => {
+    const htmlRound1 = renderToString(
       <ThemeProvider theme={theme}>
         <GrillMeModal
           open={true}
           questions={mockQuestions}
+          currentRound={1}
+          maxRounds={2}
           onClose={vi.fn()}
           onConclude={vi.fn()}
         />
       </ThemeProvider>
     );
 
-    expect(html).toContain('2 perguntas não respondidas serão descartadas');
-    expect(html).toContain('Concluir');
-    expect(html).toContain('Cancelar');
+    expect(htmlRound1).toContain('2 perguntas não respondidas serão descartadas');
+    expect(htmlRound1).toContain('Rodada 1 de 2');
+    expect(htmlRound1).toContain('Continuar');
+    expect(htmlRound1).toContain('Cancelar');
+
+    const htmlRound2 = renderToString(
+      <ThemeProvider theme={theme}>
+        <GrillMeModal
+          open={true}
+          questions={mockQuestions}
+          currentRound={2}
+          maxRounds={2}
+          onClose={vi.fn()}
+          onConclude={vi.fn()}
+        />
+      </ThemeProvider>
+    );
+
+    expect(htmlRound2).toContain('Rodada 2 de 2');
+    expect(htmlRound2).toContain('Concluir');
   });
 
   it('does not render modal content when open is false', () => {

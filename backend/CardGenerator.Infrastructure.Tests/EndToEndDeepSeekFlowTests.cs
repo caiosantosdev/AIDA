@@ -204,11 +204,13 @@ public class EndToEndDeepSeekFlowTests
             new ConcludeGrillMeAnswerInput(q.Id, "Utilizar EKS com node groups gerenciados e terraform-aws-modules")
         ).ToList();
 
-        var ticketsDto = await concludeGrillMeHandler.Handle(
+        var concludeResult = await concludeGrillMeHandler.Handle(
             new ConcludeGrillMeCommand(chat.Id, grillMeAnswers),
             CancellationToken.None);
 
-        Assert.NotNull(ticketsDto);
+        Assert.NotNull(concludeResult);
+        Assert.Equal("Completed", concludeResult.Status);
+        var ticketsDto = concludeResult.Tickets!;
         Assert.False(ticketsDto.IsAllChosen);
         Assert.NotEmpty(ticketsDto.Drafts);
         // Verifica se os tickets gerados possuem critérios de aceite BDD
@@ -270,11 +272,13 @@ public class EndToEndDeepSeekFlowTests
 
         // Auto-conclusão imediata passando lista vazia de respostas
         var concludeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService, new FakeCurrentUser());
-        var ticketsDto = await concludeHandler.Handle(
+        var concludeResult = await concludeHandler.Handle(
             new ConcludeGrillMeCommand(processResult.ChatId, new List<ConcludeGrillMeAnswerInput>()),
             CancellationToken.None);
 
-        Assert.NotNull(ticketsDto);
+        Assert.NotNull(concludeResult);
+        Assert.Equal("Completed", concludeResult.Status);
+        var ticketsDto = concludeResult.Tickets!;
         Assert.NotEmpty(ticketsDto.Drafts);
     }
 
@@ -351,6 +355,19 @@ public class EndToEndDeepSeekFlowTests
           ]
         }
         """;
+        var round2LlmJson = """
+        {
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "{\"questions\": []}"
+              }
+            }
+          ]
+        }
+        """;
+        httpHandler.Enqueue(System.Net.HttpStatusCode.OK, round2LlmJson);
         httpHandler.Enqueue(System.Net.HttpStatusCode.OK, ticketsLlmJson);
 
         var httpClient = new HttpClient(httpHandler);
@@ -400,20 +417,23 @@ public class EndToEndDeepSeekFlowTests
         Assert.Single(processResult.Questions);
         Assert.Equal("Qual a região da AWS?", processResult.Questions[0].Text);
 
-        // 4. Conclude Grill Me (calls DeepSeek for Tickets)
+        // 4. Conclude Grill Me (calls DeepSeek for Round 2 check, then DeepSeek for Tickets)
         var concludeHandler = new ConcludeGrillMeCommandHandler(chatRepo, projectRepo, iaService, new FakeCurrentUser());
-        var ticketsResult = await concludeHandler.Handle(
+        var concludeResult = await concludeHandler.Handle(
             new ConcludeGrillMeCommand(processResult.ChatId, new List<ConcludeGrillMeAnswerInput>
             {
                 new(processResult.Questions[0].Id, "us-east-1")
             }),
             CancellationToken.None);
 
+        Assert.NotNull(concludeResult);
+        Assert.Equal("Completed", concludeResult.Status);
+        var ticketsResult = concludeResult.Tickets!;
         Assert.Single(ticketsResult.Drafts);
         Assert.Equal("Infra EKS", ticketsResult.Drafts[0].Title);
 
-        // Verify HTTP Wire assertions
-        Assert.Equal(3, httpHandler.ReceivedRequests.Count);
+        // Verify HTTP Wire assertions (onboarding, grill me round 1, grill me round 2, tickets)
+        Assert.Equal(4, httpHandler.ReceivedRequests.Count);
         Assert.All(httpHandler.ReceivedRequests, req =>
         {
             Assert.Equal("https://api.deepseek.com/chat/completions", req.RequestUri!.ToString());

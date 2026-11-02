@@ -43,6 +43,8 @@ public class MockIaService : IIaService
         return Task.FromResult<IReadOnlyList<OnboardingQuestionSeed>>(questions);
     }
 
+    public Func<string, ProjectContext, IReadOnlyList<GrillMeAnswer>, GrillMeResult>? MockRound2Callback { get; set; }
+
     public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
         ProjectContext projectContext,
@@ -63,6 +65,20 @@ public class MockIaService : IIaService
         };
 
         return Task.FromResult(new GrillMeResult(questions));
+    }
+
+    public Task<GrillMeResult> GenerateGrillMeRound2QuestionsAsync(
+        string userInput,
+        ProjectContext projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions,
+        CancellationToken cancellationToken = default)
+    {
+        if (MockRound2Callback != null)
+        {
+            return Task.FromResult(MockRound2Callback(userInput, projectContext, answeredQuestions));
+        }
+
+        return Task.FromResult(new GrillMeResult(new List<GrillMeQuestionDraft>()));
     }
 
     public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(

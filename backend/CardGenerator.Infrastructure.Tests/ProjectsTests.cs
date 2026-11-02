@@ -462,6 +462,7 @@ public class ProjectsTests
     private sealed class ThrowingIaService : IIaService
     {
         public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(string userInput, ProjectContext projectContext, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<GrillMeResult> GenerateGrillMeRound2QuestionsAsync(string userInput, ProjectContext projectContext, IReadOnlyList<GrillMeAnswer> answeredQuestions, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(string projectName, ProjectScope scope, string? projectDescription = null, CancellationToken cancellationToken = default) => throw new IaException("Simulated AI Failure");
         public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(string userInput, ProjectContext projectContext, IReadOnlyList<GrillMeAnswer> answeredQuestions, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }

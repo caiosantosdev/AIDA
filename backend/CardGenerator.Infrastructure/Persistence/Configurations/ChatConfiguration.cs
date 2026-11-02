@@ -23,6 +23,14 @@ public class ChatConfiguration : IEntityTypeConfiguration<Chat>
         builder.Property(c => c.UpdatedAt)
             .IsRequired();
 
+        builder.Property(c => c.CurrentRound)
+            .IsRequired()
+            .HasDefaultValue(1);
+
+        builder.Property(c => c.LastAssignedGrillMeOrder)
+            .IsRequired()
+            .HasDefaultValue(0);
+
         builder.HasMany(c => c.TicketDrafts)
             .WithOne(t => t.Chat)
             .HasForeignKey(t => t.ChatId)

@@ -222,6 +222,8 @@ export interface ChatGrillMeDto {
   chatId: string;
   demanda: string;
   isPending: boolean;
+  currentRound?: number;
+  maxRounds?: number;
   questions: ChatGrillMeQuestionDto[];
 }
 
@@ -232,6 +234,14 @@ export interface ConcludeGrillMeAnswerInput {
 
 export interface ConcludeGrillMeRequest {
   answers: ConcludeGrillMeAnswerInput[];
+}
+
+export interface ConcludeGrillMeResponse {
+  status: 'NextRound' | 'Completed';
+  currentRound: number;
+  maxRounds: number;
+  questions?: ChatGrillMeQuestionDto[] | null;
+  tickets?: ChatTicketsResponse | null;
 }
 
 

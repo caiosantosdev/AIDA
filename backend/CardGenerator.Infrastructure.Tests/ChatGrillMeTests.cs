@@ -23,6 +23,7 @@ public class ChatGrillMeTests
     private class FakeLlmClient : ILlmClient
     {
         public string? ResponseToReturn { get; set; }
+        public Queue<string> Responses { get; } = new();
         public Exception? ExceptionToThrow { get; set; }
         public string? LastSystemPrompt { get; private set; }
         public string? LastUserPrompt { get; private set; }
@@ -35,7 +36,22 @@ public class ChatGrillMeTests
             if (ExceptionToThrow != null)
                 throw ExceptionToThrow;
 
-            return Task.FromResult(ResponseToReturn ?? """
+            if (Responses.Count > 0)
+                return Task.FromResult(Responses.Dequeue());
+
+            if (systemPrompt.Contains("analista de requisitos", StringComparison.OrdinalIgnoreCase))
+            {
+                if (ResponseToReturn != null && ResponseToReturn.Contains("questions", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Task.FromResult(ResponseToReturn);
+                }
+                return Task.FromResult("{\"questions\": []}");
+            }
+
+            if (ResponseToReturn != null)
+                return Task.FromResult(ResponseToReturn);
+
+            return Task.FromResult("""
             {
               "tickets": [
                 {
@@ -214,12 +230,14 @@ public class ChatGrillMeTests
         var command = new ConcludeGrillMeCommand(chat.Id, answers);
         var result = await handler.Handle(command, CancellationToken.None);
 
-        // Result shape is ChatTicketsDto
+        // Result shape is ConcludeGrillMeResult
         Assert.NotNull(result);
-        Assert.Equal(chat.Id, result.ChatId);
-        Assert.Equal(project.Id, result.ProjectId);
-        Assert.Equal("Demanda para concluir", result.UserInput);
-        Assert.NotEmpty(result.Drafts);
+        Assert.Equal("Completed", result.Status);
+        Assert.NotNull(result.Tickets);
+        Assert.Equal(chat.Id, result.Tickets.ChatId);
+        Assert.Equal(project.Id, result.Tickets.ProjectId);
+        Assert.Equal("Demanda para concluir", result.Tickets.UserInput);
+        Assert.NotEmpty(result.Tickets.Drafts);
 
         // Domain assertions
         Assert.False(chat.IsPending);
@@ -236,6 +254,85 @@ public class ChatGrillMeTests
         Assert.Contains("BLOCO 3: RESPOSTAS DO GRILL ME", fakeLlm.LastUserPrompt);
         Assert.Contains("Resposta para 1", fakeLlm.LastUserPrompt);
         Assert.DoesNotContain("Pergunta 2?", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
+    public async Task ConcludeGrillMe_WhenRound1HasAnswersAndAiRequestsRound2_ShouldAdvanceToRound2AndPersistConsecutiveQuestions()
+    {
+        var project = CreateProjectWithCompletedOnboarding();
+        var chat = project.CreateChat("Demanda que precisa de rodada 2");
+        var q1 = chat.AddGrillMeQuestion("Pergunta 1?");
+        var q2 = chat.AddGrillMeQuestion("Pergunta 2?");
+        var q3 = chat.AddGrillMeQuestion("Pergunta 3?");
+
+        Assert.Equal(1, q1.Order);
+        Assert.Equal(2, q2.Order);
+        Assert.Equal(3, q3.Order);
+
+        var fakeProjRepo = new FakeProjectRepository(new[] { project });
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var fakeLlm = new FakeLlmClient();
+
+        // LLM retorna perguntas na chamada da rodada 2
+        fakeLlm.Responses.Enqueue(@"{
+            ""questions"": [
+                { ""text"": ""Pergunta 4 da rodada 2?"", ""reason"": ""Motivo 4"", ""suggestedAnswer"": ""Sugestão 4"" },
+                { ""text"": ""Pergunta 5 da rodada 2?"", ""reason"": ""Motivo 5"", ""suggestedAnswer"": null }
+            ]
+        }");
+
+        var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
+
+        // Usuário responde apenas q1, deixando q2 e q3 em branco
+        var answers = new List<ConcludeGrillMeAnswerInput>
+        {
+            new(q1.Id, "Resposta para pergunta 1")
+        };
+
+        var command = new ConcludeGrillMeCommand(chat.Id, answers);
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Retorno NextRound
+        Assert.NotNull(result);
+        Assert.Equal("NextRound", result.Status);
+        Assert.Equal(2, result.CurrentRound);
+        Assert.Equal(2, result.MaxRounds);
+        Assert.Null(result.Tickets);
+        Assert.NotNull(result.Questions);
+        Assert.Equal(2, result.Questions.Count);
+
+        // A numeração da 2ª rodada DEVE continuar a partir do maior número gerado na 1ª rodada (3 -> 4, 5)
+        Assert.Equal(4, result.Questions[0].Order);
+        Assert.Equal("Pergunta 4 da rodada 2?", result.Questions[0].Text);
+        Assert.Equal(5, result.Questions[1].Order);
+        Assert.Equal("Pergunta 5 da rodada 2?", result.Questions[1].Text);
+
+        // O chat ainda é pendente, com q1 respondida e as novas q4 e q5 não respondidas (q2 e q3 descartadas)
+        Assert.True(chat.IsPending);
+        Assert.Equal(2, chat.CurrentRound);
+        Assert.Equal(5, chat.LastAssignedGrillMeOrder);
+        Assert.Equal(3, chat.GrillMeQuestions.Count); // q1 (answered), q4 (unanswered), q5 (unanswered)
+
+        // Agora responder rodada 2 e concluir gerando tickets
+        var q4 = chat.GrillMeQuestions.First(q => q.Order == 4);
+        var round2Answers = new List<ConcludeGrillMeAnswerInput>
+        {
+            new(q4.Id, "Resposta para pergunta 4")
+        };
+
+        var round2Command = new ConcludeGrillMeCommand(chat.Id, round2Answers);
+        var round2Result = await handler.Handle(round2Command, CancellationToken.None);
+
+        Assert.NotNull(round2Result);
+        Assert.Equal("Completed", round2Result.Status);
+        Assert.NotNull(round2Result.Tickets);
+        Assert.NotEmpty(round2Result.Tickets.Drafts);
+        Assert.False(chat.IsPending);
+
+        // O prompt de tickets deve conter as respostas de ambas as rodadas (q1 e q4)
+        Assert.Contains("Resposta para pergunta 1", fakeLlm.LastUserPrompt);
+        Assert.Contains("Resposta para pergunta 4", fakeLlm.LastUserPrompt);
     }
 
     [Fact]
@@ -417,8 +514,10 @@ public class ChatGrillMeTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.Single(result.Drafts);
-        Assert.Equal("Correção de Bug", result.Drafts[0].Title);
+        Assert.Equal("Completed", result.Status);
+        Assert.NotNull(result.Tickets);
+        Assert.Single(result.Tickets.Drafts);
+        Assert.Equal("Correção de Bug", result.Tickets.Drafts[0].Title);
 
         // Verification: Persisted successfully
         Assert.Equal(1, fakeChatRepo.SaveChangesCallCount);
@@ -458,7 +557,7 @@ public class ChatGrillMeTests
     public async Task ChatsController_GetGrillMe_ShouldReturnOk_WhenFound()
     {
         var chatId = Guid.NewGuid();
-        var expectedDto = new ChatGrillMeDto(chatId, "Demanda", true, new());
+        var expectedDto = new ChatGrillMeDto(chatId, "Demanda", true, 1, 2, new());
         var mediator = new FakeMediator(req => Task.FromResult<object>(expectedDto));
         var controller = new ChatsController(mediator);
 
@@ -692,7 +791,7 @@ public class ChatGrillMeTests
 
         var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
         var validator = new ConcludeGrillMeCommandValidator(fakeChatRepo, new FakeCurrentUser());
-        var behavior = new CardGenerator.Application.Behaviors.ValidationBehavior<ConcludeGrillMeCommand, ChatTicketsDto>(
+        var behavior = new CardGenerator.Application.Behaviors.ValidationBehavior<ConcludeGrillMeCommand, ConcludeGrillMeResult>(
             new[] { validator });
 
         var invalidCommand = new ConcludeGrillMeCommand(chat.Id, new()

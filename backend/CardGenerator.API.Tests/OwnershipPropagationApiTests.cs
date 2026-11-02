@@ -22,6 +22,7 @@ public class OwnershipPropagationApiTests
     private record OnboardingQuestionDto(Guid Id, string QuestionText, string? AnswerText, string ProjectPart, int Order);
     private record ProcessCardResult(Guid ChatId, List<GrillMeQuestionDto> Questions);
     private record GrillMeQuestionDto(Guid Id, string Text, string? Reason, string? SuggestedAnswer, int Order);
+    private record ConcludeGrillMeResult(string Status, int CurrentRound, int MaxRounds, List<GrillMeQuestionDto>? Questions, ChatTicketsDto? Tickets);
     private record ChatTicketsDto(Guid Id, Guid ProjectId, string UserInput, bool IsAllChosen, List<TicketDraftDto> Drafts, List<TicketDraftDto> ChosenTickets);
     private record TicketDraftDto(Guid Id, int TicketNumber, string Title, string Content, bool IsChosen);
 
@@ -236,7 +237,9 @@ public class OwnershipPropagationApiTests
             answers = Array.Empty<object>()
         });
         Assert.Equal(HttpStatusCode.OK, aliceConclude.StatusCode);
-        var ticketsBody = (await aliceConclude.Content.ReadFromJsonAsync<ChatTicketsDto>(Json))!;
+        var concludeBody = (await aliceConclude.Content.ReadFromJsonAsync<ConcludeGrillMeResult>(Json))!;
+        Assert.Equal("Completed", concludeBody.Status);
+        var ticketsBody = concludeBody.Tickets!;
         Assert.NotEmpty(ticketsBody.Drafts);
         var draftToChoose = ticketsBody.Drafts[0].Id;
 

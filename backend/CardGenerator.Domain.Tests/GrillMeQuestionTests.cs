@@ -99,17 +99,61 @@ public class GrillMeQuestionTests
     }
 
     [Fact]
-    public void Chat_AddGrillMeQuestion_ShouldAssignSequentialOrderStartingAtZero()
+    public void Chat_AddGrillMeQuestion_ShouldAssignSequentialOrderStartingAtOne()
     {
         var chat = new Chat(Guid.NewGuid(), "Demanda");
 
         var q1 = chat.AddGrillMeQuestion("Primeira", "Motivo", "Sugestão");
         var q2 = chat.AddGrillMeQuestion("Segunda");
 
-        Assert.Equal(0, q1.Order);
-        Assert.Equal(1, q2.Order);
+        Assert.Equal(1, q1.Order);
+        Assert.Equal(2, q2.Order);
         Assert.Equal(chat.Id, q1.ChatId);
         Assert.Equal(2, chat.GrillMeQuestions.Count);
+        Assert.Equal(2, chat.LastAssignedGrillMeOrder);
+        Assert.Equal(1, chat.CurrentRound);
+    }
+
+    [Fact]
+    public void Chat_AddGrillMeQuestion_AfterDiscardingQuestions_ShouldContinueSequenceFromLastAssignedOrder()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+
+        var q1 = chat.AddGrillMeQuestion("Primeira");
+        var q2 = chat.AddGrillMeQuestion("Segunda");
+        var q3 = chat.AddGrillMeQuestion("Terceira");
+
+        Assert.Equal(1, q1.Order);
+        Assert.Equal(2, q2.Order);
+        Assert.Equal(3, q3.Order);
+        Assert.Equal(3, chat.LastAssignedGrillMeOrder);
+
+        // Usuário responde apenas q1
+        chat.AnswerGrillMeQuestion(q1.Id, "Resposta 1");
+        // Descarta q2 e q3
+        chat.DiscardUnansweredGrillMeQuestions();
+        Assert.Single(chat.GrillMeQuestions);
+
+        // Avança para a rodada 2 e adiciona nova pergunta
+        chat.AdvanceToNextGrillMeRound();
+        Assert.Equal(2, chat.CurrentRound);
+
+        var q4 = chat.AddGrillMeQuestion("Quarta (Round 2)");
+        Assert.Equal(4, q4.Order);
+        Assert.Equal(4, chat.LastAssignedGrillMeOrder);
+    }
+
+    [Fact]
+    public void Chat_AdvanceToNextGrillMeRound_ShouldEnforceMaximumTwoRounds()
+    {
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        Assert.Equal(1, chat.CurrentRound);
+
+        chat.AdvanceToNextGrillMeRound();
+        Assert.Equal(2, chat.CurrentRound);
+
+        var ex = Assert.Throws<DomainException>(() => chat.AdvanceToNextGrillMeRound());
+        Assert.Equal("O Grill Me já atingiu o limite máximo de rodadas (2).", ex.Message);
     }
 
     [Fact]
@@ -118,6 +162,8 @@ public class GrillMeQuestionTests
         var chat = new Chat(Guid.NewGuid(), "Demanda");
 
         Assert.Empty(chat.GrillMeQuestions);
+        Assert.Equal(1, chat.CurrentRound);
+        Assert.Equal(0, chat.LastAssignedGrillMeOrder);
     }
 }
 

@@ -29,6 +29,20 @@ public class PromptProviderTests
     }
 
     [Fact]
+    public void GetGrillMeRound2Instruction_ShouldLoadEmbeddedResourceWithoutFilePath()
+    {
+        var provider = new EmbeddedPromptProvider();
+
+        var text = provider.GetGrillMeRound2Instruction();
+
+        Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.Contains("SEGUNDA E ÚLTIMA rodada", text);
+        Assert.Contains("Máximo de 4 perguntas", text);
+        Assert.Contains("\"questions\"", text);
+        Assert.Same(text, provider.GetGrillMeRound2Instruction());
+    }
+
+    [Fact]
     public void GetOnboardingInstruction_ShouldLoadEmbeddedResourceWithoutFilePath()
     {
         var provider = new EmbeddedPromptProvider();

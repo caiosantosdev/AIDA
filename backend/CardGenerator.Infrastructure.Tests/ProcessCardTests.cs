@@ -143,11 +143,11 @@ public class ProcessCardTests
         Assert.Equal("Qual o fluxo alternativo em caso de falha?", result.Questions[0].Text);
         Assert.Equal("Mapear tratamento de erro.", result.Questions[0].Reason);
         Assert.Equal("Exibir modal com mensagem amigável.", result.Questions[0].SuggestedAnswer);
-        Assert.Equal(0, result.Questions[0].Order);
+        Assert.Equal(1, result.Questions[0].Order);
 
         Assert.Equal("Quem pode aprovar esta solicitação?", result.Questions[1].Text);
         Assert.Null(result.Questions[1].SuggestedAnswer);
-        Assert.Equal(1, result.Questions[1].Order);
+        Assert.Equal(2, result.Questions[1].Order);
 
         // Verify persistence
         Assert.True(fakeChatRepo.SaveChangesCalled);

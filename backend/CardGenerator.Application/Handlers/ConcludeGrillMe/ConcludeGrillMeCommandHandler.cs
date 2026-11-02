@@ -1,4 +1,5 @@
 using CardGenerator.Application.Commands.ConcludeGrillMe;
+using CardGenerator.Application.Commands.ProcessCard;
 using CardGenerator.Application.Interfaces;
 using CardGenerator.Application.Queries.GetChatTickets;
 using CardGenerator.Domain.Exceptions;
@@ -7,7 +8,7 @@ using MediatR;
 
 namespace CardGenerator.Application.Handlers.ConcludeGrillMe;
 
-public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeCommand, ChatTicketsDto>
+public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeCommand, ConcludeGrillMeResult>
 {
     private readonly IChatRepository _chatRepository;
     private readonly IProjectRepository _projectRepository;
@@ -26,7 +27,7 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
         _currentUser = currentUser;
     }
 
-    public async Task<ChatTicketsDto> Handle(ConcludeGrillMeCommand request, CancellationToken cancellationToken)
+    public async Task<ConcludeGrillMeResult> Handle(ConcludeGrillMeCommand request, CancellationToken cancellationToken)
     {
         var ownerId = _currentUser.GetRequiredId();
         var chat = await _chatRepository.GetByIdForOwnerAsync(request.ChatId, ownerId, cancellationToken);
@@ -56,7 +57,7 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
             project?.Description,
             projectContextItems);
 
-        var answeredQuestions = new List<GrillMeAnswer>();
+        var newlyAnsweredQuestions = new List<GrillMeAnswer>();
         var answersToApply = new List<(Guid QuestionId, string Answer)>();
 
         if (request.Answers != null)
@@ -66,21 +67,63 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
                 if (string.IsNullOrWhiteSpace(answerInput.Answer))
                     continue;
 
-                var question = chat.GrillMeQuestions.FirstOrDefault(q => q.Id == answerInput.QuestionId);
+                var question = chat.GrillMeQuestions.FirstOrDefault(q => q.Id == answerInput.QuestionId && !q.IsAnswered);
                 if (question != null)
                 {
                     var trimmed = answerInput.Answer.Trim();
-                    answeredQuestions.Add(new GrillMeAnswer(question.Text, trimmed));
+                    newlyAnsweredQuestions.Add(new GrillMeAnswer(question.Text, trimmed));
                     answersToApply.Add((question.Id, trimmed));
                 }
             }
         }
 
-        // A IA é chamada ANTES de qualquer alteração no aggregate ou persistência
+        var allAnsweredQuestions = chat.GrillMeQuestions
+            .Where(q => q.IsAnswered && !string.IsNullOrWhiteSpace(q.Answer))
+            .Select(q => new GrillMeAnswer(q.Text, q.Answer!))
+            .Concat(newlyAnsweredQuestions)
+            .ToList();
+
+        // Avalia 2ª rodada a critério da IA se estiver na rodada 1 e o usuário tiver fornecido respostas
+        if (chat.CurrentRound == 1 && newlyAnsweredQuestions.Count > 0)
+        {
+            var round2Result = await _iaService.GenerateGrillMeRound2QuestionsAsync(
+                chat.UserInput,
+                projectContext,
+                allAnsweredQuestions,
+                cancellationToken);
+
+            if (round2Result.Questions != null && round2Result.Questions.Count > 0)
+            {
+                foreach (var (questionId, answer) in answersToApply)
+                {
+                    chat.AnswerGrillMeQuestion(questionId, answer);
+                }
+
+                chat.DiscardUnansweredGrillMeQuestions();
+                chat.AdvanceToNextGrillMeRound();
+
+                foreach (var q in round2Result.Questions)
+                {
+                    chat.AddGrillMeQuestion(q.Text, q.Reason, q.SuggestedAnswer);
+                }
+
+                await _chatRepository.SaveChangesAsync(cancellationToken);
+
+                var round2QuestionsDto = chat.GrillMeQuestions
+                    .Where(q => !q.IsAnswered)
+                    .OrderBy(q => q.Order)
+                    .Select(q => new GrillMeQuestionDto(q.Id, q.Text, q.Reason, q.SuggestedAnswer, q.Order))
+                    .ToList();
+
+                return ConcludeGrillMeResult.NextRound(chat.CurrentRound, 2, round2QuestionsDto);
+            }
+        }
+
+        // Caso não precise de rodada 2 ou já esteja na rodada final: gera os tickets
         var drafts = await _iaService.GenerateTicketDraftsAsync(
             chat.UserInput,
             projectContext,
-            answeredQuestions,
+            allAnsweredQuestions,
             cancellationToken);
 
         // Modifica o aggregate Chat somente após sucesso da IA
@@ -110,12 +153,14 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
         var chosenNumbersCount = chosenTickets.Select(d => d.TicketNumber).Distinct().Count();
         bool isAllChosen = distinctNumbers.Count > 0 && chosenNumbersCount == distinctNumbers.Count;
 
-        return new ChatTicketsDto(
+        var ticketsDto = new ChatTicketsDto(
             chat.Id,
             chat.ProjectId,
             chat.UserInput,
             isAllChosen,
             allDrafts,
             chosenTickets);
+
+        return ConcludeGrillMeResult.Completed(chat.CurrentRound, 2, ticketsDto);
     }
 }

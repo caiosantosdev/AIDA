@@ -88,6 +88,42 @@ public class IaServiceTests
     }
 
     [Fact]
+    public async Task GenerateGrillMeRound2QuestionsAsync_ShouldComposePromptAndLimitToFourQuestions()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = @"{
+                ""questions"": [
+                    { ""text"": ""Pergunta 1?"", ""reason"": ""Motivo 1"", ""suggestedAnswer"": ""Sugestão 1"" },
+                    { ""text"": ""Pergunta 2?"", ""reason"": ""Motivo 2"", ""suggestedAnswer"": null },
+                    { ""text"": ""Pergunta 3?"", ""reason"": ""Motivo 3"", ""suggestedAnswer"": null },
+                    { ""text"": ""Pergunta 4?"", ""reason"": ""Motivo 4"", ""suggestedAnswer"": null },
+                    { ""text"": ""Pergunta 5 excedente?"", ""reason"": ""Motivo 5"", ""suggestedAnswer"": null }
+                ]
+            }"
+        };
+
+        var promptProvider = new EmbeddedPromptProvider();
+        var service = new IaService(promptProvider, fakeLlm);
+
+        var answeredRound1 = new List<GrillMeAnswer>
+        {
+            new("Qual o formato?", "PDF")
+        };
+
+        var result = await service.GenerateGrillMeRound2QuestionsAsync("Criar botão", CreateTestContext(), answeredRound1);
+
+        Assert.NotNull(result);
+        Assert.Equal(4, result.Questions.Count); // Enforces Max 4 (Take(4))
+        Assert.Equal("Pergunta 1?", result.Questions[0].Text);
+
+        Assert.Contains(promptProvider.GetGrillMeRound2Instruction(), fakeLlm.LastSystemPrompt);
+        Assert.Contains("BLOCO 3: RESPOSTAS DO GRILL ME (RODADA 1)", fakeLlm.LastUserPrompt);
+        Assert.Contains("Qual o formato?", fakeLlm.LastUserPrompt);
+        Assert.Contains("PDF", fakeLlm.LastUserPrompt);
+    }
+
+    [Fact]
     public async Task IaService_ShouldStripMarkdownCodeFences()
     {
         var fakeLlm = new FakeLlmClient

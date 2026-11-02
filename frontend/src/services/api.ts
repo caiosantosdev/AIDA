@@ -5,7 +5,7 @@ import type {
   ProcessResponse,
   ChatGrillMeDto,
   ConcludeGrillMeAnswerInput,
-  ChatTicketsResponse,
+  ConcludeGrillMeResponse,
   ContextCard,
   ContextCardEvaluation,
   GenerateTicketOptionsResponse,
@@ -302,8 +302,8 @@ export const getChatGrillMe = async (
 export const concludeGrillMe = async (
   chatId: string,
   answers: ConcludeGrillMeAnswerInput[]
-): Promise<ChatTicketsResponse> => {
-  return request<ChatTicketsResponse>(`/chats/${chatId}/grill-me-concluded`, {
+): Promise<ConcludeGrillMeResponse> => {
+  return request<ConcludeGrillMeResponse>(`/chats/${chatId}/grill-me-concluded`, {
     method: 'POST',
     body: { answers },
   });

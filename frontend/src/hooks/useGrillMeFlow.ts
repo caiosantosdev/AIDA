@@ -9,6 +9,7 @@ import type {
   ChatTicketsResponse,
   ChatGrillMeDto,
   ConcludeGrillMeAnswerInput,
+  ConcludeGrillMeResponse,
 } from '../types/api';
 
 export interface UseGrillMeFlowOptions {
@@ -52,7 +53,7 @@ export function useGrillMeFlow({
   // Guard against React StrictMode double effects or rapid re-renders
   const autoConcludeRef = useRef<{
     chatId: string;
-    promise: Promise<ChatTicketsResponse>;
+    promise: Promise<ConcludeGrillMeResponse>;
   } | null>(null);
 
   const handleSuccess = useCallback(
@@ -89,7 +90,7 @@ export function useGrillMeFlow({
             setConcluding(true);
             setLoading(false);
 
-            let concludePromise: Promise<ChatTicketsResponse>;
+            let concludePromise: Promise<ConcludeGrillMeResponse>;
             if (autoConcludeRef.current?.chatId === chatId) {
               concludePromise = autoConcludeRef.current.promise;
             } else {
@@ -98,9 +99,11 @@ export function useGrillMeFlow({
             }
 
             try {
-              const ticketsData = await concludePromise;
+              const concludeResponse = await concludePromise;
               if (!isMounted) return;
-              handleSuccess(ticketsData);
+              if (concludeResponse.tickets) {
+                handleSuccess(concludeResponse.tickets);
+              }
             } catch (err: unknown) {
               if (!isMounted) return;
               autoConcludeRef.current = null;
@@ -142,9 +145,23 @@ export function useGrillMeFlow({
       setModalValidationErrors([]);
 
       try {
-        const ticketsResponse = await concludeGrillMe(chatId, answers);
-        setModalOpen(false);
-        handleSuccess(ticketsResponse);
+        const response = await concludeGrillMe(chatId, answers);
+        if (response.status === 'NextRound' && response.questions) {
+          setGrillMeData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  currentRound: response.currentRound,
+                  maxRounds: response.maxRounds,
+                  questions: response.questions ?? [],
+                }
+              : null
+          );
+          setModalOpen(true);
+        } else if (response.tickets) {
+          setModalOpen(false);
+          handleSuccess(response.tickets);
+        }
       } catch (err: unknown) {
         if (err instanceof ApiError) {
           setModalError(err.message);
@@ -167,8 +184,10 @@ export function useGrillMeFlow({
     autoConcludeRef.current = { chatId, promise: retryPromise };
 
     try {
-      const ticketsData = await retryPromise;
-      handleSuccess(ticketsData);
+      const response = await retryPromise;
+      if (response.tickets) {
+        handleSuccess(response.tickets);
+      }
     } catch (err: unknown) {
       autoConcludeRef.current = null;
       setError(getErrorMessage(err));

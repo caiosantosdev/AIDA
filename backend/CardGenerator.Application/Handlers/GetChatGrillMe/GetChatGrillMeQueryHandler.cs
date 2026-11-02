@@ -44,6 +44,8 @@ public class GetChatGrillMeQueryHandler : IRequestHandler<GetChatGrillMeQuery, C
             chat.Id,
             chat.UserInput,
             isPending,
+            chat.CurrentRound,
+            2,
             questionsDto);
     }
 }

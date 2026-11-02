@@ -208,6 +208,8 @@ const TicketOptions = () => {
               <GrillMeModal
                 open={grillMeModalOpen}
                 questions={grillMeData.questions}
+                currentRound={grillMeData.currentRound ?? 1}
+                maxRounds={grillMeData.maxRounds ?? 2}
                 onClose={handleCloseGrillMeModal}
                 onConclude={handleConcludeGrillMe}
                 loading={concluding}

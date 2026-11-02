@@ -35,6 +35,12 @@ public interface IIaService
         ProjectContext projectContext,
         CancellationToken cancellationToken = default);
 
+    Task<GrillMeResult> GenerateGrillMeRound2QuestionsAsync(
+        string userInput,
+        ProjectContext projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
         string userInput,
         ProjectContext projectContext,

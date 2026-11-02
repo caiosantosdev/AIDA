@@ -25,14 +25,33 @@ public class IaService : IIaService
             : promptProvider.GetEnabledTicketTypes();
     }
 
-    public async Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
+    public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
         ProjectContext projectContext,
         CancellationToken cancellationToken = default)
     {
         var systemPrompt = _promptProvider.GetGrillMeInstruction();
         var userPrompt = BuildUserPrompt(userInput, projectContext);
+        return ExecuteGrillMeAsync(systemPrompt, userPrompt, 6, cancellationToken);
+    }
 
+    public Task<GrillMeResult> GenerateGrillMeRound2QuestionsAsync(
+        string userInput,
+        ProjectContext projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions,
+        CancellationToken cancellationToken = default)
+    {
+        var systemPrompt = _promptProvider.GetGrillMeRound2Instruction();
+        var userPrompt = BuildGrillMeRound2UserPrompt(userInput, projectContext, answeredQuestions);
+        return ExecuteGrillMeAsync(systemPrompt, userPrompt, 4, cancellationToken);
+    }
+
+    private async Task<GrillMeResult> ExecuteGrillMeAsync(
+        string systemPrompt,
+        string userPrompt,
+        int maxQuestions,
+        CancellationToken cancellationToken)
+    {
         string rawResponse;
         try
         {
@@ -65,7 +84,7 @@ public class IaService : IIaService
             throw new IaException("A resposta do serviço de IA não contém os campos obrigatórios.");
 
         var drafts = new List<GrillMeQuestionDraft>();
-        foreach (var q in parsed.Questions.Take(6))
+        foreach (var q in parsed.Questions.Take(maxQuestions))
         {
             if (string.IsNullOrWhiteSpace(q.Text))
                 throw new IaException("A resposta do serviço de IA contém pergunta com texto vazio.");
@@ -207,6 +226,45 @@ public class IaService : IIaService
         }
 
         return drafts;
+    }
+
+    private static string BuildGrillMeRound2UserPrompt(
+        string userInput,
+        ProjectContext projectContext,
+        IReadOnlyList<GrillMeAnswer> answeredQuestions)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("BLOCO 1: CONTEXTO GERAL DO PROJETO");
+        sb.AppendLine("=========================================");
+
+        AppendProjectContext(sb, projectContext);
+
+        sb.AppendLine();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("BLOCO 2: SOLICITAÇÃO ATUAL DO USUÁRIO");
+        sb.AppendLine("=========================================");
+        sb.AppendLine(userInput);
+
+        sb.AppendLine();
+        sb.AppendLine("=========================================");
+        sb.AppendLine("BLOCO 3: RESPOSTAS DO GRILL ME (RODADA 1)");
+        sb.AppendLine("=========================================");
+
+        if (answeredQuestions.Count == 0)
+        {
+            sb.AppendLine("Nenhuma pergunta do Grill Me foi respondida pelo usuário.");
+        }
+        else
+        {
+            foreach (var item in answeredQuestions)
+            {
+                sb.AppendLine($"- Pergunta: {item.QuestionText}");
+                sb.AppendLine($"  Resposta: {item.AnswerText}");
+            }
+        }
+
+        return sb.ToString();
     }
 
     private static string BuildTicketUserPrompt(

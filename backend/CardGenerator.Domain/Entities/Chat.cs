@@ -8,9 +8,13 @@ public class Chat : AuditableEntity
     private readonly List<TicketDraft> _ticketDrafts = new();
     private readonly List<GrillMeQuestion> _grillMeQuestions = new();
 
+    public const int MaxGrillMeRounds = 2;
+
     public Guid ProjectId { get; private set; }
     public Project? Project { get; private set; }
     public string UserInput { get; private set; } = string.Empty;
+    public int CurrentRound { get; private set; } = 1;
+    public int LastAssignedGrillMeOrder { get; private set; } = 0;
 
     public IReadOnlyCollection<TicketDraft> TicketDrafts => _ticketDrafts.AsReadOnly();
     public IReadOnlyCollection<GrillMeQuestion> GrillMeQuestions => _grillMeQuestions.AsReadOnly();
@@ -43,11 +47,27 @@ public class Chat : AuditableEntity
 
     public GrillMeQuestion AddGrillMeQuestion(string text, string? reason = null, string? suggestedAnswer = null)
     {
-        var order = _grillMeQuestions.Count == 0 ? 0 : _grillMeQuestions.Max(q => q.Order) + 1;
+        if (!IsPending)
+            throw new ChatAlreadyConcludedException("Este chat já teve os tickets gerados.");
+
+        var order = LastAssignedGrillMeOrder + 1;
+        LastAssignedGrillMeOrder = order;
         var question = new GrillMeQuestion(Id, order, text, reason, suggestedAnswer);
         _grillMeQuestions.Add(question);
         Touch();
         return question;
+    }
+
+    public void AdvanceToNextGrillMeRound()
+    {
+        if (!IsPending)
+            throw new ChatAlreadyConcludedException("Este chat já teve os tickets gerados.");
+
+        if (CurrentRound >= MaxGrillMeRounds)
+            throw new DomainException($"O Grill Me já atingiu o limite máximo de rodadas ({MaxGrillMeRounds}).");
+
+        CurrentRound++;
+        Touch();
     }
 
     public void SelectTicketDraft(Guid ticketDraftId, string? title = null, string? content = null)

@@ -11,3 +11,4 @@ Library/
 *.binlog
 .env*
 article/
+.DS_Store

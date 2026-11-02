@@ -349,10 +349,15 @@ describe('api service configuration', () => {
   });
 
   it('calls concludeGrillMe with chatId and answers', async () => {
-    const mockTickets = { chatId: 'c1', projectId: 'p1', userInput: 'Input', isAllChosen: false, drafts: [], chosenTickets: [] };
+    const mockResponse = {
+      status: 'Completed',
+      currentRound: 1,
+      maxRounds: 2,
+      tickets: { chatId: 'c1', projectId: 'p1', userInput: 'Input', isAllChosen: false, drafts: [], chosenTickets: [] },
+    };
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: vi.fn().mockResolvedValue(mockTickets),
+      json: vi.fn().mockResolvedValue(mockResponse),
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -371,7 +376,7 @@ describe('api service configuration', () => {
         body: JSON.stringify({ answers }),
       })
     );
-    expect(result).toEqual(mockTickets);
+    expect(result).toEqual(mockResponse);
   });
 
   it('throws ApiError with status and errors on API failure', async () => {

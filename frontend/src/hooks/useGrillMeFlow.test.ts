@@ -3,7 +3,7 @@ import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { useGrillMeFlow } from './useGrillMeFlow';
 import * as api from '../services/api';
-import type { ChatTicketsResponse, ChatGrillMeDto } from '../types/api';
+import type { ChatTicketsResponse, ChatGrillMeDto, ConcludeGrillMeResponse } from '../types/api';
 import { ensureMockDom, makeEl } from '../test/mockDom';
 
 ensureMockDom();
@@ -82,6 +82,13 @@ describe('useGrillMeFlow Hook', () => {
     chosenTickets: [],
   };
 
+  const mockCompletedResponse: ConcludeGrillMeResponse = {
+    status: 'Completed',
+    currentRound: 1,
+    maxRounds: 2,
+    tickets: mockSuccessTickets,
+  };
+
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -90,7 +97,7 @@ describe('useGrillMeFlow Hook', () => {
     vi.spyOn(api, 'getChatGrillMe').mockResolvedValue(mockZeroQuestionsGrillMe);
     const concludeSpy = vi
       .spyOn(api, 'concludeGrillMe')
-      .mockResolvedValue(mockSuccessTickets);
+      .mockResolvedValue(mockCompletedResponse);
 
     const { result, mount } = renderHook(() =>
       useGrillMeFlow({ chatId: mockChatId })
@@ -110,7 +117,7 @@ describe('useGrillMeFlow Hook', () => {
     vi.spyOn(api, 'getChatGrillMe').mockResolvedValue(mockZeroQuestionsGrillMe);
     const concludeSpy = vi
       .spyOn(api, 'concludeGrillMe')
-      .mockResolvedValue(mockSuccessTickets);
+      .mockResolvedValue(mockCompletedResponse);
 
     const { result, mount, rerender } = renderHook(() =>
       useGrillMeFlow({ chatId: mockChatId })
@@ -194,7 +201,7 @@ describe('useGrillMeFlow Hook', () => {
     const concludeSpy = vi
       .spyOn(api, 'concludeGrillMe')
       .mockRejectedValueOnce(new api.ApiError('Falha de IA temporária.', 502))
-      .mockResolvedValueOnce(mockSuccessTickets);
+      .mockResolvedValueOnce(mockCompletedResponse);
 
     const { result, mount } = renderHook(() =>
       useGrillMeFlow({ chatId: mockChatId })
@@ -215,5 +222,41 @@ describe('useGrillMeFlow Hook', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.chatData).toEqual(mockSuccessTickets);
     expect(result.current.grillMeData?.isPending).toBe(false);
+  });
+
+  it('advancing to Round 2 updates grillMeData with round 2 questions and keeps modal open', async () => {
+    vi.spyOn(api, 'getChatGrillMe').mockResolvedValue(mockQuestionsGrillMe);
+    const mockRound2Response: ConcludeGrillMeResponse = {
+      status: 'NextRound',
+      currentRound: 2,
+      maxRounds: 2,
+      questions: [
+        {
+          id: 'q2',
+          order: 2,
+          text: 'Qual o tempo de expiração?',
+          reason: 'Definir TTL',
+          suggestedAnswer: '24 horas',
+          answer: null,
+        },
+      ],
+    };
+    vi.spyOn(api, 'concludeGrillMe').mockResolvedValue(mockRound2Response);
+
+    const { result, mount } = renderHook(() =>
+      useGrillMeFlow({ chatId: mockChatId })
+    );
+
+    await mount();
+    expect(result.current.modalOpen).toBe(true);
+
+    await React.act(async () => {
+      await result.current.handleConclude([{ questionId: 'q1', answer: 'Google' }]);
+    });
+
+    expect(result.current.modalOpen).toBe(true);
+    expect(result.current.grillMeData?.currentRound).toBe(2);
+    expect(result.current.grillMeData?.questions).toEqual(mockRound2Response.questions);
+    expect(result.current.chatData).toBeNull();
   });
 });

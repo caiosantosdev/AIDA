@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -7,6 +7,7 @@ import {
   CircularProgress,
   Box,
   Alert,
+  Chip,
 } from '@mui/material';
 import type { ChatGrillMeQuestionDto, ConcludeGrillMeAnswerInput } from '../types/api';
 import {
@@ -25,6 +26,8 @@ export interface GrillMeModalProps {
   questions: ChatGrillMeQuestionDto[];
   onClose: () => void;
   onConclude: (answers: ConcludeGrillMeAnswerInput[]) => Promise<void>;
+  currentRound?: number;
+  maxRounds?: number;
   loading?: boolean;
   error?: string | null;
   errors?: string[];
@@ -36,12 +39,18 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
   questions,
   onClose,
   onConclude,
+  currentRound = 1,
+  maxRounds = 2,
   loading = false,
   error = null,
   errors = [],
   onRetry,
 }) => {
   const [answers, setAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setAnswers({});
+  }, [questions]);
 
   const sortedQuestions = [...questions].sort((a, b) => a.order - b.order);
 
@@ -108,8 +117,15 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
       data-testid="grill-me-modal"
     >
       <form onSubmit={handleSubmit} data-testid="grill-me-form">
-        <DialogTitle sx={{ fontWeight: 600, pb: 1 }}>
-          Refinamento da Demanda (Grill Me)
+        <DialogTitle sx={{ fontWeight: 600, pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>Refinamento da Demanda (Grill Me)</span>
+          <Chip
+            label={`Rodada ${currentRound} de ${maxRounds}`}
+            size="small"
+            color="primary"
+            variant="outlined"
+            data-testid="grill-me-round-chip"
+          />
         </DialogTitle>
 
         <DiscardCaption variant="caption" data-testid="unanswered-caption" sx={{ marginLeft: 3}}>
@@ -226,7 +242,9 @@ const GrillMeModal: React.FC<GrillMeModalProps> = ({
               startIcon={loading ? <CircularProgress size={18} color="inherit" /> : null}
               data-testid="conclude-grill-me-btn"
             >
-              {loading ? 'Concluindo...' : 'Concluir'}
+              {loading
+                ? (currentRound === 1 ? 'Avançando...' : 'Concluindo...')
+                : (currentRound === 1 ? 'Continuar' : 'Concluir')}
             </Button>
           </ActionButtonGroup>
         </ModalFooter>

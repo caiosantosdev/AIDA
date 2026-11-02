@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Button, Typography } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ChromeReaderModeIcon from '@mui/icons-material/ChromeReaderMode';
 import { optionLetter } from '../utils/optionLetter';
+import TicketOptionPreviewModal from './TicketOptionPreviewModal';
 import {
   ComparisonContainer,
   OptionsGrid,
@@ -24,6 +26,7 @@ const TicketOptionsComparison = ({
   loading = false,
 }: TicketOptionsComparisonProps) => {
   const [editedTickets, setEditedTickets] = useState<string[]>([...tickets]);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   const handleEdit = (index: number, value: string) => {
     setEditedTickets((prev) => {
@@ -62,6 +65,17 @@ const TicketOptionsComparison = ({
               <OptionFooter>
                 <Button
                   variant="contained"
+                  color="primary"
+                  size="large"
+                  disabled={loading}
+                  startIcon={<ChromeReaderModeIcon />}
+                  onClick={() => setPreviewIndex(index)}
+                  data-testid={`preview-option-${letter.toLowerCase()}`}
+                >
+                  Preview
+                </Button>
+                <Button
+                  variant="contained"
                   color="success"
                   size="large"
                   disabled={loading || !editedTickets[index]?.trim()}
@@ -75,6 +89,18 @@ const TicketOptionsComparison = ({
           );
         })}
       </OptionsGrid>
+
+      {previewIndex !== null && (
+        <TicketOptionPreviewModal
+          open={previewIndex !== null}
+          letter={optionLetter(previewIndex)}
+          markdown={editedTickets[previewIndex] ?? ''}
+          onChange={(val) => handleEdit(previewIndex, val)}
+          onClose={() => setPreviewIndex(null)}
+          onChoose={(markdown) => onChoose(markdown, previewIndex)}
+          loading={loading}
+        />
+      )}
     </ComparisonContainer>
   );
 };

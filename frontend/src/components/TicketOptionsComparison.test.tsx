@@ -44,4 +44,16 @@ describe('TicketOptionsComparison', () => {
     const html = render(['', '   ']);
     expect(html).toContain('disabled');
   });
+
+  it('renders a preview button on the left of each choose button', () => {
+    const html = render(['Opção A conteúdo', 'Opção B conteúdo']);
+
+    expect(html).toContain('Preview');
+    // Verify Preview button appears before Escolher Opção A in DOM string
+    const previewIndexA = html.indexOf('Preview');
+    const chooseIndexA = html.indexOf('Escolher Opção A');
+    expect(previewIndexA).toBeGreaterThan(-1);
+    expect(chooseIndexA).toBeGreaterThan(-1);
+    expect(previewIndexA).toBeLessThan(chooseIndexA);
+  });
 });

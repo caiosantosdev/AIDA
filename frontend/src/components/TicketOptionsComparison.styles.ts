@@ -78,6 +78,8 @@ export const OptionHeader = styled(Box)(({ theme }) => ({
 export const OptionFooter = styled(Box)(({ theme }) => ({
   display: 'flex',
   justifyContent: 'center',
+  alignItems: 'center',
+  gap: theme.spacing(2),
   padding: theme.spacing(2),
   borderTop: `1px solid ${theme.palette.divider}`,
 }));

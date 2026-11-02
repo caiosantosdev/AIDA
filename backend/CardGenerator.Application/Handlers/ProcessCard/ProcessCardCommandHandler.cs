@@ -44,11 +44,17 @@ public class ProcessCardCommandHandler : IRequestHandler<ProcessCardCommand, Pro
         if (completedSession == null)
             throw new DomainException("Conclua o onboarding do projeto antes de criar um ticket.");
 
-        var projectContext = completedSession.Questions
+        var projectContextItems = completedSession.Questions
             .Where(q => !string.IsNullOrWhiteSpace(q.AnswerText))
             .OrderBy(q => q.Order)
             .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText!.Trim()))
             .ToList();
+
+        var projectContext = new ProjectContext(
+            project.Name,
+            project.Scope,
+            project.Description,
+            projectContextItems);
 
         // A IA é chamada ANTES de qualquer persistência
         var grillMeResult = await _iaService.GenerateGrillMeQuestionsAsync(

@@ -7,7 +7,7 @@ interface ProjectStore {
   setSelectedProjectId: (id: string | null) => void;
   setProjects: (projects: ProjectDto[]) => void;
   addProject: (project: ProjectDto) => void;
-  updateProject: (id: string, name: string, scope: number) => void;
+  updateProject: (id: string, name: string, scope: number, description?: string | null) => void;
   removeProject: (id: string) => void;
   getSelectedProject: () => ProjectDto | undefined;
 }
@@ -23,10 +23,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   addProject: (project) =>
     set((state) => ({ projects: [project, ...state.projects] })),
 
-  updateProject: (id, name, scope) =>
+  updateProject: (id, name, scope, description) =>
     set((state) => ({
       projects: state.projects.map((p) =>
-        p.id === id ? { ...p, name, scope } : p
+        p.id === id ? { ...p, name, scope, ...(description !== undefined ? { description } : {}) } : p
       ),
     })),
 

@@ -9,6 +9,7 @@ public record ProjectListItemDto(
     Guid Id,
     string Name,
     ProjectScope Scope,
+    string? Description,
     List<ProjectChatListItemDto> Chats,
     DateTime CreatedAt,
     DateTime UpdatedAt);

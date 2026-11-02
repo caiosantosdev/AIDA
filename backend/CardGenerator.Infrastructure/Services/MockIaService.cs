@@ -8,6 +8,7 @@ public class MockIaService : IIaService
     public Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(
         string projectName,
         ProjectScope scope,
+        string? projectDescription = null,
         CancellationToken cancellationToken = default)
     {
         var questions = new List<OnboardingQuestionSeed>
@@ -44,7 +45,7 @@ public class MockIaService : IIaService
 
     public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         CancellationToken cancellationToken = default)
     {
         var questions = new List<GrillMeQuestionDraft>
@@ -66,7 +67,7 @@ public class MockIaService : IIaService
 
     public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         IReadOnlyList<GrillMeAnswer> answeredQuestions,
         CancellationToken cancellationToken = default)
     {

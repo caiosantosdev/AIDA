@@ -27,6 +27,7 @@ public class GetProjectsQueryHandler : IRequestHandler<GetProjectsQuery, List<Pr
             p.Id,
             p.Name,
             p.Scope,
+            p.Description,
             p.Chats.OrderByDescending(c => c.UpdatedAt).Select(c => new ProjectChatListItemDto(
                 c.Id,
                 FormatChatName(c.UserInput),

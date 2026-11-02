@@ -27,6 +27,7 @@ public class OnboardingSessionRepository : IOnboardingSessionRepository
         return await (
             from s in _context.OnboardingSessions
                 .Include(s => s.Questions)
+                .Include(s => s.Project)
             join p in _context.Projects on s.ProjectId equals p.Id
             where s.ProjectId == projectId && p.OwnerId == ownerId
             orderby s.CreatedAt descending

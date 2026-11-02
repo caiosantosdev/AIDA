@@ -192,7 +192,7 @@ public class OnboardingTests
     public async Task ProjectsController_GetOnboarding_ShouldReturnOk()
     {
         var projectId = Guid.NewGuid();
-        var expectedSession = new OnboardingSessionDto(Guid.NewGuid(), projectId, false, null, new());
+        var expectedSession = new OnboardingSessionDto(Guid.NewGuid(), projectId, "Descrição Teste", false, null, new());
         var fakeMediator = new FakeOnboardingMediator(sessionResult: expectedSession);
         var controller = new ProjectsController(fakeMediator);
 

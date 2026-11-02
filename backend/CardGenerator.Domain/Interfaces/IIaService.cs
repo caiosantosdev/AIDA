@@ -14,6 +14,12 @@ public record GrillMeQuestionDraft(
 
 public record ProjectContextItem(ProjectPart Part, string Question, string Answer);
 
+public record ProjectContext(
+    string Name,
+    ProjectScope Scope,
+    string? Description,
+    IReadOnlyList<ProjectContextItem> Items);
+
 public record GrillMeAnswer(string QuestionText, string AnswerText);
 
 public interface IIaService
@@ -21,16 +27,17 @@ public interface IIaService
     Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(
         string projectName,
         ProjectScope scope,
+        string? projectDescription = null,
         CancellationToken cancellationToken = default);
 
     Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         IReadOnlyList<GrillMeAnswer> answeredQuestions,
         CancellationToken cancellationToken = default);
 }

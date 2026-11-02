@@ -23,12 +23,13 @@ public class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand,
     {
         var ownerId = _currentUser.GetRequiredId();
 
-        var project = new Project(request.Name, request.Scope, ownerId);
+        var project = new Project(request.Name, request.Scope, ownerId, request.Description);
         var session = project.CreateOnboardingSession();
 
         var questionSeeds = await _iaService.GenerateOnboardingQuestionsAsync(
             project.Name,
             project.Scope,
+            project.Description,
             cancellationToken);
 
         foreach (var seed in questionSeeds)
@@ -43,6 +44,7 @@ public class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand,
             project.Id,
             project.Name,
             project.Scope,
+            project.Description,
             session.Id,
             project.CreatedAt);
     }

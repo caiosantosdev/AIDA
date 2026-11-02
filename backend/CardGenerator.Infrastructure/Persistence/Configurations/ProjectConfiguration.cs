@@ -14,6 +14,9 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
             .IsRequired()
             .HasMaxLength(200);
 
+        builder.Property(p => p.Description)
+            .IsRequired(false);
+
         builder.Property(p => p.Scope)
             .IsRequired()
             .HasConversion<string>()

@@ -9,6 +9,15 @@ export const OnboardingHeader = styled(Box)(({ theme }) => ({
   gap: theme.spacing(2),
 }));
 
+export const DescriptionCard = styled(Paper)(({ theme }) => ({
+  padding: theme.spacing(3),
+  marginBottom: theme.spacing(3),
+  borderRadius: 8,
+  border: `1px solid ${theme.palette.divider}`,
+  boxShadow: 'none',
+  backgroundColor: '#FFFFFF',
+}));
+
 export const QuestionCard = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
   marginBottom: theme.spacing(2.5),

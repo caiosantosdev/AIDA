@@ -18,6 +18,7 @@ describe('CreateProjectModal Component', () => {
 
     expect(html).toContain('Criar Novo Projeto');
     expect(html).toContain('Nome do Projeto');
+    expect(html).toContain('Descrição do Projeto');
     expect(html).toContain('Escopo Técnico');
     expect(html).toContain('Cancelar');
     expect(html).toContain('Criar Projeto');

@@ -27,7 +27,7 @@ public class IaService : IIaService
 
     public async Task<GrillMeResult> GenerateGrillMeQuestionsAsync(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         CancellationToken cancellationToken = default)
     {
         var systemPrompt = _promptProvider.GetGrillMeInstruction();
@@ -82,10 +82,11 @@ public class IaService : IIaService
     public async Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(
         string projectName,
         ProjectScope scope,
+        string? projectDescription = null,
         CancellationToken cancellationToken = default)
     {
         var systemPrompt = _promptProvider.GetOnboardingInstruction();
-        var userPrompt = BuildOnboardingUserPrompt(projectName, scope);
+        var userPrompt = BuildOnboardingUserPrompt(projectName, scope, projectDescription);
 
         string rawResponse;
         try
@@ -141,7 +142,7 @@ public class IaService : IIaService
 
     public async Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         IReadOnlyList<GrillMeAnswer> answeredQuestions,
         CancellationToken cancellationToken = default)
     {
@@ -210,7 +211,7 @@ public class IaService : IIaService
 
     private static string BuildTicketUserPrompt(
         string userInput,
-        IReadOnlyList<ProjectContextItem> projectContext,
+        ProjectContext projectContext,
         IReadOnlyList<GrillMeAnswer> answeredQuestions)
     {
         var sb = new StringBuilder();
@@ -247,7 +248,7 @@ public class IaService : IIaService
         return sb.ToString();
     }
 
-    private static string BuildUserPrompt(string userInput, IReadOnlyList<ProjectContextItem> projectContext)
+    private static string BuildUserPrompt(string userInput, ProjectContext projectContext)
     {
         var sb = new StringBuilder();
         sb.AppendLine("=========================================");
@@ -265,15 +266,19 @@ public class IaService : IIaService
         return sb.ToString();
     }
 
-    private static void AppendProjectContext(StringBuilder sb, IReadOnlyList<ProjectContextItem> projectContext)
+    private static void AppendProjectContext(StringBuilder sb, ProjectContext projectContext)
     {
-        if (projectContext.Count == 0)
+        sb.AppendLine($"PROJETO: {projectContext.Name} (Escopo: {projectContext.Scope})");
+        sb.AppendLine($"DESCRIÇÃO: {(string.IsNullOrWhiteSpace(projectContext.Description) ? "Nenhuma descrição informada." : projectContext.Description)}");
+
+        if (projectContext.Items.Count == 0)
         {
-            sb.AppendLine("Nenhum contexto prévio registrado.");
+            sb.AppendLine();
+            sb.AppendLine("Nenhum contexto técnico adicional registrado.");
             return;
         }
 
-        var grouped = projectContext.GroupBy(c => c.Part);
+        var grouped = projectContext.Items.GroupBy(c => c.Part);
         foreach (var group in grouped)
         {
             sb.AppendLine();
@@ -305,7 +310,7 @@ public class IaService : IIaService
         return trimmed;
     }
 
-    private static string BuildOnboardingUserPrompt(string projectName, ProjectScope scope)
+    private static string BuildOnboardingUserPrompt(string projectName, ProjectScope scope, string? projectDescription)
     {
         var sb = new StringBuilder();
         sb.AppendLine("=========================================");
@@ -313,6 +318,10 @@ public class IaService : IIaService
         sb.AppendLine("=========================================");
         sb.AppendLine($"NOME DO PROJETO: {projectName}");
         sb.AppendLine($"ESCOPO DO PROJETO: {scope}");
+        if (!string.IsNullOrWhiteSpace(projectDescription))
+        {
+            sb.AppendLine($"DESCRIÇÃO DO PROJETO: {projectDescription.Trim()}");
+        }
         return sb.ToString();
     }
 

@@ -115,4 +115,38 @@ public class ProjectTests
         project.UpdateScope(ProjectScope.Infra);
         Assert.Equal(ProjectScope.Infra, project.Scope);
     }
+
+    [Fact]
+    public void Project_Creation_WithDescription_ShouldTrimAndAssign()
+    {
+        var project = new Project("Sistema AIDA", ProjectScope.Backend, Guid.NewGuid(), "  Visão geral da plataforma  ");
+
+        Assert.Equal("Visão geral da plataforma", project.Description);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Project_Creation_WithNullOrWhitespaceDescription_ShouldSetNull(string? description)
+    {
+        var project = new Project("Sistema AIDA", ProjectScope.Backend, Guid.NewGuid(), description);
+
+        Assert.Null(project.Description);
+    }
+
+    [Fact]
+    public void Project_UpdateDescription_ShouldUpdateAndRefreshUpdatedAt()
+    {
+        var project = new Project("Sistema AIDA", ProjectScope.Backend, Guid.NewGuid());
+        var initialUpdatedAt = project.UpdatedAt;
+
+        project.UpdateDescription(" Nova descrição ");
+
+        Assert.Equal("Nova descrição", project.Description);
+        Assert.True(project.UpdatedAt >= initialUpdatedAt);
+
+        project.UpdateDescription("   ");
+        Assert.Null(project.Description);
+    }
 }

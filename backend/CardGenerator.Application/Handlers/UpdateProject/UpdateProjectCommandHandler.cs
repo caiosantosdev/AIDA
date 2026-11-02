@@ -26,6 +26,7 @@ public class UpdateProjectCommandHandler : IRequestHandler<UpdateProjectCommand,
 
         project.UpdateName(request.Name);
         project.UpdateScope(request.Scope);
+        project.UpdateDescription(request.Description);
 
         _projectRepository.Update(project);
         await _projectRepository.SaveChangesAsync(cancellationToken);
@@ -34,6 +35,7 @@ public class UpdateProjectCommandHandler : IRequestHandler<UpdateProjectCommand,
             project.Id,
             project.Name,
             project.Scope,
+            project.Description,
             project.UpdatedAt);
     }
 }

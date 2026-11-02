@@ -9,6 +9,7 @@ import type { ProjectDto } from '../types/api';
 const mockProject: ProjectDto = {
   id: 'proj-123',
   name: 'Projeto Teste',
+  description: 'Minha descrição de teste',
   scope: 2,
   chats: [],
   createdAt: '2026-09-29T10:00:00Z',
@@ -30,6 +31,8 @@ describe('EditProjectModal Component', () => {
 
     expect(html).toContain('Editar Projeto');
     expect(html).toContain('Nome do Projeto');
+    expect(html).toContain('Descrição do Projeto');
+    expect(html).toContain('Minha descrição de teste');
     expect(html).toContain('Escopo Técnico');
     expect(html).toContain('Projeto Teste');
     expect(html).toContain('Salvar Alterações');

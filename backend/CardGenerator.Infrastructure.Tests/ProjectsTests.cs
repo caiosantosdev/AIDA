@@ -145,7 +145,7 @@ public class ProjectsTests
     {
         // Arrange
         var command = new CreateProjectCommand("Novo Projeto", ProjectScope.Backend);
-        var resultDto = new CreateProjectResult(Guid.NewGuid(), "Novo Projeto", ProjectScope.Backend, Guid.NewGuid(), DateTime.UtcNow);
+        var resultDto = new CreateProjectResult(Guid.NewGuid(), "Novo Projeto", ProjectScope.Backend, null, Guid.NewGuid(), DateTime.UtcNow);
         var fakeMediator = new FakeMediator(createProjectResponse: resultDto);
         var controller = new ProjectsController(fakeMediator);
 
@@ -227,7 +227,7 @@ public class ProjectsTests
         // Arrange
         var projects = new List<CardGenerator.Application.Queries.GetProjects.ProjectListItemDto>
         {
-            new(Guid.NewGuid(), "Projeto 1", ProjectScope.Frontend, new(), DateTime.UtcNow, DateTime.UtcNow)
+            new(Guid.NewGuid(), "Projeto 1", ProjectScope.Frontend, null, new(), DateTime.UtcNow, DateTime.UtcNow)
         };
         var fakeMediator = new FakeMediator(projectsResponse: projects);
         var controller = new ProjectsController(fakeMediator);
@@ -330,7 +330,7 @@ public class ProjectsTests
     {
         // Arrange
         var projectId = Guid.NewGuid();
-        var updateResult = new CardGenerator.Application.Commands.UpdateProject.UpdateProjectResult(projectId, "Atualizado", ProjectScope.Backend, DateTime.UtcNow);
+        var updateResult = new CardGenerator.Application.Commands.UpdateProject.UpdateProjectResult(projectId, "Atualizado", ProjectScope.Backend, null, DateTime.UtcNow);
         var fakeMediator = new FakeMediator(updateProjectResponse: updateResult);
         var controller = new ProjectsController(fakeMediator);
 
@@ -461,8 +461,8 @@ public class ProjectsTests
 
     private sealed class ThrowingIaService : IIaService
     {
-        public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(string userInput, IReadOnlyList<ProjectContextItem> projectContext, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(string projectName, ProjectScope scope, CancellationToken cancellationToken = default) => throw new IaException("Simulated AI Failure");
-        public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(string userInput, IReadOnlyList<ProjectContextItem> projectContext, IReadOnlyList<GrillMeAnswer> answeredQuestions, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<GrillMeResult> GenerateGrillMeQuestionsAsync(string userInput, ProjectContext projectContext, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<OnboardingQuestionSeed>> GenerateOnboardingQuestionsAsync(string projectName, ProjectScope scope, string? projectDescription = null, CancellationToken cancellationToken = default) => throw new IaException("Simulated AI Failure");
+        public Task<IReadOnlyList<TicketDraftSeed>> GenerateTicketDraftsAsync(string userInput, ProjectContext projectContext, IReadOnlyList<GrillMeAnswer> answeredQuestions, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 }

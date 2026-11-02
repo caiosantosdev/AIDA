@@ -75,6 +75,16 @@ describe('projectStore', () => {
     expect(updated.scope).toBe(2);
   });
 
+  it('updates project description via updateProject', () => {
+    const p1: ProjectDto = { id: '1', name: 'Original', scope: 1, description: 'Inicial', chats: [] };
+    useProjectStore.getState().setProjects([p1]);
+
+    useProjectStore.getState().updateProject('1', 'Original', 1, 'Nova Descrição');
+
+    const updated = useProjectStore.getState().projects[0];
+    expect(updated.description).toBe('Nova Descrição');
+  });
+
   it('removes project and resets selectedProjectId if active via removeProject', () => {
     const p1: ProjectDto = { id: '1', name: 'Projeto 1', scope: 1, chats: [] };
     const p2: ProjectDto = { id: '2', name: 'Projeto 2', scope: 2, chats: [] };

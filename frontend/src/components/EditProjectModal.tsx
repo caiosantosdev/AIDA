@@ -18,16 +18,17 @@ interface EditProjectModalProps {
   open: boolean;
   project: ProjectDto | null;
   onClose: () => void;
-  onSuccess: (updated: { id: string; name: string; scope: number }) => void;
+  onSuccess: (updated: { id: string; name: string; scope: number; description?: string | null }) => void;
 }
 
 const EditProjectModalContent: React.FC<{
   open: boolean;
   project: ProjectDto;
   onClose: () => void;
-  onSuccess: (updated: { id: string; name: string; scope: number }) => void;
+  onSuccess: (updated: { id: string; name: string; scope: number; description?: string | null }) => void;
 }> = ({ open, project, onClose, onSuccess }) => {
   const [name, setName] = useState(project.name);
+  const [description, setDescription] = useState(project.description || '');
   const [scope, setScope] = useState<number>(project.scope);
   const [scopes, setScopes] = useState<ProjectScopeDto[]>([]);
   const [loadingScopes, setLoadingScopes] = useState(true);
@@ -57,7 +58,9 @@ const EditProjectModalContent: React.FC<{
   }, []);
 
   const hasChanges =
-    name.trim() !== project.name || scope !== project.scope;
+    name.trim() !== project.name ||
+    scope !== project.scope ||
+    description.trim() !== (project.description || '');
 
   const isSubmitDisabled =
     submitting || loadingScopes || !name.trim() || !hasChanges;
@@ -72,11 +75,13 @@ const EditProjectModalContent: React.FC<{
       const updated = await updateProject(project.id, {
         name: name.trim(),
         scope,
+        description: description.trim() || undefined,
       });
       onSuccess({
         id: updated.id,
         name: updated.name,
         scope: updated.scope,
+        description: updated.description,
       });
       onClose();
     } catch (err: unknown) {
@@ -103,6 +108,18 @@ const EditProjectModalContent: React.FC<{
               disabled={submitting}
               autoFocus
               slotProps={{ htmlInput: { 'data-testid': 'edit-project-name-input' } }}
+            />
+
+            <TextField
+              label="Descrição do Projeto"
+              placeholder="Descreva o objetivo do projeto, contexto de negócio ou visão geral do produto..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              fullWidth
+              multiline
+              rows={4}
+              disabled={submitting}
+              slotProps={{ htmlInput: { 'data-testid': 'edit-project-description-input' } }}
             />
 
             <TextField
@@ -160,7 +177,7 @@ const EditProjectModal: React.FC<EditProjectModalProps> = (props) => {
   if (!props.open || !props.project) return null;
   return (
     <EditProjectModalContent
-      key={`${props.project.id}-${props.project.name}-${props.project.scope}`}
+      key={`${props.project.id}-${props.project.name}-${props.project.scope}-${props.project.description || ''}`}
       {...props}
       project={props.project}
     />

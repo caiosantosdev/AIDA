@@ -26,6 +26,7 @@ const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   onSuccess,
 }) => {
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [scope, setScope] = useState<number>(1); // Default to Frontend (1)
   const [scopes, setScopes] = useState<ProjectScopeDto[]>([]);
   const [loadingScopes, setLoadingScopes] = useState(false);
@@ -33,7 +34,12 @@ const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setName('');
+      setDescription('');
+      setError(null);
+      return;
+    }
     let isMounted = true;
     getProjectScopes()
       .then((data) => {
@@ -71,6 +77,7 @@ const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       const created = await createProject({
         name: name.trim(),
         scope,
+        description: description.trim() || undefined,
       });
       onSuccess(created);
       onClose();
@@ -99,6 +106,18 @@ const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               disabled={submitting}
               autoFocus
               slotProps={{ htmlInput: { 'data-testid': 'project-name-input' } }}
+            />
+
+            <TextField
+              label="Descrição do Projeto"
+              placeholder="Descreva o objetivo do projeto, contexto de negócio ou visão geral do produto..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              fullWidth
+              multiline
+              rows={4}
+              disabled={submitting}
+              slotProps={{ htmlInput: { 'data-testid': 'project-description-input' } }}
             />
 
             <TextField

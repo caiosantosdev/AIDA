@@ -31,6 +31,15 @@ public class IaServiceTests
         }
     }
 
+    private static ProjectContext CreateTestContext(
+        IReadOnlyList<ProjectContextItem>? items = null,
+        string name = "Projeto Teste",
+        ProjectScope scope = ProjectScope.Backend,
+        string? description = "Descrição de teste do projeto")
+    {
+        return new ProjectContext(name, scope, description, items ?? new List<ProjectContextItem>());
+    }
+
     [Fact]
     public async Task IaService_ShouldComposePromptAndParseQuestions()
     {
@@ -58,7 +67,7 @@ public class IaServiceTests
             new(ProjectPart.Frontend, "Qual a lib visual?", "MUI v5")
         };
 
-        var result = await service.GenerateGrillMeQuestionsAsync("Criar botão de exportar", context);
+        var result = await service.GenerateGrillMeQuestionsAsync("Criar botão de exportar", CreateTestContext(context));
 
         Assert.NotNull(result);
         Assert.Single(result.Questions);
@@ -69,6 +78,8 @@ public class IaServiceTests
         // Verify prompt composition
         Assert.Contains(promptProvider.GetGrillMeInstruction(), fakeLlm.LastSystemPrompt);
         Assert.Contains("CONTEXTO DO PROJETO", fakeLlm.LastUserPrompt);
+        Assert.Contains("PROJETO: Projeto Teste", fakeLlm.LastUserPrompt);
+        Assert.Contains("DESCRIÇÃO: Descrição de teste do projeto", fakeLlm.LastUserPrompt);
         Assert.Contains("[Backend]", fakeLlm.LastUserPrompt);
         Assert.Contains(".NET 10", fakeLlm.LastUserPrompt);
         Assert.Contains("[Frontend]", fakeLlm.LastUserPrompt);
@@ -85,7 +96,7 @@ public class IaServiceTests
         };
 
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>());
+        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext());
 
         Assert.Single(result.Questions);
         Assert.Equal("Pergunta 1", result.Questions[0].Text);
@@ -101,7 +112,7 @@ public class IaServiceTests
         };
 
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>());
+        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext());
 
         Assert.Equal(6, result.Questions.Count);
     }
@@ -115,7 +126,7 @@ public class IaServiceTests
         };
 
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>());
+        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext());
 
         Assert.Empty(result.Questions);
     }
@@ -126,7 +137,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ResponseToReturn = "   " };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext()));
     }
 
     [Fact]
@@ -135,7 +146,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ResponseToReturn = "not a json" };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext()));
     }
 
     [Fact]
@@ -144,7 +155,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ResponseToReturn = "{\"otherField\": 123}" };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext()));
     }
 
     [Fact]
@@ -156,7 +167,7 @@ public class IaServiceTests
         };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext()));
     }
 
     [Fact]
@@ -165,7 +176,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ExceptionToThrow = new HttpRequestException("Timeout") };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", new List<ProjectContextItem>()));
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext()));
         Assert.Contains("Timeout", ex.Message);
     }
 
@@ -206,7 +217,7 @@ public class IaServiceTests
             new("Qual o formato?", "PDF")
         };
 
-        var drafts = await service.GenerateTicketDraftsAsync("Demanda para exportar", context, answers);
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda para exportar", CreateTestContext(context), answers);
 
         Assert.Equal(2, drafts.Count);
         Assert.Equal(1, drafts[0].TicketNumber);
@@ -216,6 +227,8 @@ public class IaServiceTests
         // Verify prompt structure
         Assert.Contains(promptProvider.GetTicketInstruction(), fakeLlm.LastSystemPrompt);
         Assert.Contains("BLOCO 1: CONTEXTO GERAL DO PROJETO", fakeLlm.LastUserPrompt);
+        Assert.Contains("PROJETO: Projeto Teste", fakeLlm.LastUserPrompt);
+        Assert.Contains("DESCRIÇÃO: Descrição de teste do projeto", fakeLlm.LastUserPrompt);
         Assert.Contains("PostgreSQL", fakeLlm.LastUserPrompt);
         Assert.Contains("BLOCO 2: SOLICITAÇÃO ATUAL DO USUÁRIO", fakeLlm.LastUserPrompt);
         Assert.Contains("Demanda para exportar", fakeLlm.LastUserPrompt);
@@ -244,7 +257,7 @@ public class IaServiceTests
         };
 
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        await service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>());
+        await service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>());
 
         Assert.Contains("Nenhuma pergunta do Grill Me foi respondida pelo usuário.", fakeLlm.LastUserPrompt);
     }
@@ -258,7 +271,7 @@ public class IaServiceTests
         };
 
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
-        var drafts = await service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>());
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>());
 
         Assert.Single(drafts);
         Assert.Equal("T1", drafts[0].Title);
@@ -270,7 +283,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ResponseToReturn = "   " };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
     }
 
     [Fact]
@@ -279,7 +292,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ResponseToReturn = "not valid json" };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
     }
 
     [Fact]
@@ -288,7 +301,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ResponseToReturn = "{\"tickets\": []}" };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
     }
 
     [Fact]
@@ -300,7 +313,7 @@ public class IaServiceTests
         };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
     }
 
     [Fact]
@@ -312,7 +325,7 @@ public class IaServiceTests
         };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
         Assert.Contains("Bug", ex.Message);
     }
 
@@ -347,7 +360,7 @@ public class IaServiceTests
 
         var service = new IaService(promptProvider, fakeLlm);
 
-        var drafts = await service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>());
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>());
 
         Assert.Single(drafts);
         Assert.Equal(1, drafts[0].TicketNumber);
@@ -386,7 +399,7 @@ public class IaServiceTests
 
         var service = new IaService(promptProvider, fakeLlm);
 
-        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
         Assert.Contains("Spike", ex.Message);
     }
 
@@ -396,7 +409,7 @@ public class IaServiceTests
         var fakeLlm = new FakeLlmClient { ExceptionToThrow = new InvalidOperationException("API error") };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
-        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", new List<ProjectContextItem>(), new List<GrillMeAnswer>()));
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
         Assert.Contains("API error", ex.Message);
     }
 
@@ -426,7 +439,7 @@ public class IaServiceTests
         var promptProvider = new EmbeddedPromptProvider();
         var service = new IaService(promptProvider, fakeLlm);
 
-        var result = await service.GenerateOnboardingQuestionsAsync("Meu App", ProjectScope.Backend);
+        var result = await service.GenerateOnboardingQuestionsAsync("Meu App", ProjectScope.Backend, "App de gestão financeira");
 
         Assert.NotNull(result);
         Assert.Equal(2, result.Count);
@@ -443,6 +456,7 @@ public class IaServiceTests
         Assert.Contains("DADOS DO PROJETO PARA ONBOARDING", fakeLlm.LastUserPrompt);
         Assert.Contains("NOME DO PROJETO: Meu App", fakeLlm.LastUserPrompt);
         Assert.Contains("ESCOPO DO PROJETO: Backend", fakeLlm.LastUserPrompt);
+        Assert.Contains("DESCRIÇÃO DO PROJETO: App de gestão financeira", fakeLlm.LastUserPrompt);
     }
 
     [Fact]

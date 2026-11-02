@@ -116,12 +116,14 @@ export interface ProjectScopeDto {
 export interface CreateProjectRequest {
   name: string;
   scope: number;
+  description?: string | null;
 }
 
 export interface CreateProjectResponse {
   id: string;
   name: string;
   scope: number;
+  description?: string | null;
   onboardingSessionId: string;
   createdAt: string;
 }
@@ -136,6 +138,7 @@ export interface ProjectDto {
   id: string;
   name: string;
   scope: number;
+  description?: string | null;
   chats: ProjectChatDto[];
   createdAt?: string;
   updatedAt?: string;
@@ -144,12 +147,14 @@ export interface ProjectDto {
 export interface UpdateProjectRequest {
   name: string;
   scope: number;
+  description?: string | null;
 }
 
 export interface UpdateProjectResponse {
   id: string;
   name: string;
   scope: number;
+  description?: string | null;
   updatedAt: string;
 }
 
@@ -164,6 +169,7 @@ export interface OnboardingQuestionDto {
 export interface OnboardingSessionDto {
   id: string;
   projectId: string;
+  projectDescription?: string | null;
   isCompleted: boolean;
   completedAt: string | null;
   questions: OnboardingQuestionDto[];

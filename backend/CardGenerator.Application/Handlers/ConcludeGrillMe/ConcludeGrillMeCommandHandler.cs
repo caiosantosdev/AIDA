@@ -42,13 +42,19 @@ public class ConcludeGrillMeCommandHandler : IRequestHandler<ConcludeGrillMeComm
             .OrderByDescending(s => s.CompletedAt ?? s.CreatedAt)
             .FirstOrDefault();
 
-        var projectContext = completedSession != null
+        var projectContextItems = completedSession != null
             ? completedSession.Questions
                 .Where(q => !string.IsNullOrWhiteSpace(q.AnswerText))
                 .OrderBy(q => q.Order)
                 .Select(q => new ProjectContextItem(q.ProjectPart, q.QuestionText, q.AnswerText!.Trim()))
                 .ToList()
             : new List<ProjectContextItem>();
+
+        var projectContext = new ProjectContext(
+            project?.Name ?? string.Empty,
+            project?.Scope ?? CardGenerator.Domain.Enums.ProjectScope.Backend,
+            project?.Description,
+            projectContextItems);
 
         var answeredQuestions = new List<GrillMeAnswer>();
         var answersToApply = new List<(Guid QuestionId, string Answer)>();

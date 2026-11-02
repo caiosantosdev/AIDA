@@ -9,14 +9,17 @@ import {
   CircularProgress,
   Alert,
   Fade,
+  Snackbar,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
+import SaveIcon from '@mui/icons-material/SaveOutlined';
 import Sidebar from '../../components/Sidebar';
 import { PageContainer, PageMain, ContentContainer, PageTitle } from '../../styles/common.styles';
 import {
   OnboardingHeader,
+  DescriptionCard,
   QuestionCard,
   QuestionTitle,
   AnswerDisplay,
@@ -25,6 +28,7 @@ import {
   getProjectOnboarding,
   completeProjectOnboarding,
   updateQuestionAnswer,
+  updateProject,
 } from '../../services/api';
 import { useProjectStore } from '../../store/projectStore';
 import type { OnboardingSessionDto } from '../../types/api';
@@ -34,12 +38,47 @@ const Onboarding: React.FC = () => {
   const navigate = useNavigate();
   const projects = useProjectStore((s) => s.projects);
   const setSelectedProjectId = useProjectStore((s) => s.setSelectedProjectId);
+  const updateProjectInStore = useProjectStore((s) => s.updateProject);
 
   const project = projects.find((p) => p.id === projectId);
 
   const [session, setSession] = useState<OnboardingSessionDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Description state
+  const [projectDescription, setProjectDescription] = useState<string>('');
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [savingDescription, setSavingDescription] = useState(false);
+  const [descriptionSuccessSnackbar, setDescriptionSuccessSnackbar] = useState(false);
+
+  useEffect(() => {
+    if (project?.description !== undefined) {
+      setProjectDescription(project.description || '');
+    } else if (session?.projectDescription !== undefined) {
+      setProjectDescription(session.projectDescription || '');
+    }
+  }, [project?.description, session?.projectDescription]);
+
+  const handleSaveDescription = async () => {
+    if (!projectId || !project) return;
+    setSavingDescription(true);
+    try {
+      const updated = await updateProject(projectId, {
+        name: project.name,
+        scope: project.scope,
+        description: projectDescription.trim() || undefined,
+      });
+      updateProjectInStore(updated.id, updated.name, updated.scope, updated.description);
+      setProjectDescription(updated.description || '');
+      setIsEditingDescription(false);
+      setDescriptionSuccessSnackbar(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Erro ao salvar descrição do projeto.');
+    } finally {
+      setSavingDescription(false);
+    }
+  };
 
   // Wizard state (for uncompleted sessions)
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -216,6 +255,86 @@ const Onboarding: React.FC = () => {
                 </Alert>
               )}
 
+              {/* ── Project Description Section ── */}
+              <DescriptionCard data-testid="project-description-card">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                    Descrição do Projeto
+                  </Typography>
+                  {!isEditingDescription ? (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<EditIcon />}
+                      onClick={() => setIsEditingDescription(true)}
+                      data-testid="edit-description-btn"
+                      sx={{ textTransform: 'none' }}
+                    >
+                      {projectDescription ? 'Editar Descrição' : 'Adicionar Descrição'}
+                    </Button>
+                  ) : (
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      <Button
+                        size="small"
+                        color="inherit"
+                        disabled={savingDescription}
+                        onClick={() => {
+                          setProjectDescription(project?.description || session?.projectDescription || '');
+                          setIsEditingDescription(false);
+                        }}
+                        sx={{ textTransform: 'none' }}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="primary"
+                        disabled={savingDescription}
+                        onClick={handleSaveDescription}
+                        startIcon={savingDescription ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+                        data-testid="save-description-btn"
+                        sx={{ textTransform: 'none' }}
+                      >
+                        {savingDescription ? 'Salvando...' : 'Salvar'}
+                      </Button>
+                    </Box>
+                  )}
+                </Box>
+
+                {isEditingDescription ? (
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={4}
+                    value={projectDescription}
+                    onChange={(e) => setProjectDescription(e.target.value)}
+                    placeholder="Descreva o propósito do projeto, visão geral de produto e negócio..."
+                    disabled={savingDescription}
+                    autoFocus
+                    slotProps={{ htmlInput: { 'data-testid': 'onboarding-description-input' } }}
+                  />
+                ) : projectDescription ? (
+                  <Typography
+                    variant="body2"
+                    color="text.primary"
+                    sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}
+                    data-testid="onboarding-description-text"
+                  >
+                    {projectDescription}
+                  </Typography>
+                ) : (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ fontStyle: 'italic' }}
+                    data-testid="onboarding-description-empty"
+                  >
+                    Nenhuma descrição informada para este projeto. Clique em &quot;Adicionar Descrição&quot; para orientar a IA com mais precisão sobre o contexto de negócio.
+                  </Typography>
+                )}
+              </DescriptionCard>
+
               {session.isCompleted ? (
                 /* ── Mode 2: Review & Inline Edit ── */
                 <Box data-testid="review-mode-container">
@@ -369,6 +488,17 @@ const Onboarding: React.FC = () => {
               )}
             </>
           ) : null}
+
+          <Snackbar
+            open={descriptionSuccessSnackbar}
+            autoHideDuration={4000}
+            onClose={() => setDescriptionSuccessSnackbar(false)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          >
+            <Alert onClose={() => setDescriptionSuccessSnackbar(false)} severity="success" sx={{ width: '100%' }}>
+              Descrição do projeto atualizada com sucesso!
+            </Alert>
+          </Snackbar>
         </ContentContainer>
       </PageMain>
     </PageContainer>

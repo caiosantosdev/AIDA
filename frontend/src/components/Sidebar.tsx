@@ -466,7 +466,7 @@ const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarPro
         project={editModalProject}
         onClose={() => setEditModalProject(null)}
         onSuccess={(updated) => {
-          updateProjectInStore(updated.id, updated.name, updated.scope);
+          updateProjectInStore(updated.id, updated.name, updated.scope, updated.description);
         }}
       />
 

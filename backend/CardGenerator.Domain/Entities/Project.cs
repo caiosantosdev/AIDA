@@ -11,12 +11,13 @@ public class Project : AuditableEntity
 
     public string Name { get; private set; } = string.Empty;
     public ProjectScope Scope { get; private set; }
+    public string? Description { get; private set; }
     public Guid? OwnerId { get; private set; }
 
     public IReadOnlyCollection<OnboardingSession> OnboardingSessions => _onboardingSessions.AsReadOnly();
     public IReadOnlyCollection<Chat> Chats => _chats.AsReadOnly();
 
-    public Project(string name, ProjectScope scope, Guid ownerId) : base()
+    public Project(string name, ProjectScope scope, Guid ownerId, string? description = null) : base()
     {
         if (ownerId == Guid.Empty)
             throw new DomainException("O projeto precisa ter um dono.");
@@ -24,6 +25,7 @@ public class Project : AuditableEntity
         SetName(name);
         Scope = scope;
         OwnerId = ownerId;
+        SetDescription(description);
     }
 
     protected Project() : base()
@@ -39,6 +41,12 @@ public class Project : AuditableEntity
     public void UpdateScope(ProjectScope scope)
     {
         Scope = scope;
+        Touch();
+    }
+
+    public void UpdateDescription(string? description)
+    {
+        SetDescription(description);
         Touch();
     }
 
@@ -67,5 +75,10 @@ public class Project : AuditableEntity
             throw new DomainException("O nome do projeto não pode ser vazio.");
 
         Name = name.Trim();
+    }
+
+    private void SetDescription(string? description)
+    {
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
     }
 }

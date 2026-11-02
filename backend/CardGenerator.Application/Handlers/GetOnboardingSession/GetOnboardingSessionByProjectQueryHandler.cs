@@ -36,6 +36,7 @@ public class GetOnboardingSessionByProjectQueryHandler : IRequestHandler<GetOnbo
         return new OnboardingSessionDto(
             session.Id,
             session.ProjectId,
+            session.Project?.Description,
             session.IsCompleted,
             session.CompletedAt,
             questionsDto);

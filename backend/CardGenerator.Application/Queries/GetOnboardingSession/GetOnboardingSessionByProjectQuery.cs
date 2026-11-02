@@ -12,6 +12,7 @@ public record OnboardingQuestionDto(
 public record OnboardingSessionDto(
     Guid Id,
     Guid ProjectId,
+    string? ProjectDescription,
     bool IsCompleted,
     DateTime? CompletedAt,
     List<OnboardingQuestionDto> Questions);

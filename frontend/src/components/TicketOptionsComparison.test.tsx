@@ -39,4 +39,9 @@ describe('TicketOptionsComparison', () => {
     expect(html).toContain('Escolher Opção C');
     expect(html).toContain('Escolher Opção D');
   });
+
+  it('disables choose button when option text is empty or only whitespace', () => {
+    const html = render(['', '   ']);
+    expect(html).toContain('disabled');
+  });
 });

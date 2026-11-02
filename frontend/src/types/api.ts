@@ -197,8 +197,15 @@ export interface ChatTicketsResponse {
   chosenTickets: TicketDraftDto[];
 }
 
+export interface ChosenTicketDraftInput {
+  draftId: string;
+  title?: string;
+  content?: string;
+}
+
 export interface ChooseTicketDraftsRequest {
-  chosenDraftIds: string[];
+  chosenDraftIds?: string[];
+  chosenDrafts?: ChosenTicketDraftInput[];
 }
 
 export interface ChatGrillMeQuestionDto extends GrillMeQuestionDto {

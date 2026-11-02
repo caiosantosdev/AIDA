@@ -47,6 +47,35 @@ public class ChatTests
     }
 
     [Fact]
+    public async Task SelectTicketDrafts_WithEditedTitleAndContent_ShouldUpdateDraftAndPersist()
+    {
+        var projectId = Guid.NewGuid();
+        var chat = new Chat(projectId, "Minha Demanda");
+        var d1 = chat.AddTicketDraft(1, "Draft 1A", "Conteúdo 1A");
+        var d2 = chat.AddTicketDraft(1, "Draft 1B", "Conteúdo 1B");
+
+        var fakeChatRepo = new FakeChatRepository(new[] { chat });
+        var handler = new SelectTicketDraftsCommandHandler(fakeChatRepo, new FakeCurrentUser());
+
+        var items = new List<ChosenTicketDraftItem>
+        {
+            new(d1.Id, "Draft 1A Editado", "Conteúdo 1A Editado")
+        };
+        var command = new SelectTicketDraftsCommand(chat.Id, items);
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.True(d1.IsChosen);
+        Assert.False(d2.IsChosen);
+        Assert.Equal("Draft 1A Editado", d1.Title);
+        Assert.Equal("Conteúdo 1A Editado", d1.Content);
+        Assert.True(fakeChatRepo.SaveChangesCalled);
+
+        var chosen = Assert.Single(result.ChosenTickets);
+        Assert.Equal("Draft 1A Editado", chosen.Title);
+        Assert.Equal("Conteúdo 1A Editado", chosen.Content);
+    }
+
+    [Fact]
     public async Task GetChatTicketsQueryHandler_ShouldReturnDraftsAndFlagWhetherAllChosen()
     {
         var projectId = Guid.NewGuid();

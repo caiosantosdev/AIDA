@@ -62,6 +62,8 @@ export const ensureMockDom = (): void => {
 
   if (!g.document) {
     g.window = globalThis;
+    (globalThis as any).addEventListener = (globalThis as any).addEventListener || (() => {});
+    (globalThis as any).removeEventListener = (globalThis as any).removeEventListener || (() => {});
     g.HTMLIFrameElement = class {};
     g.document = {
       nodeType: 9,
@@ -72,6 +74,8 @@ export const ensureMockDom = (): void => {
       documentElement: makeEl('html'),
       head: makeEl('head'),
       body: makeEl('body'),
+      querySelector: () => null,
+      querySelectorAll: () => [],
       addEventListener: () => {},
       removeEventListener: () => {},
     };

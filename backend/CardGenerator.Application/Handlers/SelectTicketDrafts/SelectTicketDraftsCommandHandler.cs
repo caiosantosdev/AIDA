@@ -24,9 +24,9 @@ public class SelectTicketDraftsCommandHandler : IRequestHandler<SelectTicketDraf
         if (chat == null)
             throw new KeyNotFoundException($"Chat com Id '{request.ChatId}' não encontrado.");
 
-        foreach (var draftId in request.ChosenDraftIds)
+        foreach (var item in request.ChosenDrafts)
         {
-            chat.SelectTicketDraft(draftId);
+            chat.SelectTicketDraft(item.DraftId, item.Title, item.Content);
         }
 
         await _chatRepository.SaveChangesAsync(cancellationToken);

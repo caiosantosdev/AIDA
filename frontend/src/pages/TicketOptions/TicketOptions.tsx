@@ -11,7 +11,8 @@ import {
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
 import { useGrillMeFlow } from '../../hooks/useGrillMeFlow';
-import type { TicketDraftDto } from '../../types/api';
+import { parseTicketMarkdown } from '../../utils/ticketMarkdown';
+import type { TicketDraftDto, ChosenTicketDraftInput } from '../../types/api';
 import {
   PageContainer,
   PageMain,
@@ -59,7 +60,7 @@ const TicketOptions = () => {
     closeModal: handleCloseGrillMeModal,
   } = useGrillMeFlow({ chatId, onNavigate });
 
-  const [chosenDraftIds, setChosenDraftIds] = useState<string[]>([]);
+  const [chosenDrafts, setChosenDrafts] = useState<ChosenTicketDraftInput[]>([]);
 
   // Step counter
   const [currentStep, setCurrentStep] = useState(0);
@@ -123,10 +124,18 @@ const TicketOptions = () => {
   const handleChoose = async (markdown: string, selectedIndex: number) => {
     if (chatData) {
       const selectedDraft = currentDraftGroup[selectedIndex];
-      const newChosenIds = selectedDraft ? [...chosenDraftIds, selectedDraft.id] : chosenDraftIds;
+      if (!selectedDraft) return;
+
+      const { title, content } = parseTicketMarkdown(markdown);
+      const chosenItem: ChosenTicketDraftInput = {
+        draftId: selectedDraft.id,
+        title,
+        content,
+      };
+      const newChosenDrafts = [...chosenDrafts, chosenItem];
 
       if (!isLastStep) {
-        setChosenDraftIds(newChosenIds);
+        setChosenDrafts(newChosenDrafts);
         setCurrentStep((prev) => prev + 1);
         return;
       }
@@ -134,7 +143,7 @@ const TicketOptions = () => {
       setConfirming(true);
       setConfirmError(null);
       try {
-        await chooseTicketDrafts(chatData.chatId, newChosenIds);
+        await chooseTicketDrafts(chatData.chatId, newChosenDrafts);
         navigate(`/ticket-result?chatId=${chatData.chatId}`);
       } catch (err: unknown) {
         setConfirmError(err instanceof Error ? err.message : 'Erro ao confirmar escolhas de ticket.');

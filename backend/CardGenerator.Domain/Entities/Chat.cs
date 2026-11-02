@@ -50,10 +50,17 @@ public class Chat : AuditableEntity
         return question;
     }
 
-    public void SelectTicketDraft(Guid ticketDraftId)
+    public void SelectTicketDraft(Guid ticketDraftId, string? title = null, string? content = null)
     {
         var draftToSelect = _ticketDrafts.FirstOrDefault(d => d.Id == ticketDraftId)
             ?? throw new DomainException("Rascunho de ticket não encontrado neste chat.");
+
+        if (title != null || content != null)
+        {
+            var newTitle = title ?? draftToSelect.Title;
+            var newContent = content ?? draftToSelect.Content;
+            draftToSelect.UpdateContent(newTitle, newContent);
+        }
 
         foreach (var draft in _ticketDrafts.Where(d => d.TicketNumber == draftToSelect.TicketNumber && d.Id != ticketDraftId))
         {

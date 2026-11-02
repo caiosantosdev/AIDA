@@ -53,15 +53,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Llm:Provider"] = "Mock"
             };
 
-            if (RegistrationKey != null)
-            {
-                settings["Auth:RegistrationKey"] = RegistrationKey;
-            }
-
-            if (JwtSecret != null)
-            {
-                settings["Auth:JwtSecret"] = JwtSecret;
-            }
+            settings["Auth:RegistrationKey"] = RegistrationKey ?? "";
+            settings["Auth:JwtSecret"] = JwtSecret ?? "";
 
             config.AddInMemoryCollection(settings);
         });

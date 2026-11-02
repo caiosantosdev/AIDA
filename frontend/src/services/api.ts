@@ -280,11 +280,16 @@ export const getChatTickets = async (
 
 export const chooseTicketDrafts = async (
   chatId: string,
-  chosenDraftIds: string[]
+  chosenDrafts: string[] | import('../types/api').ChosenTicketDraftInput[]
 ): Promise<import('../types/api').ChatTicketsResponse> => {
+  const isIdArray = chosenDrafts.length > 0 && typeof chosenDrafts[0] === 'string';
+  const body = isIdArray
+    ? { chosenDraftIds: chosenDrafts as string[] }
+    : { chosenDrafts: chosenDrafts as import('../types/api').ChosenTicketDraftInput[] };
+
   return request<import('../types/api').ChatTicketsResponse>(`/chats/${chatId}/ticket-drafts/choose`, {
     method: 'PUT',
-    body: { chosenDraftIds },
+    body,
   });
 };
 

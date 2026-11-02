@@ -76,14 +76,33 @@ public class ChatsController : ControllerBase
         }
     }
 
-    public record ChooseTicketDraftsRequest(List<Guid> ChosenDraftIds);
+    public record ChosenTicketDraftInput(Guid DraftId, string? Title = null, string? Content = null);
+    public record ChooseTicketDraftsRequest(List<Guid>? ChosenDraftIds = null, List<ChosenTicketDraftInput>? ChosenDrafts = null);
 
     [HttpPut("{id:guid}/ticket-drafts/choose")]
     public async Task<IActionResult> ChooseDrafts(Guid id, [FromBody] ChooseTicketDraftsRequest request)
     {
         try
         {
-            var result = await _mediator.Send(new SelectTicketDraftsCommand(id, request.ChosenDraftIds));
+            List<ChosenTicketDraftItem> items;
+            if (request.ChosenDrafts != null && request.ChosenDrafts.Count > 0)
+            {
+                items = request.ChosenDrafts
+                    .Select(d => new ChosenTicketDraftItem(d.DraftId, d.Title, d.Content))
+                    .ToList();
+            }
+            else if (request.ChosenDraftIds != null)
+            {
+                items = request.ChosenDraftIds
+                    .Select(draftId => new ChosenTicketDraftItem(draftId))
+                    .ToList();
+            }
+            else
+            {
+                items = new List<ChosenTicketDraftItem>();
+            }
+
+            var result = await _mediator.Send(new SelectTicketDraftsCommand(id, items));
             return Ok(result);
         }
         catch (KeyNotFoundException ex)

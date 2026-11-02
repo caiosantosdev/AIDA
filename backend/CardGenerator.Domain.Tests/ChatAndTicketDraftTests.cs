@@ -312,4 +312,52 @@ public class ChatAndTicketDraftTests
             chat.DiscardUnansweredGrillMeQuestions());
         Assert.Equal("Este chat já teve os tickets gerados.", ex.Message);
     }
+
+    [Fact]
+    public void Chat_SelectTicketDraft_WithUpdatedTitleAndContent_ShouldUpdateDraftAndChoose()
+    {
+        // Arrange
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var option1 = chat.AddTicketDraft(1, "Opção 1A", "Conteúdo 1A");
+        var option2 = chat.AddTicketDraft(1, "Opção 1B", "Conteúdo 1B");
+
+        // Act
+        chat.SelectTicketDraft(option1.Id, "Novo Título 1A", "Novo Conteúdo 1A");
+
+        // Assert
+        Assert.True(option1.IsChosen);
+        Assert.False(option2.IsChosen);
+        Assert.Equal("Novo Título 1A", option1.Title);
+        Assert.Equal("Novo Conteúdo 1A", option1.Content);
+    }
+
+    [Theory]
+    [InlineData("", "Conteúdo Válido")]
+    [InlineData("   ", "Conteúdo Válido")]
+    public void Chat_SelectTicketDraft_WithInvalidTitle_ShouldThrowDomainException(string invalidTitle, string content)
+    {
+        // Arrange
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var draft = chat.AddTicketDraft(1, "Título Original", "Conteúdo Original");
+
+        // Act & Assert
+        var ex = Assert.Throws<DomainException>(() =>
+            chat.SelectTicketDraft(draft.Id, invalidTitle, content));
+        Assert.Equal("O título do ticket não pode ser vazio.", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("Título Válido", "")]
+    [InlineData("Título Válido", "   ")]
+    public void Chat_SelectTicketDraft_WithInvalidContent_ShouldThrowDomainException(string title, string invalidContent)
+    {
+        // Arrange
+        var chat = new Chat(Guid.NewGuid(), "Demanda");
+        var draft = chat.AddTicketDraft(1, "Título Original", "Conteúdo Original");
+
+        // Act & Assert
+        var ex = Assert.Throws<DomainException>(() =>
+            chat.SelectTicketDraft(draft.Id, title, invalidContent));
+        Assert.Equal("O conteúdo do ticket não pode ser vazio.", ex.Message);
+    }
 }

@@ -64,7 +64,7 @@ const TicketOptionsComparison = ({
                   variant="contained"
                   color="success"
                   size="large"
-                  disabled={loading}
+                  disabled={loading || !editedTickets[index]?.trim()}
                   startIcon={<CheckCircleIcon />}
                   onClick={() => onChoose(editedTickets[index], index)}
                 >

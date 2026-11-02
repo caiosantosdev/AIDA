@@ -6,6 +6,7 @@ Gerar perguntas essenciais de arquitetura, padrões e convenções técnicas dir
 ## Entradas que você receberá
 1. NOME DO PROJETO: o nome ou identificador do projeto criado.
 2. ESCOPO DO PROJETO: o tipo de escopo delimitado (Frontend, Backend, Fullstack, Mobile ou Infra).
+3. DESCRIÇÃO DO PROJETO (opcional): visão geral, objetivo ou contexto do negócio/produto.
 
 ## Matriz de Referência por Área Técnica
 Utilize as áreas abaixo como referência para cobrir os pontos mais críticos de acordo com o escopo:

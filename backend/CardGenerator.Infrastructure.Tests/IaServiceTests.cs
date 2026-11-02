@@ -321,12 +321,12 @@ public class IaServiceTests
     {
         var fakeLlm = new FakeLlmClient
         {
-            ResponseToReturn = "{\"tickets\": [{\"ticketNumber\": 1, \"title\": \"Bug Fix\", \"type\": \"Bug\", \"content\": \"C\"}]}"
+            ResponseToReturn = "{\"tickets\": [{\"ticketNumber\": 1, \"title\": \"Epic Title\", \"type\": \"Epic\", \"content\": \"C\"}]}"
         };
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
         var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
-        Assert.Contains("Bug", ex.Message);
+        Assert.Contains("Epic", ex.Message);
     }
 
     [Fact]
@@ -366,6 +366,35 @@ public class IaServiceTests
         Assert.Equal(1, drafts[0].TicketNumber);
         Assert.Equal("Correção de Bug Crítico", drafts[0].Title);
         Assert.Contains("**Tipo:** Bug", drafts[0].Content);
+    }
+
+    [Fact]
+    public async Task IaService_GenerateTicketDraftsAsync_WithDefaultConfiguration_ShouldAcceptAllFourTypes()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = """
+            {
+              "tickets": [
+                { "ticketNumber": 1, "title": "Feat 1", "type": "Feature", "content": "# [Feature] F" },
+                { "ticketNumber": 1, "title": "Feat 1 Var", "type": "Feature", "content": "# [Feature] F Var" },
+                { "ticketNumber": 2, "title": "Bug 1", "type": "Bug", "content": "# [Bug] B" },
+                { "ticketNumber": 2, "title": "Bug 1 Var", "type": "Bug", "content": "# [Bug] B Var" },
+                { "ticketNumber": 3, "title": "Spike 1", "type": "Spike", "content": "# [Spike] S" },
+                { "ticketNumber": 3, "title": "Spike 1 Var", "type": "Spike", "content": "# [Spike] S Var" },
+                { "ticketNumber": 4, "title": "Chore 1", "type": "Tarefa Técnica", "content": "# [Tarefa Técnica] T" },
+                { "ticketNumber": 4, "title": "Chore 1 Var", "type": "TechnicalTask", "content": "# [Tarefa Técnica] T Var" }
+              ]
+            }
+            """
+        };
+
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+        var drafts = await service.GenerateTicketDraftsAsync("Demanda ampla", CreateTestContext(), new List<GrillMeAnswer>());
+
+        Assert.Equal(8, drafts.Count);
+        Assert.Equal("Feat 1", drafts[0].Title);
+        Assert.Equal("Chore 1 Var", drafts[7].Title);
     }
 
     [Fact]

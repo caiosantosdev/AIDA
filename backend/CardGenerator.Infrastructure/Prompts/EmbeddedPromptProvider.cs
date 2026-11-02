@@ -54,6 +54,9 @@ public class EmbeddedPromptProvider : IPromptProvider
         if (sanitized.Count == 0)
         {
             sanitized.Add("Feature");
+            sanitized.Add("Bug");
+            sanitized.Add("Spike");
+            sanitized.Add("Tarefa Técnica");
         }
 
         _enabledTypes = sanitized.AsReadOnly();

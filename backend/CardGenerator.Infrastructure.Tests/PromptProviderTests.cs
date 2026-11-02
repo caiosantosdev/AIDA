@@ -77,7 +77,23 @@ public class PromptProviderTests
     }
 
     [Fact]
-    public void PromptProvider_ShouldFindEveryNewEmbeddedResource()
+    public void GetTicketInstruction_ShouldIncludeQualityRulesAndInvestCheck()
+    {
+        var provider = new EmbeddedPromptProvider();
+
+        var text = provider.GetTicketInstruction();
+
+        Assert.Contains("REGRA CRÍTICA", text);
+        Assert.Contains("sem trechos de código-fonte", text);
+        Assert.Contains("RN-xx", text);
+        Assert.Contains("Esquema do Cenário", text);
+        Assert.Contains("INVEST", text);
+        Assert.Contains("Proibição de Termos Vagos", text);
+        Assert.Contains("Variações Substantivas", text);
+    }
+
+    [Fact]
+    public void PromptProvider_ShouldFindEveryNewEmbeddedResourceWithRefinedSections()
     {
         var provider = new EmbeddedPromptProvider();
 
@@ -89,42 +105,85 @@ public class PromptProviderTests
         // Feature
         Assert.Contains("Template: Feature", feature);
         Assert.Contains("**Tipo:** Feature", feature);
+        Assert.Contains("**Dependências:**", feature);
         Assert.Contains("História do Usuário", feature);
+        Assert.Contains("Regras de Negócio", feature);
+        Assert.Contains("Fora do Escopo", feature);
         Assert.Contains("Critérios de Aceite (BDD - Gherkin)", feature);
+        Assert.Contains("Esquema do Cenário", feature);
+        Assert.Contains("Requisitos Não Funcionais", feature);
+        Assert.Contains("Notas Técnicas e Restrições", feature);
+        Assert.Contains("Premissas e Questões em Aberto", feature);
+        Assert.Contains("Definição de Pronto", feature);
         Assert.Contains("sem trechos de código-fonte", feature);
 
-        // Bug (current vs expected, repro steps, environment, acceptance criteria, no user story)
+        // Bug
         Assert.Contains("Template: Bug", bug);
         Assert.Contains("**Tipo:** Bug", bug);
+        Assert.Contains("**Dependências:**", bug);
         Assert.Contains("Comportamento Atual vs. Esperado", bug);
         Assert.Contains("Passos para Reprodução", bug);
         Assert.Contains("Ambiente e Pré-condições", bug);
+        Assert.Contains("Severidade e Impacto", bug);
+        Assert.Contains("Frequência de Ocorrência", bug);
+        Assert.Contains("Evidências", bug);
+        Assert.Contains("Fora do Escopo", bug);
         Assert.Contains("Critérios de Aceite (BDD - Gherkin)", bug);
+        Assert.Contains("Premissas e Questões em Aberto", bug);
+        Assert.Contains("Definição de Pronto", bug);
         Assert.DoesNotContain("História do Usuário", bug);
         Assert.Contains("sem trechos de código-fonte", bug);
 
-        // Tarefa Técnica (refactor, chore, tech debt: motivation, scope, risks, acceptance criteria)
+        // Tarefa Técnica
         Assert.Contains("Template: Tarefa Técnica", tarefaTecnica);
         Assert.Contains("**Tipo:** Tarefa Técnica", tarefaTecnica);
+        Assert.Contains("**Dependências:**", tarefaTecnica);
         Assert.Contains("Motivação e Contexto", tarefaTecnica);
         Assert.Contains("Escopo e Entregáveis", tarefaTecnica);
         Assert.Contains("Riscos e Impactos", tarefaTecnica);
+        Assert.Contains("Estratégia de Validação", tarefaTecnica);
+        Assert.Contains("Plano de Rollback", tarefaTecnica);
+        Assert.Contains("Requisitos Não Funcionais", tarefaTecnica);
         Assert.Contains("Critérios de Aceite", tarefaTecnica);
+        Assert.Contains("Premissas e Questões em Aberto", tarefaTecnica);
+        Assert.Contains("Definição de Pronto", tarefaTecnica);
         Assert.Contains("sem trechos de código-fonte", tarefaTecnica);
 
-        // Spike (research question, timebox, expected output)
+        // Spike
         Assert.Contains("Template: Spike", spike);
         Assert.Contains("**Tipo:** Spike", spike);
+        Assert.Contains("**Dependências:**", spike);
         Assert.Contains("Pergunta de Pesquisa (Research Question)", spike);
         Assert.Contains("Timebox", spike);
+        Assert.Contains("Contexto e Motivação", spike);
+        Assert.Contains("Alternativas/Hipóteses a Avaliar", spike);
+        Assert.Contains("Decisão que este Spike Destrava", spike);
         Assert.Contains("Saída Esperada (Expected Output)", spike);
+        Assert.Contains("Premissas e Questões em Aberto", spike);
         Assert.Contains("sem trechos de código-fonte", spike);
     }
 
     [Fact]
-    public void GetTicketInstruction_WithOnlyFeatureEnabled_ShouldNotContainBugTemplateText()
+    public void GetTicketInstruction_Default_ShouldIncludeAllFourTemplatesAndEnabledTypes()
     {
-        var provider = new EmbeddedPromptProvider(); // Defaults to ["Feature"]
+        var provider = new EmbeddedPromptProvider();
+
+        var text = provider.GetTicketInstruction();
+
+        Assert.Contains("- Feature", text);
+        Assert.Contains("- Bug", text);
+        Assert.Contains("- Spike", text);
+        Assert.Contains("- Tarefa Técnica", text);
+        Assert.Contains("Template: Feature", text);
+        Assert.Contains("Template: Bug", text);
+        Assert.Contains("Template: Spike", text);
+        Assert.Contains("Template: Tarefa Técnica", text);
+    }
+
+    [Fact]
+    public void GetTicketInstruction_WithOnlyFeatureEnabledExplicitly_ShouldNotContainBugTemplateText()
+    {
+        var provider = new EmbeddedPromptProvider(new[] { "Feature" });
 
         var text = provider.GetTicketInstruction();
 

@@ -353,15 +353,14 @@ public class ChatGrillMeTests
               "tickets": [
                 {
                   "ticketNumber": 1,
-                  "title": "Bug inesperado",
-                  "type": "Bug",
-                  "content": "# [Bug] Bug inesperado\n\n**Tipo:** Bug\n"
+                  "title": "Tipo desabilitado ou invalido",
+                  "type": "Epic",
+                  "content": "# [Epic] Inesperado\n\n**Tipo:** Epic\n"
                 }
               ]
             }
             """
         };
-        // Default prompt provider has only Feature enabled
         var iaService = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
         var handler = new ConcludeGrillMeCommandHandler(fakeChatRepo, fakeProjRepo, iaService, new FakeCurrentUser());
@@ -370,7 +369,7 @@ public class ChatGrillMeTests
         var command = new ConcludeGrillMeCommand(chat.Id, answers);
 
         var ex = await Assert.ThrowsAsync<IaException>(() => handler.Handle(command, CancellationToken.None));
-        Assert.Contains("Bug", ex.Message);
+        Assert.Contains("Epic", ex.Message);
 
         // Verification: SaveChanges was NEVER called
         Assert.Equal(0, fakeChatRepo.SaveChangesCallCount);

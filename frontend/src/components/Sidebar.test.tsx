@@ -30,7 +30,7 @@ describe('Sidebar Component', () => {
     expect(html).toContain('title="Criar Novo Projeto"');
   });
 
-  it('renders empty projects message by default', () => {
+  it('renders empty projects message by default and does not render history section', () => {
     const html = renderToString(
       <MemoryRouter>
         <ThemeProvider theme={theme}>
@@ -40,7 +40,8 @@ describe('Sidebar Component', () => {
     );
 
     expect(html).toContain('Nenhum projeto cadastrado.');
-    expect(html).toContain('Histórico');
+    expect(html).not.toContain('Histórico');
+    expect(html).not.toContain('Seus tickets gerados aparecerão aqui.');
   });
 
   it('renders system title AIDA with increased font size (h4) and does not render Recuperação de Contexto', () => {

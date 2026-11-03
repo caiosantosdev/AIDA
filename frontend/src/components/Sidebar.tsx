@@ -12,8 +12,7 @@ import {
   MenuItem,
   ListItemIcon,
 } from '@mui/material';
-import { useNavigate, useLocation } from 'react-router-dom';
-import HistoryIcon from '@mui/icons-material/History';
+import { useNavigate } from 'react-router-dom';
 import AddIcon from '@mui/icons-material/Add';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -23,7 +22,6 @@ import MoreVertIcon from '@mui/icons-material/MoreVertOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import { useTicketHistoryStore } from '../store/ticketHistoryStore';
 import { useProjectStore } from '../store/projectStore';
 import { getProjects, deleteProject, getChatTickets, logout } from '../services/api';
 import { getUserEmail } from '../services/auth';
@@ -44,8 +42,6 @@ export interface SidebarProps {
 
 const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarProps = {}) => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const sessions = useTicketHistoryStore((s) => s.sessions);
   const storeProjects = useProjectStore((s) => s.projects);
   const projects = propProjects ?? storeProjects;
   const setProjects = useProjectStore((s) => s.setProjects);
@@ -150,12 +146,12 @@ const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarPro
         <Typography
           variant="caption"
           data-testid="no-projects-text"
-          sx={{ color: 'text.secondary', px: 0.5, py: 0.5, lineHeight: 1.6, display: 'block' }}
+          sx={{ color: 'text.secondary', px: 0.5, py: 0.5, lineHeight: 1.6, display: 'block', flexGrow: 1 }}
         >
           Nenhum projeto cadastrado.
         </Typography>
       ) : (
-        <List disablePadding sx={{ maxHeight: 220, overflowY: 'auto', mx: -0.5, mb: 1 }}>
+        <List disablePadding sx={{ flexGrow: 1, overflowY: 'auto', mx: -0.5, mb: 1 }}>
           {projects.map((proj) => {
             const isExpanded = Boolean(expandedProjects[proj.id]);
             const isSelected = selectedProjectId === proj.id;
@@ -296,57 +292,8 @@ const Sidebar = ({ initialExpandedProjects, projects: propProjects }: SidebarPro
         </List>
       )}
 
-      {/* ── History section ── */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1, px: 0.5, mt: 1 }}>
-        <HistoryIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-          Histórico
-        </Typography>
-      </Box>
-
-      {sessions.length === 0 ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary', px: 0.5, lineHeight: 1.6 }}>
-          Seus tickets gerados aparecerão aqui.
-        </Typography>
-      ) : (
-        <List
-          disablePadding
-          sx={{ flexGrow: 1, overflowY: 'auto', mx: -0.5 }}
-        >
-          {sessions.map((session) => (
-            <ListItemButton
-              key={session.id}
-              onClick={() => navigate('/ticket-result', { state: { sessionId: session.id } })}
-              selected={
-                location.pathname === '/ticket-result' &&
-                (location.state as { sessionId?: string } | null)?.sessionId === session.id
-              }
-              sx={{
-                borderRadius: 1,
-                py: 0.75,
-                px: 1,
-              }}
-            >
-              <ListItemText
-                primary={session.title}
-                slotProps={{
-                  primary: {
-                    sx: {
-                      fontSize: '0.8rem',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    },
-                  },
-                }}
-              />
-            </ListItemButton>
-          ))}
-        </List>
-      )}
-
       {/* ── Footer ── */}
-      <Box sx={{ flexShrink: 0 }}>
+      <Box sx={{ flexShrink: 0, mt: 'auto' }}>
         <Divider sx={{ my: 2 }} />
         {userEmail && (
           <SidebarUserSection>

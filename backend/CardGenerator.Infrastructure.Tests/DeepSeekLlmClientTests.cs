@@ -66,6 +66,7 @@ public class DeepSeekLlmClientTests
         Assert.Equal("deepseek-chat", root.GetProperty("model").GetString());
         Assert.Equal(0.2, root.GetProperty("temperature").GetDouble());
         Assert.Equal("json_object", root.GetProperty("response_format").GetProperty("type").GetString());
+        Assert.Equal(8192, root.GetProperty("max_tokens").GetInt32());
 
         var messages = root.GetProperty("messages");
         Assert.Equal(2, messages.GetArrayLength());
@@ -73,6 +74,20 @@ public class DeepSeekLlmClientTests
         Assert.Equal("System instruction", messages[0].GetProperty("content").GetString());
         Assert.Equal("user", messages[1].GetProperty("role").GetString());
         Assert.Equal("User query", messages[1].GetProperty("content").GetString());
+    }
+
+    [Fact]
+    public async Task CompleteAsync_WhenFinishReasonIsLength_ShouldThrowTruncationIaException()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(HttpStatusCode.OK, """
+        {"choices":[{"index":0,"message":{"role":"assistant","content":"{\"tickets\": [{\"title\": \"abc"},"finish_reason":"length"}]}
+        """);
+        var client = new DeepSeekLlmClient(new HttpClient(handler), new LlmOptions { ApiKey = "sk-test", Model = "deepseek-chat" });
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => client.CompleteAsync("s", "u"));
+
+        Assert.Contains("truncada", ex.Message);
     }
 
     [Fact]

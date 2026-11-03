@@ -31,6 +31,20 @@ public class IaServiceTests
         }
     }
 
+    private class SequenceLlmClient : ILlmClient
+    {
+        private readonly Queue<string> _responses;
+        public int Calls { get; private set; }
+
+        public SequenceLlmClient(params string[] responses) => _responses = new Queue<string>(responses);
+
+        public Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(_responses.Count > 0 ? _responses.Dequeue() : "");
+        }
+    }
+
     private static ProjectContext CreateTestContext(
         IReadOnlyList<ProjectContextItem>? items = null,
         string name = "Projeto Teste",
@@ -183,6 +197,44 @@ public class IaServiceTests
         var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
 
         await Assert.ThrowsAsync<IaException>(() => service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext()));
+    }
+
+    [Fact]
+    public async Task IaService_ShouldRetryOnce_WhenFirstResponseIsInvalidJson()
+    {
+        var fakeLlm = new SequenceLlmClient("{\"questions\": [{\"text\": \"Trunc", "{\"questions\": [{\"text\": \"Pergunta?\", \"reason\": \"r\", \"suggestedAnswer\": null}]}");
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var result = await service.GenerateGrillMeRound2QuestionsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>());
+
+        Assert.Single(result.Questions);
+        Assert.Equal(2, fakeLlm.Calls);
+    }
+
+    [Fact]
+    public async Task IaService_ShouldThrowIaException_AfterAllAttemptsReturnInvalidJson()
+    {
+        var fakeLlm = new SequenceLlmClient("not json", "still not json");
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var ex = await Assert.ThrowsAsync<IaException>(() => service.GenerateTicketDraftsAsync("Demanda", CreateTestContext(), new List<GrillMeAnswer>()));
+
+        Assert.Contains("JSON inválido", ex.Message);
+        Assert.Equal(2, fakeLlm.Calls);
+    }
+
+    [Fact]
+    public async Task IaService_ShouldIgnoreTextAroundJsonObject()
+    {
+        var fakeLlm = new FakeLlmClient
+        {
+            ResponseToReturn = "Aqui está o resultado:\n{\"questions\": [{\"text\": \"P?\", \"reason\": \"r\"}]}\nEspero ter ajudado."
+        };
+        var service = new IaService(new EmbeddedPromptProvider(), fakeLlm);
+
+        var result = await service.GenerateGrillMeQuestionsAsync("Demanda", CreateTestContext());
+
+        Assert.Single(result.Questions);
     }
 
     [Fact]

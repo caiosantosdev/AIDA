@@ -9,6 +9,9 @@ public class LlmOptions
     public string? ApiKey { get; set; }
     public string? BaseUrl { get; set; } = "https://api.deepseek.com";
     public int TimeoutSeconds { get; set; } = 60;
+
+    /// <summary>Limite de tokens de saída. DeepSeek (deepseek-chat) aceita no máximo 8192.</summary>
+    public int MaxTokens { get; set; } = 8192;
     public int RetryAttempts { get; set; } = 3;
     public int InitialRetryDelayMs { get; set; } = 1000;
 

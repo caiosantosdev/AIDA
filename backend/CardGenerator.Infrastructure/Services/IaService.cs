@@ -4,6 +4,7 @@ using CardGenerator.Domain.Enums;
 using CardGenerator.Domain.Exceptions;
 using CardGenerator.Domain.Interfaces;
 using CardGenerator.Infrastructure.Llm;
+using Microsoft.Extensions.Logging;
 
 namespace CardGenerator.Infrastructure.Services;
 
@@ -12,14 +13,26 @@ public class IaService : IIaService
     private readonly IPromptProvider _promptProvider;
     private readonly ILlmClient _llmClient;
     private readonly IReadOnlyList<string> _enabledTypes;
+    private readonly ILogger<IaService>? _logger;
+
+    private const int MaxJsonAttempts = 2;
+
+    private static readonly JsonSerializerOptions LlmJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        AllowTrailingCommas = true,
+        ReadCommentHandling = JsonCommentHandling.Skip
+    };
 
     public IaService(
         IPromptProvider promptProvider,
         ILlmClient llmClient,
-        CardGenerator.Infrastructure.Configuration.TicketOptions? ticketOptions = null)
+        CardGenerator.Infrastructure.Configuration.TicketOptions? ticketOptions = null,
+        ILogger<IaService>? logger = null)
     {
         _promptProvider = promptProvider;
         _llmClient = llmClient;
+        _logger = logger;
         _enabledTypes = ticketOptions?.EnabledTypes != null && ticketOptions.EnabledTypes.Count > 0
             ? ticketOptions.EnabledTypes
             : promptProvider.GetEnabledTicketTypes();
@@ -52,33 +65,7 @@ public class IaService : IIaService
         int maxQuestions,
         CancellationToken cancellationToken)
     {
-        string rawResponse;
-        try
-        {
-            rawResponse = await _llmClient.CompleteAsync(systemPrompt, userPrompt, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            throw new IaException($"Falha na comunicação com o serviço de IA: {ex.Message}", ex);
-        }
-
-        if (string.IsNullOrWhiteSpace(rawResponse))
-            throw new IaException("O serviço de IA retornou uma resposta vazia.");
-
-        var cleanJson = ExtractJson(rawResponse);
-
-        LlmGrillMeResponse? parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize<LlmGrillMeResponse>(cleanJson, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-        }
-        catch (Exception ex)
-        {
-            throw new IaException("O serviço de IA retornou um formato JSON inválido.", ex);
-        }
+        var parsed = await CompleteJsonAsync<LlmGrillMeResponse>(systemPrompt, userPrompt, cancellationToken);
 
         if (parsed?.Questions == null)
             throw new IaException("A resposta do serviço de IA não contém os campos obrigatórios.");
@@ -107,33 +94,7 @@ public class IaService : IIaService
         var systemPrompt = _promptProvider.GetOnboardingInstruction();
         var userPrompt = BuildOnboardingUserPrompt(projectName, scope, projectDescription);
 
-        string rawResponse;
-        try
-        {
-            rawResponse = await _llmClient.CompleteAsync(systemPrompt, userPrompt, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            throw new IaException($"Falha na comunicação com o serviço de IA: {ex.Message}", ex);
-        }
-
-        if (string.IsNullOrWhiteSpace(rawResponse))
-            throw new IaException("O serviço de IA retornou uma resposta vazia.");
-
-        var cleanJson = ExtractJson(rawResponse);
-
-        LlmOnboardingResponse? parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize<LlmOnboardingResponse>(cleanJson, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-        }
-        catch (Exception ex)
-        {
-            throw new IaException("O serviço de IA retornou um formato JSON inválido.", ex);
-        }
+        var parsed = await CompleteJsonAsync<LlmOnboardingResponse>(systemPrompt, userPrompt, cancellationToken);
 
         if (parsed?.Questions == null || parsed.Questions.Count == 0)
             throw new IaException("A resposta do serviço de IA não contém perguntas de onboarding.");
@@ -168,33 +129,7 @@ public class IaService : IIaService
         var systemPrompt = _promptProvider.GetTicketInstruction();
         var userPrompt = BuildTicketUserPrompt(userInput, projectContext, answeredQuestions);
 
-        string rawResponse;
-        try
-        {
-            rawResponse = await _llmClient.CompleteAsync(systemPrompt, userPrompt, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            throw new IaException($"Falha na comunicação com o serviço de IA: {ex.Message}", ex);
-        }
-
-        if (string.IsNullOrWhiteSpace(rawResponse))
-            throw new IaException("O serviço de IA retornou uma resposta vazia.");
-
-        var cleanJson = ExtractJson(rawResponse);
-
-        LlmTicketsResponse? parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize<LlmTicketsResponse>(cleanJson, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-        }
-        catch (Exception ex)
-        {
-            throw new IaException("O serviço de IA retornou um formato JSON inválido.", ex);
-        }
+        var parsed = await CompleteJsonAsync<LlmTicketsResponse>(systemPrompt, userPrompt, cancellationToken);
 
         if (parsed?.Tickets == null || parsed.Tickets.Count == 0)
             throw new IaException("A resposta do serviço de IA não contém os campos obrigatórios.");
@@ -349,6 +284,62 @@ public class IaService : IIaService
         }
     }
 
+    /// <summary>
+    /// Chama a LLM e desserializa a resposta como JSON. Como a saída de LLMs é não determinística
+    /// (truncamento, texto extra, tipos divergentes), tenta novamente uma vez antes de falhar.
+    /// </summary>
+    private async Task<T> CompleteJsonAsync<T>(string systemPrompt, string userPrompt, CancellationToken cancellationToken)
+        where T : class
+    {
+        IaException? lastFailure = null;
+
+        for (var attempt = 1; attempt <= MaxJsonAttempts; attempt++)
+        {
+            string rawResponse;
+            try
+            {
+                rawResponse = await _llmClient.CompleteAsync(systemPrompt, userPrompt, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                throw new IaException($"Falha na comunicação com o serviço de IA: {ex.Message}", ex);
+            }
+
+            if (string.IsNullOrWhiteSpace(rawResponse))
+            {
+                lastFailure = new IaException("O serviço de IA retornou uma resposta vazia.");
+                _logger?.LogWarning("Resposta vazia da LLM para {Target} (tentativa {Attempt}/{Max}).",
+                    typeof(T).Name, attempt, MaxJsonAttempts);
+                continue;
+            }
+
+            try
+            {
+                var parsed = JsonSerializer.Deserialize<T>(ExtractJson(rawResponse), LlmJsonOptions);
+                if (parsed != null)
+                    return parsed;
+
+                lastFailure = new IaException("O serviço de IA retornou um formato JSON inválido.");
+            }
+            catch (JsonException ex)
+            {
+                lastFailure = new IaException("O serviço de IA retornou um formato JSON inválido.", ex);
+                _logger?.LogWarning(ex,
+                    "JSON inválido da LLM para {Target} (tentativa {Attempt}/{Max}). Path: {Path}, Linha: {Line}, Posição: {Pos}. Tamanho: {Length} chars. Início: {Head} ... Fim: {Tail}",
+                    typeof(T).Name, attempt, MaxJsonAttempts, ex.Path, ex.LineNumber, ex.BytePositionInLine,
+                    rawResponse.Length, Truncate(rawResponse, 300, fromEnd: false), Truncate(rawResponse, 300, fromEnd: true));
+            }
+        }
+
+        throw lastFailure!;
+    }
+
+    private static string Truncate(string text, int max, bool fromEnd) =>
+        text.Length <= max ? text : fromEnd ? text[^max..] : text[..max];
+
+    /// <summary>
+    /// Extrai o objeto JSON da resposta, tolerando cercas markdown (```json) e texto antes/depois do objeto.
+    /// </summary>
     private static string ExtractJson(string text)
     {
         var trimmed = text.Trim();
@@ -365,6 +356,14 @@ public class IaService : IIaService
             }
             trimmed = trimmed.Trim();
         }
+
+        var start = trimmed.IndexOf('{');
+        var end = trimmed.LastIndexOf('}');
+        if (start > 0 && end > start)
+        {
+            trimmed = trimmed.Substring(start, end - start + 1);
+        }
+
         return trimmed;
     }
 

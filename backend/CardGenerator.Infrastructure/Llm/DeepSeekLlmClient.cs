@@ -81,6 +81,7 @@ public class DeepSeekLlmClient : ILlmClient
                 new { role = "user", content = userPrompt }
             },
             temperature = 0.2,
+            max_tokens = _options.MaxTokens > 0 ? _options.MaxTokens : 8192,
             response_format = new { type = "json_object" }
         };
 
@@ -169,7 +170,15 @@ public class DeepSeekLlmClient : ILlmClient
             throw new IaException("O serviço de IA retornou um formato de resposta inválido.", ex);
         }
 
-        var content = completion?.Choices?.FirstOrDefault()?.Message?.Content;
+        var choice = completion?.Choices?.FirstOrDefault();
+
+        if (string.Equals(choice?.FinishReason, "length", StringComparison.OrdinalIgnoreCase))
+        {
+            _logger?.LogWarning("Resposta da LLM truncada por limite de tokens (finish_reason=length, max_tokens={MaxTokens}).", _options.MaxTokens);
+            throw new IaException("A resposta do serviço de IA foi truncada por exceder o limite de tokens. Tente simplificar a demanda ou tente novamente.");
+        }
+
+        var content = choice?.Message?.Content;
         if (string.IsNullOrWhiteSpace(content))
         {
             throw new IaException("O serviço de IA retornou uma resposta sem conteúdo na mensagem.");
@@ -186,6 +195,9 @@ public class DeepSeekLlmClient : ILlmClient
     private class LlmChoiceItem
     {
         public LlmMessageItem? Message { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("finish_reason")]
+        public string? FinishReason { get; set; }
     }
 
     private class LlmMessageItem

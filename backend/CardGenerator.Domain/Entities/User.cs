@@ -36,6 +36,15 @@ public class User : Entity
         return normalized;
     }
 
+    public static void ValidatePassword(string? password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length < 8)
+            throw new ValidationException("A senha deve ter no mínimo 8 caracteres.");
+
+        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit))
+            throw new ValidationException("A senha deve conter ao menos uma letra e um número.");
+    }
+
     private void SetPasswordHash(string passwordHash)
     {
         if (string.IsNullOrWhiteSpace(passwordHash))

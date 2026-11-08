@@ -10,6 +10,7 @@ import TicketResult from './pages/TicketResult';
 import ContextRecovery from './pages/ContextRecovery';
 import Onboarding from './pages/Onboarding/Onboarding';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
 import AuthGuard from './components/AuthGuard';
 
 function App() {
@@ -25,6 +26,7 @@ function App() {
           <AppContainer>
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
               <Route element={<AuthGuard />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/context-cards" element={<ContextCards />} />

@@ -5,6 +5,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { theme } from '../../theme';
 import Login from './Login';
 import * as useLoginModule from './useLogin';
+import * as registrationModule from '../../hooks/usePublicRegistrationEnabled';
 import { ensureLocalStorage } from '../../test/mockLocalStorage';
 
 ensureLocalStorage();
@@ -96,5 +97,18 @@ describe('Login Component UI', () => {
 
     expect(html).toContain('data-testid="login-error"');
     expect(html).toContain('Sua sessão expirou');
+  });
+
+  it('shows the "Criar conta" link only when public registration is open', () => {
+    vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(true);
+    const openHtml = renderComponent();
+    expect(openHtml).toContain('Criar conta');
+    expect(openHtml).toContain('data-testid="login-signup-link"');
+
+    vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(false);
+    expect(renderComponent()).not.toContain('Criar conta');
+
+    vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(null);
+    expect(renderComponent()).not.toContain('Criar conta');
   });
 });

@@ -75,3 +75,13 @@ export const LoginError = styled(Typography)(({ theme }) => ({
   textAlign: 'center',
   marginBottom: theme.spacing(1),
 }));
+
+/**
+ * Texto clicável que leva o usuário para a tela de cadastro (visível só com o cadastro aberto).
+ */
+export const SignupLink = styled(Button)(({ theme }) => ({
+  alignSelf: 'center',
+  marginTop: theme.spacing(2),
+  textTransform: 'none',
+  fontSize: '0.875rem',
+}));

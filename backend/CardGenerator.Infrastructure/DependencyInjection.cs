@@ -24,6 +24,13 @@ public static class DependencyInjection
         services.AddSingleton<CardGenerator.Domain.Interfaces.IPasswordHasher, CardGenerator.Infrastructure.Services.Pbkdf2PasswordHasher>();
         services.AddScoped<CardGenerator.Domain.Interfaces.IRefreshTokenRepository, CardGenerator.Infrastructure.Persistence.Repositories.RefreshTokenRepository>();
 
+        services.AddMemoryCache();
+        services.AddScoped<CardGenerator.Infrastructure.Persistence.Repositories.FeatureFlagRepository>();
+        services.AddScoped<CardGenerator.Domain.Interfaces.IFeatureFlagRepository>(sp =>
+            new CardGenerator.Infrastructure.Persistence.Repositories.CachedFeatureFlagRepository(
+                sp.GetRequiredService<CardGenerator.Infrastructure.Persistence.Repositories.FeatureFlagRepository>(),
+                sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>()));
+
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<CardGenerator.Domain.Interfaces.ITokenService>(sp =>
         {

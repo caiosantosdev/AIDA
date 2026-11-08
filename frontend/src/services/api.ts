@@ -324,6 +324,24 @@ export const login = async (
   });
 };
 
+export const signup = async (
+  email: string,
+  password: string
+): Promise<LoginResponse> => {
+  return request<LoginResponse>('/auth/signup', {
+    method: 'POST',
+    body: { email, password },
+  });
+};
+
+export interface ConfigResponse {
+  publicRegistrationEnabled: boolean;
+}
+
+export const getConfig = async (): Promise<ConfigResponse> => {
+  return request<ConfigResponse>('/config');
+};
+
 export const logout = async (): Promise<void> => {
   const refreshToken = getRefreshToken();
   try {

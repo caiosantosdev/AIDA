@@ -1,6 +1,8 @@
 import React from 'react';
 import { TextField } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import { useLogin } from './useLogin';
+import { usePublicRegistrationEnabled } from '../../hooks/usePublicRegistrationEnabled';
 import {
   LoginMain,
   LoginCard,
@@ -9,9 +11,12 @@ import {
   LoginForm,
   SubmitButton,
   LoginError,
+  SignupLink,
 } from './Login.styles';
 
 export const Login: React.FC = () => {
+  const navigate = useNavigate();
+  const registrationEnabled = usePublicRegistrationEnabled();
   const {
     email,
     setEmail,
@@ -83,6 +88,17 @@ export const Login: React.FC = () => {
             Entrar
           </SubmitButton>
         </LoginForm>
+
+        {registrationEnabled === true && (
+          <SignupLink
+            type="button"
+            variant="text"
+            onClick={() => navigate('/signup')}
+            data-testid="login-signup-link"
+          >
+            Criar conta
+          </SignupLink>
+        )}
       </LoginCard>
     </LoginMain>
   );

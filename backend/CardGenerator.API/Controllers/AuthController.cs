@@ -4,6 +4,7 @@ using CardGenerator.Application.Commands.Login;
 using CardGenerator.Application.Commands.Logout;
 using CardGenerator.Application.Commands.RegisterUser;
 using CardGenerator.Application.Commands.RotateRefreshToken;
+using CardGenerator.Application.Commands.Signup;
 using CardGenerator.Domain.Exceptions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -63,6 +64,35 @@ public class AuthController : ControllerBase
                 email = result.Email,
                 password = result.Password
             });
+        }
+        catch (UserAlreadyExistsException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+        catch (ValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message, errors = ex.Errors });
+        }
+    }
+
+    public record SignupRequest(string Email, string Password);
+
+    [AllowAnonymous]
+    [HttpPost("signup")]
+    public async Task<IActionResult> Signup([FromBody] SignupRequest request)
+    {
+        try
+        {
+            var result = await _mediator.Send(new SignupCommand(request?.Email ?? string.Empty, request?.Password ?? string.Empty));
+            return StatusCode(StatusCodes.Status201Created, new
+            {
+                accessToken = result.AccessToken,
+                refreshToken = result.RefreshToken
+            });
+        }
+        catch (RegistrationClosedException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (UserAlreadyExistsException ex)
         {

@@ -4,6 +4,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { useNavigate } from 'react-router-dom';
 import { useSignup } from './useSignup';
+import { WaitingOverlay } from '../../components/WaitingOverlay';
 import { usePublicRegistrationEnabled } from '../../hooks/usePublicRegistrationEnabled';
 import {
   SignupMain,
@@ -38,6 +39,7 @@ export const Signup: React.FC = () => {
     passwordRules,
     confirmPasswordError,
     onConfirmPasswordBlur,
+    isSubmitting,
     isButtonDisabled,
     handleSubmit,
   } = useSignup();
@@ -55,6 +57,7 @@ export const Signup: React.FC = () => {
 
   return (
     <SignupMain>
+      <WaitingOverlay open={isSubmitting} message="Criando conta..." />
       <SignupCard>
         <SignupTitle variant="h5">AIDA</SignupTitle>
 

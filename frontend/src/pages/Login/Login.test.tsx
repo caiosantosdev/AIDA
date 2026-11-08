@@ -52,6 +52,7 @@ describe('Login Component UI', () => {
       error: null,
       isEmailValid: true,
       isButtonDisabled: false,
+      isSubmitting: false,
       handleSubmit: vi.fn(),
     });
 
@@ -72,6 +73,7 @@ describe('Login Component UI', () => {
       error: 'e-mail ou senha incorretos',
       isEmailValid: true,
       isButtonDisabled: false,
+      isSubmitting: false,
       handleSubmit: vi.fn(),
     });
 
@@ -90,6 +92,7 @@ describe('Login Component UI', () => {
       error: 'Sua sessão expirou',
       isEmailValid: false,
       isButtonDisabled: true,
+      isSubmitting: false,
       handleSubmit: vi.fn(),
     });
 

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
+import { WaitingOverlay } from '../../components/WaitingOverlay';
 import Sidebar from '../../components/Sidebar';
 import ChatInput from '../../components/ChatInput';
 import { process, getProjects } from '../../services/api';
@@ -14,6 +16,8 @@ const Home = () => {
   const projects = useProjectStore((s) => s.projects);
   const setProjects = useProjectStore((s) => s.setProjects);
 
+  const [processing, setProcessing] = useState(false);
+
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
 
   const handleSendDescription = async (text: string) => {
@@ -22,12 +26,15 @@ const Home = () => {
       return;
     }
 
+    setProcessing(true);
     try {
       const result = await process(selectedProjectId, text);
       getProjects().then(setProjects).catch(() => {});
       navigate(`/ticket-options?chatId=${result.chatId}`);
     } catch (err: unknown) {
       enqueueSnackbar(err instanceof Error ? err.message : 'Erro ao processar demanda.', { variant: 'error' });
+    } finally {
+      setProcessing(false);
     }
   };
 
@@ -35,6 +42,7 @@ const Home = () => {
 
   return (
     <PageContainer>
+      <WaitingOverlay open={processing} message="Gerando tickets..." />
       <Sidebar />
       <HomeMain>
         <HeroCenter>

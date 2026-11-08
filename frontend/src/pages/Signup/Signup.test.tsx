@@ -30,6 +30,7 @@ const baseHookState = {
   confirmPasswordError: null as string | null,
   onConfirmPasswordBlur: vi.fn(),
   isButtonDisabled: true,
+  isSubmitting: false,
   handleSubmit: vi.fn(),
 };
 

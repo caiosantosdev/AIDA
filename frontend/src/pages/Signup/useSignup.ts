@@ -83,6 +83,7 @@ export function useSignup() {
     confirmPasswordError,
     onConfirmPasswordBlur: () => setConfirmPasswordTouched(true),
     isButtonDisabled,
+    isSubmitting,
     handleSubmit,
   };
 }

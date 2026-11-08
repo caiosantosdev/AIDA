@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { WaitingOverlay } from '../../components/WaitingOverlay';
 import { Alert, CircularProgress, Typography, Button } from '@mui/material';
 import Sidebar from '../../components/Sidebar';
 import TicketOptionsComparison from '../../components/TicketOptionsComparison';
@@ -82,9 +83,7 @@ const TicketOptions = () => {
         <Sidebar />
         <PageMain>
           <ContentContainer>
-            <LoadingContainer>
-              <CircularProgress />
-            </LoadingContainer>
+            <WaitingOverlay open message="Carregando..." />
           </ContentContainer>
         </PageMain>
       </PageContainer>
@@ -290,11 +289,8 @@ const TicketOptions = () => {
             </Alert>
           )}
 
-          {confirming ? (
-            <LoadingContainer>
-              <CircularProgress />
-            </LoadingContainer>
-          ) : (
+          <WaitingOverlay open={confirming} message="Salvando ticket..." />
+          {!confirming && (
             <TicketOptionsComparison
               key={currentStep}
               tickets={currentOptions}

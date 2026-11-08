@@ -2,6 +2,7 @@ import React from 'react';
 import { TextField } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useLogin } from './useLogin';
+import { WaitingOverlay } from '../../components/WaitingOverlay';
 import { usePublicRegistrationEnabled } from '../../hooks/usePublicRegistrationEnabled';
 import {
   LoginMain,
@@ -25,11 +26,13 @@ export const Login: React.FC = () => {
     error,
     isEmailValid,
     isButtonDisabled,
+    isSubmitting,
     handleSubmit,
   } = useLogin();
 
   return (
     <LoginMain>
+      <WaitingOverlay open={isSubmitting} message="Entrando..." />
       <LoginCard>
         <LoginTitle variant="h5">AIDA</LoginTitle>
         <LoginSubtitle variant="body2">

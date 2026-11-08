@@ -17,13 +17,17 @@ export function useLogin() {
     isSessionExpired ? 'Sua sessão expirou' : null
   );
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const isEmailValid = isValidEmailFormat(email);
-  const isButtonDisabled = !isEmailValid;
+  const isButtonDisabled = !isEmailValid || isSubmitting;
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (isButtonDisabled) return;
 
+    setIsSubmitting(true);
+    setError(null);
     try {
       const response = await login(email.trim(), password);
       setTokens(response.accessToken, response.refreshToken);
@@ -31,6 +35,8 @@ export function useLogin() {
       navigate(from as any, { replace: true });
     } catch {
       setError('e-mail ou senha incorretos');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -42,6 +48,7 @@ export function useLogin() {
     error,
     isEmailValid,
     isButtonDisabled,
+    isSubmitting,
     handleSubmit,
   };
 }

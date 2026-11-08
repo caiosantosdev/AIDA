@@ -77,7 +77,6 @@ describe('useSignup hook', () => {
 
     await fill(result, 'novo@tcc.edu.br', 'senha1234', 'diferente123');
     expect(result.current.isButtonDisabled).toBe(true);
-    expect(result.current.passwordsMismatch).toBe(true);
 
     await fill(result, 'novo@tcc.edu.br', 'curta1', 'curta1');
     expect(result.current.isButtonDisabled).toBe(true);
@@ -90,6 +89,102 @@ describe('useSignup hook', () => {
 
     await fill(result, 'invalido', 'senha1234', 'senha1234');
     expect(result.current.isButtonDisabled).toBe(true);
+  });
+
+  it('shows no field error before the first blur, even for invalid values', async () => {
+    const { result } = await mountHook();
+    await React.act(async () => {
+      result.current.setEmail('invalido');
+    });
+
+    expect(result.current.emailError).toBeNull();
+    expect(result.current.passwordInvalid).toBe(false);
+  });
+
+  it('shows the required message after blurring an empty e-mail', async () => {
+    const { result } = await mountHook();
+    await React.act(async () => {
+      result.current.onEmailBlur();
+    });
+
+    expect(result.current.emailError).toBe('O e-mail é obrigatório.');
+  });
+
+  it('after the e-mail blur, the error follows typing in real time', async () => {
+    const { result } = await mountHook();
+    await React.act(async () => {
+      result.current.setEmail('novo');
+      result.current.onEmailBlur();
+    });
+    expect(result.current.emailError).toBe('O formato do e-mail é inválido.');
+
+    await React.act(async () => {
+      result.current.setEmail('novo@tcc.edu.br');
+    });
+    expect(result.current.emailError).toBeNull();
+  });
+
+  it('flags the password as invalid only after its blur, and clears it when fixed', async () => {
+    const { result } = await mountHook();
+    await React.act(async () => {
+      result.current.setPassword('curta');
+      result.current.onPasswordBlur();
+    });
+    expect(result.current.passwordInvalid).toBe(true);
+
+    await React.act(async () => {
+      result.current.setPassword('senha1234');
+    });
+    expect(result.current.passwordInvalid).toBe(false);
+  });
+
+  it('exposes the password rules with their live state, even before blur', async () => {
+    const { result } = await mountHook();
+    await React.act(async () => {
+      result.current.setPassword('abc');
+    });
+
+    expect(result.current.passwordRules.map((r) => [r.id, r.met])).toEqual([
+      ['length', false],
+      ['letter', true],
+      ['digit', false],
+    ]);
+  });
+
+  it('shows no mismatch error before the confirmation blur', async () => {
+    const { result } = await mountHook();
+    await fill(result, 'novo@tcc.edu.br', 'senha1234', 'diferente123');
+
+    expect(result.current.confirmPasswordError).toBeNull();
+  });
+
+  it('after the confirmation blur, the mismatch reacts to editing either password field', async () => {
+    const { result } = await mountHook();
+    await fill(result, 'novo@tcc.edu.br', 'senha1234', 'diferente123');
+    await React.act(async () => {
+      result.current.onConfirmPasswordBlur();
+    });
+    expect(result.current.confirmPasswordError).toBe('As senhas não coincidem');
+
+    await React.act(async () => {
+      result.current.setPassword('diferente123');
+    });
+    expect(result.current.confirmPasswordError).toBeNull();
+
+    await React.act(async () => {
+      result.current.setConfirmPassword('outra12345');
+    });
+    expect(result.current.confirmPasswordError).toBe('As senhas não coincidem');
+  });
+
+  it('flags an empty confirmation after blur when a password was typed', async () => {
+    const { result } = await mountHook();
+    await React.act(async () => {
+      result.current.setPassword('senha1234');
+      result.current.onConfirmPasswordBlur();
+    });
+
+    expect(result.current.confirmPasswordError).toBe('As senhas não coincidem');
   });
 
   it('stores tokens and navigates to "/" after a successful signup (auto-login)', async () => {
@@ -107,20 +202,53 @@ describe('useSignup hook', () => {
     expect(getLocation()?.pathname).toBe('/');
   });
 
-  it('shows the server message when the e-mail already exists (409)', async () => {
-    vi.spyOn(api, 'signup').mockRejectedValue(
-      new api.ApiError('Já existe um usuário cadastrado com este e-mail.', 409)
-    );
-    const { result, getLocation } = await mountHook();
-    await fill(result, 'novo@tcc.edu.br', 'senha1234', 'senha1234');
+  describe('when the server rejects the e-mail as already registered (409)', () => {
+    const DUPLICATE = 'Já existe um usuário cadastrado com este e-mail.';
 
-    await React.act(async () => {
-      await result.current.handleSubmit();
+    async function submitDuplicate() {
+      vi.spyOn(api, 'signup').mockRejectedValue(new api.ApiError(DUPLICATE, 409));
+      const mounted = await mountHook();
+      await fill(mounted.result, 'novo@tcc.edu.br', 'senha1234', 'senha1234');
+      await React.act(async () => {
+        await mounted.result.current.handleSubmit();
+      });
+      return mounted;
+    }
+
+    it('shows the message on the e-mail field, not in the top alert', async () => {
+      const { result, getLocation } = await submitDuplicate();
+
+      expect(result.current.emailError).toBe(DUPLICATE);
+      expect(result.current.error).toBeNull();
+      expect(getAccessToken()).toBeNull();
+      expect(getLocation()).toBeNull();
     });
 
-    expect(result.current.error).toBe('Já existe um usuário cadastrado com este e-mail.');
-    expect(getAccessToken()).toBeNull();
-    expect(getLocation()).toBeNull();
+    it('keeps the button disabled while the e-mail is the rejected one', async () => {
+      const { result } = await submitDuplicate();
+
+      expect(result.current.isButtonDisabled).toBe(true);
+    });
+
+    it('clears the error and re-enables the button once the e-mail is edited', async () => {
+      const { result } = await submitDuplicate();
+      await React.act(async () => {
+        result.current.setEmail('outro@tcc.edu.br');
+      });
+
+      expect(result.current.emailError).toBeNull();
+      expect(result.current.isButtonDisabled).toBe(false);
+    });
+
+    it('treats the rejected e-mail case- and whitespace-insensitively', async () => {
+      const { result } = await submitDuplicate();
+      await React.act(async () => {
+        result.current.setEmail(' NOVO@tcc.edu.br ');
+      });
+
+      expect(result.current.emailError).toBe(DUPLICATE);
+      expect(result.current.isButtonDisabled).toBe(true);
+    });
   });
 
   it('shows the server message when registration is closed (403)', async () => {

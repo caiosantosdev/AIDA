@@ -18,7 +18,17 @@ const baseHookState = {
   confirmPassword: '',
   setConfirmPassword: vi.fn(),
   error: null as string | null,
-  passwordsMismatch: false,
+  emailError: null as string | null,
+  onEmailBlur: vi.fn(),
+  passwordInvalid: false,
+  onPasswordBlur: vi.fn(),
+  passwordRules: [
+    { id: 'length' as const, label: 'Mínimo de 8 caracteres', met: false },
+    { id: 'letter' as const, label: 'Ao menos uma letra', met: false },
+    { id: 'digit' as const, label: 'Ao menos um número', met: false },
+  ],
+  confirmPasswordError: null as string | null,
+  onConfirmPasswordBlur: vi.fn(),
   isButtonDisabled: true,
   handleSubmit: vi.fn(),
 };
@@ -73,11 +83,55 @@ describe('Signup Component UI', () => {
     expect(html).toContain('Já existe um usuário cadastrado com este e-mail.');
   });
 
-  it('renders the mismatch hint when the confirmation differs', () => {
+  it('renders the mismatch error on the confirmation field', () => {
     vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(true);
-    vi.spyOn(useSignupModule, 'useSignup').mockReturnValue({ ...baseHookState, passwordsMismatch: true });
+    vi.spyOn(useSignupModule, 'useSignup').mockReturnValue({
+      ...baseHookState,
+      confirmPasswordError: 'As senhas não coincidem',
+    });
 
     expect(renderComponent()).toContain('As senhas não coincidem');
+  });
+
+  it('renders the e-mail error on the e-mail field, outside the top alert', () => {
+    vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(true);
+    vi.spyOn(useSignupModule, 'useSignup').mockReturnValue({
+      ...baseHookState,
+      emailError: 'Já existe um usuário cadastrado com este e-mail.',
+    });
+
+    const html = renderComponent();
+
+    expect(html).toContain('Já existe um usuário cadastrado com este e-mail.');
+    expect(html).not.toContain('data-testid="signup-error"');
+  });
+
+  it('renders the password checklist as a polite live region with each rule', () => {
+    vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(true);
+
+    const html = renderComponent();
+
+    expect(html).toMatch(/<ul[^>]*data-testid="signup-password-rules"[^>]*aria-live="polite"|<ul[^>]*aria-live="polite"[^>]*data-testid="signup-password-rules"/);
+    expect(html).toContain('Mínimo de 8 caracteres');
+    expect(html).toContain('Ao menos uma letra');
+    expect(html).toContain('Ao menos um número');
+  });
+
+  it('announces each rule state as text, not only by color', () => {
+    vi.spyOn(registrationModule, 'usePublicRegistrationEnabled').mockReturnValue(true);
+    vi.spyOn(useSignupModule, 'useSignup').mockReturnValue({
+      ...baseHookState,
+      passwordRules: [
+        { id: 'length', label: 'Mínimo de 8 caracteres', met: true },
+        { id: 'letter', label: 'Ao menos uma letra', met: false },
+        { id: 'digit', label: 'Ao menos um número', met: false },
+      ],
+    });
+
+    const html = renderComponent();
+
+    expect(html.match(/\(atendido\)/g)).toHaveLength(1);
+    expect(html.match(/\(pendente\)/g)).toHaveLength(2);
   });
 
   it('renders "Cadastro encerrado" with the login link and no form when registration is closed', () => {

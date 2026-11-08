@@ -1,5 +1,7 @@
 import React from 'react';
 import { TextField } from '@mui/material';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { useNavigate } from 'react-router-dom';
 import { useSignup } from './useSignup';
 import { usePublicRegistrationEnabled } from '../../hooks/usePublicRegistrationEnabled';
@@ -13,6 +15,9 @@ import {
   SignupError,
   SignupNotice,
   SignupLoginLink,
+  SignupPasswordRules,
+  SignupPasswordRule,
+  VisuallyHidden,
 } from './Signup.styles';
 
 export const Signup: React.FC = () => {
@@ -26,7 +31,13 @@ export const Signup: React.FC = () => {
     confirmPassword,
     setConfirmPassword,
     error,
-    passwordsMismatch,
+    emailError,
+    onEmailBlur,
+    passwordInvalid,
+    onPasswordBlur,
+    passwordRules,
+    confirmPasswordError,
+    onConfirmPasswordBlur,
     isButtonDisabled,
     handleSubmit,
   } = useSignup();
@@ -76,6 +87,9 @@ export const Signup: React.FC = () => {
                 name="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onBlur={onEmailBlur}
+                error={emailError !== null}
+                helperText={emailError ?? undefined}
                 fullWidth
                 autoFocus
                 slotProps={{ htmlInput: { 'data-testid': 'signup-email-input' } }}
@@ -88,9 +102,28 @@ export const Signup: React.FC = () => {
                 name="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                helperText="Mínimo de 8 caracteres, com letra e número"
+                onBlur={onPasswordBlur}
+                error={passwordInvalid}
+                helperText={
+                  <SignupPasswordRules aria-live="polite" data-testid="signup-password-rules">
+                    {passwordRules.map((rule) => (
+                      <SignupPasswordRule key={rule.id} met={rule.met}>
+                        {rule.met ? (
+                          <CheckCircleIcon fontSize="inherit" aria-hidden="true" />
+                        ) : (
+                          <RadioButtonUncheckedIcon fontSize="inherit" aria-hidden="true" />
+                        )}
+                        <span>{rule.label}</span>
+                        <VisuallyHidden>{rule.met ? '(atendido)' : '(pendente)'}</VisuallyHidden>
+                      </SignupPasswordRule>
+                    ))}
+                  </SignupPasswordRules>
+                }
+                slotProps={{
+                  htmlInput: { 'data-testid': 'signup-password-input' },
+                  formHelperText: { component: 'div' },
+                }}
                 fullWidth
-                slotProps={{ htmlInput: { 'data-testid': 'signup-password-input' } }}
               />
 
               <TextField
@@ -100,8 +133,9 @@ export const Signup: React.FC = () => {
                 name="confirmPassword"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                error={passwordsMismatch}
-                helperText={passwordsMismatch ? 'As senhas não coincidem' : undefined}
+                onBlur={onConfirmPasswordBlur}
+                error={confirmPasswordError !== null}
+                helperText={confirmPasswordError ?? undefined}
                 fullWidth
                 slotProps={{ htmlInput: { 'data-testid': 'signup-confirm-password-input' } }}
               />

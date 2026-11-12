@@ -9,6 +9,7 @@ import {
   TicketPaper,
   FileBar,
   FileBarLeft,
+  FileBarActions,
   FileNameTypography,
   MarkdownPre,
   TicketActionFooter,
@@ -40,17 +41,21 @@ describe('TicketResult.styles', () => {
     expect(html).toContain('Botões');
   });
 
-  it('deve renderizar FileBar, FileBarLeft e FileNameTypography', () => {
+  it('deve renderizar FileBar, FileBarLeft, FileBarActions e FileNameTypography', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>
         <FileBar>
           <FileBarLeft>
             <FileNameTypography>ticket-1.md</FileNameTypography>
           </FileBarLeft>
+          <FileBarActions>
+            <button>Preview</button>
+          </FileBarActions>
         </FileBar>
       </ThemeProvider>
     );
     expect(html).toContain('ticket-1.md');
+    expect(html).toContain('Preview');
   });
 
   it('deve renderizar MarkdownPre como tag semântica <pre>', () => {

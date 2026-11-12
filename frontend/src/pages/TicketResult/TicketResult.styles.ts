@@ -65,6 +65,15 @@ export const FileBarLeft = styled(Box)(({ theme }) => ({
 }));
 
 /**
+ * Ações no canto superior direito da barra de arquivo (Preview, Copiar).
+ */
+export const FileBarActions = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: theme.spacing(1),
+}));
+
+/**
  * Nome do arquivo em tipografia monospace.
  */
 export const FileNameTypography = styled(Typography)(({ theme }) => ({

@@ -5,14 +5,15 @@ import {
   Box,
   Button,
   CircularProgress,
-  Divider,
   Snackbar,
   Typography,
 } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import AddIcon from '@mui/icons-material/Add';
+import ChromeReaderModeIcon from '@mui/icons-material/ChromeReaderMode';
 import Sidebar from '../../components/Sidebar';
+import TicketPreviewModal from '../../components/TicketPreviewModal';
 import { useCardStore } from '../../store/cardStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
 import { useProjectStore } from '../../store/projectStore';
@@ -30,9 +31,9 @@ import {
   TicketPaper,
   FileBar,
   FileBarLeft,
+  FileBarActions,
   FileNameTypography,
   MarkdownPre,
-  TicketActionFooter,
   WindowDot,
 } from './TicketResult.styles';
 
@@ -60,7 +61,8 @@ const TicketResult: React.FC<TicketResultProps> = ({
 
   const chatId = searchParams.get('chatId') || routeState?.chatId;
 
-  const storeFinalTickets = useCardStore((s) => s.finalTickets);
+  const storeTickets = useCardStore((s) => s.finalTickets);
+  const storeFinalTickets = storeTickets.length > 0 ? storeTickets : useCardStore.getState().finalTickets;
   const reset = useCardStore((s) => s.reset);
 
   const historySession = useTicketHistoryStore((s) =>
@@ -149,6 +151,7 @@ const TicketResult: React.FC<TicketResultProps> = ({
 
   // null = nothing copied, 'all' = all copied, number = individual ticket index
   const [copiedIndex, setCopiedIndex] = useState<number | 'all' | null>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [snackMessage, setSnackMessage] = useState('');
   const [snackOpen, setSnackOpen] = useState(false);
 
@@ -276,38 +279,54 @@ const TicketResult: React.FC<TicketResultProps> = ({
                     <WindowDot variant="minimize" />
                     <WindowDot variant="maximize" />
                     <FileNameTypography variant="caption">
-                      ticket-{index + 1}.md
+                      {`ticket-${index + 1}.md`}
                     </FileNameTypography>
+                    <Typography variant="caption" color="textSecondary" sx={{ ml: 1 }}>
+                      {`Ticket ${index + 1} de ${tickets.length}`}
+                    </Typography>
                   </FileBarLeft>
-                  <Typography variant="caption" color="textSecondary">
-                    Ticket {index + 1} de {tickets.length}
-                  </Typography>
+
+                  <FileBarActions>
+                    <Button
+                      variant="contained"
+                      color="primary"
+                      size="small"
+                      startIcon={<ChromeReaderModeIcon />}
+                      onClick={() => setPreviewIndex(index)}
+                      data-testid={`preview-ticket-${index + 1}`}
+                    >
+                      Preview
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={copiedIndex === index ? <CheckIcon /> : <ContentCopyIcon />}
+                      onClick={() => handleCopy(ticket, index)}
+                      color={copiedIndex === index ? 'success' : 'primary'}
+                    >
+                      {copiedIndex === index ? 'Copiado!' : 'Copiar'}
+                    </Button>
+                  </FileBarActions>
                 </FileBar>
 
                 {/* Markdown content */}
                 <MarkdownPre>
                   {ticket}
                 </MarkdownPre>
-
-                <Divider />
-
-                {/* Per-ticket copy */}
-                <TicketActionFooter>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={copiedIndex === index ? <CheckIcon /> : <ContentCopyIcon />}
-                    onClick={() => handleCopy(ticket, index)}
-                    color={copiedIndex === index ? 'success' : 'primary'}
-                  >
-                    {copiedIndex === index ? 'Copiado!' : 'Copiar'}
-                  </Button>
-                </TicketActionFooter>
               </TicketPaper>
             ))}
           </TicketListContainer>
         </ContentContainer>
       </PageMain>
+
+      {previewIndex !== null && tickets[previewIndex] && (
+        <TicketPreviewModal
+          open={previewIndex !== null}
+          ticketNumber={previewIndex + 1}
+          markdown={tickets[previewIndex]}
+          onClose={() => setPreviewIndex(null)}
+        />
+      )}
 
       <Snackbar
         open={snackOpen}

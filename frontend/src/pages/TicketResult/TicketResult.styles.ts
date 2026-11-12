@@ -98,15 +98,6 @@ export const MarkdownPre = styled('pre')(({ theme }) => ({
 }));
 
 /**
- * Rodapé de ações do ticket para botão de cópia individual.
- */
-export const TicketActionFooter = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(2),
-  display: 'flex',
-  justifyContent: 'flex-end',
-}));
-
-/**
  * Bolinha decorativa simulando os controles de janela do macOS (close, minimize, maximize).
  */
 export const WindowDot = styled(Box, {

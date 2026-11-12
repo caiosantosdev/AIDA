@@ -4,6 +4,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router-dom';
 import { theme } from '../../theme';
 import TicketResult from './TicketResult';
+import * as cardStoreModule from '../../store/cardStore';
 import { useCardStore } from '../../store/cardStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useTicketHistoryStore } from '../../store/ticketHistoryStore';
@@ -168,7 +169,9 @@ describe('TicketResult Page Component', () => {
   });
 
   it('renders Preview buttons when tickets come from cardStore finalTickets', () => {
-    useCardStore.getState().setFinalTickets(['# Ticket Final Store\n\nDetalhe store']);
+    const storeSpy = vi.spyOn(cardStoreModule, 'useCardStore').mockImplementation((selector: any) =>
+      selector({ finalTickets: ['# Ticket Final Store\n\nDetalhe store'], reset: vi.fn() })
+    );
 
     const html = renderToString(
       <MemoryRouter initialEntries={['/ticket-result']}>
@@ -180,6 +183,7 @@ describe('TicketResult Page Component', () => {
 
     expect(html).toContain('data-testid="preview-ticket-1"');
     expect(html).toContain('ticket-1.md');
+    storeSpy.mockRestore();
   });
 
   it('wires up onClick handler on preview button for the ticket', () => {

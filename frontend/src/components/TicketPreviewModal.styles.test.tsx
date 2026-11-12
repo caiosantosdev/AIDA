@@ -3,12 +3,23 @@ import { renderToString } from 'react-dom/server';
 import { ThemeProvider } from '@mui/material/styles';
 import { theme } from '../theme';
 import {
+  ModalHeader,
   ReadOnlyPreviewPane,
   ModalTitle,
   MarkdownContent,
 } from './TicketPreviewModal.styles';
 
 describe('TicketPreviewModal.styles', () => {
+  it('renders ModalHeader correctly', () => {
+    const html = renderToString(
+      <ThemeProvider theme={theme}>
+        <ModalHeader>Header Content</ModalHeader>
+      </ThemeProvider>
+    );
+
+    expect(html).toContain('Header Content');
+  });
+
   it('renders ReadOnlyPreviewPane correctly', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>

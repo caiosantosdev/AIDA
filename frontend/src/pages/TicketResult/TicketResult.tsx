@@ -61,8 +61,7 @@ const TicketResult: React.FC<TicketResultProps> = ({
 
   const chatId = searchParams.get('chatId') || routeState?.chatId;
 
-  const storeTickets = useCardStore((s) => s.finalTickets);
-  const storeFinalTickets = storeTickets.length > 0 ? storeTickets : useCardStore.getState().finalTickets;
+  const storeFinalTickets = useCardStore((s) => s.finalTickets);
   const reset = useCardStore((s) => s.reset);
 
   const historySession = useTicketHistoryStore((s) =>

@@ -1,6 +1,5 @@
 import {
   Dialog,
-  DialogTitle,
   DialogContent,
   Divider,
   IconButton,
@@ -9,6 +8,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
+  ModalHeader,
   ReadOnlyPreviewPane,
   ModalTitle,
   MarkdownContent,
@@ -37,16 +37,7 @@ const TicketPreviewModal = ({
       aria-labelledby="ticket-preview-modal-title"
       data-testid={`ticket-preview-modal-${ticketNumber}`}
     >
-      <DialogTitle
-        id="ticket-preview-modal-title"
-        component="div"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          pr: 2,
-        }}
-      >
+      <ModalHeader id="ticket-preview-modal-title" component="div">
         <ModalTitle component="span" variant="h6">
           {`Preview — Ticket ${ticketNumber} (ticket-${ticketNumber}.md)`}
         </ModalTitle>
@@ -58,7 +49,7 @@ const TicketPreviewModal = ({
         >
           <CloseIcon />
         </IconButton>
-      </DialogTitle>
+      </ModalHeader>
 
       <Divider />
 

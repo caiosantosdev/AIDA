@@ -1,6 +1,24 @@
 import { styled } from '@mui/material/styles';
-import { Box } from '@mui/material';
-export { ModalTitle, MarkdownContent } from './TicketOptionPreviewModal.styles';
+import { Box, DialogTitle, Typography } from '@mui/material';
+export { MarkdownContent } from '../styles/common.styles';
+
+/**
+ * Cabeçalho do modal com layout flex e alinhamento padronizado (ADR 0002).
+ */
+export const ModalHeader = styled(DialogTitle)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  paddingRight: theme.spacing(2),
+}));
+
+/**
+ * Título do cabeçalho do modal.
+ */
+export const ModalTitle = styled(Typography)<{ component?: React.ElementType }>(({ theme }) => ({
+  fontWeight: 600,
+  color: theme.palette.text.primary,
+}));
 
 /**
  * Painel único rolável de visualização do Markdown em modo somente leitura.

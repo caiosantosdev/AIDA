@@ -43,7 +43,7 @@ describe('TicketPreviewModal Component', () => {
     const markdown = [
       '# Especificação',
       '',
-      '> Contexto importante do card',
+      '> Contexto importante do ticket',
       '',
       '- Item 1',
       '- Item 2',
@@ -71,7 +71,7 @@ describe('TicketPreviewModal Component', () => {
     expect(html).toContain('<h1');
     expect(html).toContain('Especificação');
     expect(html).toContain('<blockquote');
-    expect(html).toContain('Contexto importante do card');
+    expect(html).toContain('Contexto importante do ticket');
     expect(html).toContain('<ul');
     expect(html).toContain('<li');
     expect(html).toContain('Item 1');

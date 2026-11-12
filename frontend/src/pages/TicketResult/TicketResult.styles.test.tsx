@@ -12,7 +12,6 @@ import {
   FileBarActions,
   FileNameTypography,
   MarkdownPre,
-  TicketActionFooter,
   WindowDot,
 } from './TicketResult.styles';
 
@@ -68,16 +67,14 @@ describe('TicketResult.styles', () => {
     expect(html).toContain('# Ticket Title');
   });
 
-  it('deve renderizar TicketPaper, TicketListContainer e TicketActionFooter', () => {
+  it('deve renderizar TicketPaper e TicketListContainer', () => {
     const html = renderToString(
       <ThemeProvider theme={theme}>
         <TicketListContainer>
-          <TicketPaper>
-            <TicketActionFooter>Ações</TicketActionFooter>
-          </TicketPaper>
+          <TicketPaper>Conteúdo do Ticket</TicketPaper>
         </TicketListContainer>
       </ThemeProvider>
     );
-    expect(html).toContain('Ações');
+    expect(html).toContain('Conteúdo do Ticket');
   });
 });

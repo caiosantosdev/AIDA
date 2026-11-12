@@ -142,7 +142,6 @@ describe('TicketResult Page Component', () => {
           title: 'Histórico 1',
           createdAt: '2026-11-12T10:00:00.000Z',
           tickets: ['# Ticket Histórico\n\nDetalhe histórico'],
-          userInput: 'Input',
         },
       ],
     });
@@ -189,7 +188,7 @@ describe('TicketResult Page Component', () => {
   it('wires up onClick handler on preview button for the ticket', () => {
     let capturedElement: any = null;
     function Wrapper() {
-      capturedElement = TicketResult();
+      capturedElement = TicketResult({});
       return null;
     }
 

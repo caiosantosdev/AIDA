@@ -5,7 +5,7 @@ export { MarkdownContent } from '../styles/common.styles';
 /**
  * Cabeçalho do modal com layout flex e alinhamento padronizado (ADR 0002).
  */
-export const ModalHeader = styled(DialogTitle)(({ theme }) => ({
+export const ModalHeader = styled(DialogTitle)<{ component?: React.ElementType }>(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',

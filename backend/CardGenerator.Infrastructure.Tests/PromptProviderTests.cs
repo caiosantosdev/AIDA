@@ -122,31 +122,35 @@ public class PromptProviderTests
         Assert.Contains("**Dependências:**", feature);
         Assert.Contains("História do Usuário", feature);
         Assert.Contains("Regras de Negócio", feature);
-        Assert.Contains("Fora do Escopo", feature);
         Assert.Contains("Critérios de Aceite (BDD - Gherkin)", feature);
         Assert.Contains("Esquema do Cenário", feature);
         Assert.Contains("Requisitos Não Funcionais", feature);
         Assert.Contains("Notas Técnicas e Restrições", feature);
-        Assert.Contains("Premissas e Questões em Aberto", feature);
-        Assert.Contains("Definição de Pronto", feature);
         Assert.Contains("sem trechos de código-fonte", feature);
+        AssertSectionOrder(feature,
+            "Contexto e Descrição",
+            "História do Usuário",
+            "Critérios de Aceite",
+            "Definição de Preparado (DoR)",
+            "Definição de Pronto (DoD)",
+            "Requisitos Não Funcionais",
+            "Notas Técnicas e Restrições");
 
         // Bug
         Assert.Contains("Template: Bug", bug);
         Assert.Contains("**Tipo:** Bug", bug);
         Assert.Contains("**Dependências:**", bug);
+        Assert.Contains("**Severidade:**", bug);
         Assert.Contains("Comportamento Atual vs. Esperado", bug);
         Assert.Contains("Passos para Reprodução", bug);
-        Assert.Contains("Ambiente e Pré-condições", bug);
-        Assert.Contains("Severidade e Impacto", bug);
-        Assert.Contains("Frequência de Ocorrência", bug);
-        Assert.Contains("Evidências", bug);
-        Assert.Contains("Fora do Escopo", bug);
         Assert.Contains("Critérios de Aceite (BDD - Gherkin)", bug);
-        Assert.Contains("Premissas e Questões em Aberto", bug);
-        Assert.Contains("Definição de Pronto", bug);
         Assert.DoesNotContain("História do Usuário", bug);
         Assert.Contains("sem trechos de código-fonte", bug);
+        AssertSectionOrder(bug,
+            "Critérios de Aceite",
+            "Definição de Preparado (DoR)",
+            "Definição de Pronto (DoD)",
+            "Notas Técnicas e Restrições");
 
         // Tarefa Técnica
         Assert.Contains("Template: Tarefa Técnica", tarefaTecnica);
@@ -154,27 +158,49 @@ public class PromptProviderTests
         Assert.Contains("**Dependências:**", tarefaTecnica);
         Assert.Contains("Motivação e Contexto", tarefaTecnica);
         Assert.Contains("Escopo e Entregáveis", tarefaTecnica);
-        Assert.Contains("Riscos e Impactos", tarefaTecnica);
-        Assert.Contains("Estratégia de Validação", tarefaTecnica);
-        Assert.Contains("Plano de Rollback", tarefaTecnica);
-        Assert.Contains("Requisitos Não Funcionais", tarefaTecnica);
         Assert.Contains("Critérios de Aceite", tarefaTecnica);
-        Assert.Contains("Premissas e Questões em Aberto", tarefaTecnica);
-        Assert.Contains("Definição de Pronto", tarefaTecnica);
         Assert.Contains("sem trechos de código-fonte", tarefaTecnica);
+        AssertSectionOrder(tarefaTecnica,
+            "Critérios de Aceite",
+            "Definição de Preparado (DoR)",
+            "Definição de Pronto (DoD)",
+            "Requisitos Não Funcionais",
+            "Notas Técnicas e Restrições");
 
         // Spike
         Assert.Contains("Template: Spike", spike);
         Assert.Contains("**Tipo:** Spike", spike);
         Assert.Contains("**Dependências:**", spike);
+        Assert.Contains("**Timebox:**", spike);
         Assert.Contains("Pergunta de Pesquisa (Research Question)", spike);
-        Assert.Contains("Timebox", spike);
-        Assert.Contains("Contexto e Motivação", spike);
         Assert.Contains("Alternativas/Hipóteses a Avaliar", spike);
-        Assert.Contains("Decisão que este Spike Destrava", spike);
         Assert.Contains("Saída Esperada (Expected Output)", spike);
-        Assert.Contains("Premissas e Questões em Aberto", spike);
         Assert.Contains("sem trechos de código-fonte", spike);
+        AssertSectionOrder(spike,
+            "Contexto e Motivação",
+            "Pergunta de Pesquisa",
+            "Definição de Preparado (DoR)",
+            "Definição de Pronto (DoD)",
+            "Notas Técnicas e Restrições");
+
+        // Seções removidas para enxugar os tickets
+        foreach (var template in new[] { feature, bug, tarefaTecnica, spike })
+        {
+            Assert.DoesNotContain("Premissas e Questões em Aberto", template);
+            Assert.DoesNotContain("Fora do Escopo", template);
+        }
+    }
+
+    private static void AssertSectionOrder(string template, params string[] sections)
+    {
+        var previousIndex = -1;
+        foreach (var section in sections)
+        {
+            var index = template.IndexOf(section, StringComparison.Ordinal);
+            Assert.True(index >= 0, $"Seção '{section}' não encontrada no template.");
+            Assert.True(index > previousIndex, $"Seção '{section}' está fora da ordem esperada.");
+            previousIndex = index;
+        }
     }
 
     [Fact]

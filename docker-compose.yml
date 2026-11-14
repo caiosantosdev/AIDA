@@ -32,9 +32,11 @@ services:
       - DOTNET_USE_POLLING_FILE_WATCHER=true
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=aida;Username=postgres;Password=postgres
       - LLM__PROVIDER=${LLM__PROVIDER:-DeepSeek}
-      - LLM__MODEL=${LLM__MODEL:-deepseek-chat}
+      - LLM__MODEL=${LLM__MODEL:-deepseek-flash}
       - LLM__APIKEY=${LLM__APIKEY:-}
       - LLM__BASEURL=${LLM__BASEURL:-https://api.deepseek.com}
+      - LLM__MAXTOKENS=${LLM__MAXTOKENS:-65536}
+      - LLM__TIMEOUTSECONDS=${LLM__TIMEOUTSECONDS:-240}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
       - Auth__RegistrationKey=${Auth__RegistrationKey:-}
       - Auth__JwtSecret=${Auth__JwtSecret:-}

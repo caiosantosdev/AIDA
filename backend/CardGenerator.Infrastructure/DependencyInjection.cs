@@ -63,7 +63,7 @@ public static class DependencyInjection
         {
             llmOptions.Model = configuration["LLM__MODEL"]
                             ?? Environment.GetEnvironmentVariable("LLM__MODEL")
-                            ?? "deepseek-chat";
+                            ?? CardGenerator.Infrastructure.Configuration.LlmOptions.DefaultModel;
         }
 
         if (string.IsNullOrWhiteSpace(llmOptions.BaseUrl))
@@ -90,7 +90,9 @@ public static class DependencyInjection
 
             services.AddHttpClient<CardGenerator.Infrastructure.Llm.ILlmClient, CardGenerator.Infrastructure.Llm.DeepSeekLlmClient>(client =>
             {
-                client.Timeout = TimeSpan.FromSeconds(llmOptions.TimeoutSeconds > 0 ? llmOptions.TimeoutSeconds : 60);
+                client.Timeout = TimeSpan.FromSeconds(llmOptions.TimeoutSeconds > 0
+                    ? llmOptions.TimeoutSeconds
+                    : CardGenerator.Infrastructure.Configuration.LlmOptions.DefaultTimeoutSeconds);
             });
         }
 

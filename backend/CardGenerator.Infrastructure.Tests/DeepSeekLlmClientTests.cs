@@ -43,7 +43,7 @@ public class DeepSeekLlmClientTests
         {
             ApiKey = "sk-test-key-123",
             BaseUrl = "https://api.deepseek.com",
-            Model = "deepseek-chat"
+            Model = "deepseek-flash"
         };
         var client = new DeepSeekLlmClient(httpClient, options);
 
@@ -63,10 +63,10 @@ public class DeepSeekLlmClientTests
         var requestBody = handler.ReceivedBodies[0];
         using var jsonDoc = JsonDocument.Parse(requestBody);
         var root = jsonDoc.RootElement;
-        Assert.Equal("deepseek-chat", root.GetProperty("model").GetString());
+        Assert.Equal("deepseek-flash", root.GetProperty("model").GetString());
         Assert.Equal(0.2, root.GetProperty("temperature").GetDouble());
         Assert.Equal("json_object", root.GetProperty("response_format").GetProperty("type").GetString());
-        Assert.Equal(8192, root.GetProperty("max_tokens").GetInt32());
+        Assert.Equal(65536, root.GetProperty("max_tokens").GetInt32());
 
         var messages = root.GetProperty("messages");
         Assert.Equal(2, messages.GetArrayLength());
@@ -353,6 +353,7 @@ public class DeepSeekLlmClientTests
             { "Llm:Model", "custom-model" },
             { "Llm:BaseUrl", "https://custom.endpoint.com" },
             { "Llm:TimeoutSeconds", "120" },
+            { "Llm:MaxTokens", "65536" },
             { "Llm:RetryAttempts", "5" },
             { "Llm:InitialRetryDelayMs", "500" },
             { "Auth:JwtSecret", "test-secret-at-least-32-characters-long!" }
@@ -377,6 +378,7 @@ public class DeepSeekLlmClientTests
         Assert.Equal("custom-model", options.Model);
         Assert.Equal("https://custom.endpoint.com", options.BaseUrl);
         Assert.Equal(120, options.TimeoutSeconds);
+        Assert.Equal(65536, options.MaxTokens);
         Assert.Equal(5, options.RetryAttempts);
         Assert.Equal(500, options.InitialRetryDelayMs);
         Assert.Equal("https://custom.endpoint.com/chat/completions", options.ResolveEndpoint());

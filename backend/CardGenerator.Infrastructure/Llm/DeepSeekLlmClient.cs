@@ -29,7 +29,7 @@ public class DeepSeekLlmClient : ILlmClient
 
         var retryAttempts = options.RetryAttempts > 0 ? options.RetryAttempts : 3;
         var initialDelay = TimeSpan.FromMilliseconds(options.InitialRetryDelayMs > 0 ? options.InitialRetryDelayMs : 1000);
-        var timeout = TimeSpan.FromSeconds(options.TimeoutSeconds > 0 ? options.TimeoutSeconds : 60);
+        var timeout = TimeSpan.FromSeconds(options.TimeoutSeconds > 0 ? options.TimeoutSeconds : LlmOptions.DefaultTimeoutSeconds);
 
         _pipeline = new ResiliencePipelineBuilder<HttpResponseMessage>()
             .AddRetry(new RetryStrategyOptions<HttpResponseMessage>
@@ -74,14 +74,14 @@ public class DeepSeekLlmClient : ILlmClient
 
         var requestPayload = new
         {
-            model = string.IsNullOrWhiteSpace(_options.Model) ? "deepseek-chat" : _options.Model,
+            model = string.IsNullOrWhiteSpace(_options.Model) ? LlmOptions.DefaultModel : _options.Model,
             messages = new[]
             {
                 new { role = "system", content = systemPrompt },
                 new { role = "user", content = userPrompt }
             },
             temperature = 0.2,
-            max_tokens = _options.MaxTokens > 0 ? _options.MaxTokens : 8192,
+            max_tokens = _options.MaxTokens > 0 ? _options.MaxTokens : LlmOptions.DefaultMaxTokens,
             response_format = new { type = "json_object" }
         };
 

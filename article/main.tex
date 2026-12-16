@@ -1,0 +1,775 @@
+\documentclass{eic-bcc-tcc}
+\usepackage[utf8]{inputenc}
+\usepackage{xcolor} % Necessário para o fundo azul
+\usepackage{geometry}
+
+% Inclui a figura se o arquivo existir; caso contrário, exibe um marcador de figura pendente.
+\newcommand{\figuraoupendente}[2]{%
+  \IfFileExists{#2}{\includegraphics[width=#1]{#2}}{\fbox{\parbox{0.9\linewidth}{\centering\textbf{[Figura pendente: #2]}}}}%
+}
+
+%-----------------------------------------------
+% Metadados do Trabalho
+%-----------------------------------------------
+\title{AIDA: Assistência Automatizada para Escrita e Validação de Cards}
+% \title{Título do Trabalho de Conclusão de Curso sem Abreviações: Subtítulo se Houver}
+\titleen{AIDA: Automated Assistance for Writing and Validating Cards}
+
+
+% Nome completo do/da(s) autor(es)
+% \addstudent[Full Name]{Nome Completo}
+% O comando recebe um parâmetro opcional para a formatação dos nomes em inglÊs
+\addstudent[Caio Santos de Souza]{Caio Santos de Souza}
+
+
+
+% Nomes do/a(s) orientador/a(s) e participantes da banca. Nos exemplos abaixo, utiliza-se após o nome a titulação correspondente. Caso a titulação não seja D.Sc., utilizar a adequada (p.ex., Dr. Ing., M.Sc., Esp., entre outras)
+% Os comandos \advisor e \coadvisor possuem um parâmetro opcional m/f para alterar o texto para orientador ou orientadora
+\advisor{Marcelo Arêas Rodrigues da Silva, D.Sc.} 
+
+
+% Membros da Banca para folha de aprovação
+\addboardmember{Membro Interno}{Nome Membro Interno, D.Sc.\footnotemark[1]}
+\addboardmember{Membro Externo}{Nome Membro Externo, D.Sc.\footnotemark[1] \footnotetext[1]{Caso a titulação não seja D.Sc., utilizar a adequada (p.ex., Dr. Ing., M.Sc., Esp., entre outras)}}
+
+% Ano da defesa
+\date{2026}
+
+
+%-----------------------------------------------
+% Abreviações
+%-----------------------------------------------
+% \newacronym{label}{sigla}{descrição} - Define um novo acrônimo
+\newacronym{cefet}{Cefet/RJ}{Centro Federal de Educação Tecnológica Celso Suckow da Fonseca}
+\newacronym{ufcirj}{UFCI/RJ}{Universidade Federal de Ciência e Inovação do Rio de Janeiro}
+\newacronym{tcc}{TCC}{Trabalho de Conclusão de Curso}
+\newacronym{abnt}{ABNT}{Associação Brasileira de Normas Técnicas}
+\newacronym{ia}{IA}{Inteligência Artificial}
+\newacronym{llm}{LLM}{Modelo de Linguagem de Larga Escala (\textit{Large Language Model})}
+\newacronym{rag}{RAG}{Geração Aumentada por Recuperação (\textit{Retrieval-Augmented Generation})}
+\newacronym{qus}{QUS}{\textit{Quality User Story Framework}}
+\newacronym{faiss}{FAISS}{\textit{Facebook AI Similarity Search}}
+\newacronym{poc}{PoC}{Prova de Conceito}
+\newacronym{pln}{PLN}{Processamento de Linguagem Natural}
+\newacronym{ci}{CI}{Critério de Inclusão}
+\newacronym{ce}{CE}{Critério de Exclusão}
+
+\begin{document}
+
+%-----------------------------------------------
+% Elementos pré-textuais
+%-----------------------------------------------s
+\maketitle
+
+\begin{dedicatoria}
+Dedico este trabalho a Newton Brandão de Souza (\textit{in memoriam}).
+\end{dedicatoria}
+
+
+\begin{agradecimentos}
+Agradeço primeiramente à Deus, por ser o principal pilar da minha vida.
+
+Aos meus pais, Rita Valéria e Claudio Santos, pelo amor, pelo esforço e por sempre colocarem a minha educação em primeiro lugar. Tudo o que conquistei começa com vocês.
+
+Ao meu irmão, Claudio Santos de Souza Júnior, a quem devo, em grande parte, a escolha desta área. Obrigado pelo apoio e por me guiar quando o caminho parecia incerto.
+
+À Luiza Muzitano, por estar ao meu lado em cada etapa desta jornada. Seu apoio incondicional, compreensão e direcionamentos me deram força para seguir em frente.
+
+Aos amigos do estágio no BNDES, Maria Clara, Fernando Gama, João Pedro, Matheus Melo, Gabriel Villa, Josué Santos, Luiz Navarro, Jorge Luis e Renan Costa, fundamentais para a minha evolução profissional, técnica e pessoal.
+
+Um agradecimento especial aos meus parceiros de faculdade, que estiveram comigo desde o início: Luiz Henrique Dantas, Gabriel Brevilieri, Flavio Alecio, Ana Carolina Sá, Emanuelle Gomes, Vinicius Saidy, Jean Felipe, Hernani Pereira, Lucas Teixeira e Felipe Nogueira. Sem vocês, eu dificilmente teria chegado até aqui.
+
+Ao meu orientador, Prof. Marcelo Arêas Rodrigues da Silva, pela confiança, pela oportunidade de realizar este trabalho e pela orientação atenta e paciente ao longo de todo o processo.
+
+Aos professores Renato Campos Mauro, Glauco Fiorott Amorim e Diogo Silveira Mendonça pelos direcionamentos que fizeram diferença na minha trajetória. Obrigado pela generosidade e por acreditarem no meu potencial.
+
+Por fim, à \gls{ufcirj}, antigo \gls{cefet}, pela estrutura e pela oportunidade de cursar Ciência da Computação em uma instituição pública de excelência, e a todos os professores e servidores que contribuíram para a minha formação.
+\end{agradecimentos}
+
+
+% Cria a folha de aprovação. Adicione um arquivo termo.pdf com as assinaturas da baca para substituir o termo gerado.
+% \makeapproval
+
+
+\begin{resumo}
+O desenvolvimento de software moderno apoia-se fortemente em metodologias ágeis e ferramentas de gestão de tarefas, onde a comunicação técnica é estruturada por meio de cards, frequentemente descritos como histórias de usuário. Apesar da infraestrutura robusta dessas plataformas, a qualidade da comunicação depende fundamentalmente da clareza das informações inseridas pelas equipes. Na prática, a redação manual desses artefatos frequentemente resulta em descrições ambíguas, incompletas ou fora do padrão, criando gargalos de comunicação e retrabalho no fluxo de desenvolvimento. Embora existam diretrizes teóricas de qualidade, a sua aplicação depende do esforço manual de cada autor a cada card escrito. Para preencher essa lacuna, este trabalho teve como objetivo propor uma arquitetura desacoplada focada na criação e estruturação de cards de projeto, cuja viabilidade foi validada por meio do desenvolvimento de uma prova de conceito direcionada à melhoria contínua da engenharia de requisitos. A metodologia adotada iniciou-se com uma revisão rápida da literatura, que evidenciou que o uso de \glspl{llm} sem contexto adequado do projeto favorece alucinações e a geração de requisitos fora de escopo. Com base nesses achados e na \textit{skill} Grill-me, foi projetada uma arquitetura de sistema limpa e desacoplada, na qual a própria \gls{llm} formula perguntas ao usuário, de forma simples, para obter o contexto do projeto e as informações ausentes da demanda, contribuindo para a criação de cards mais completos. A prova de conceito foi implementada com o modelo DeepSeek Flash e avaliada por 15 profissionais da área, por meio de um formulário em escala Likert de cinco pontos. Como resultados, os participantes foram unânimes em reconhecer que os cards gerados são fiéis ao contexto fornecido e trazem critérios de aceitação claros e verificáveis, e as avaliações indicam que os cards abrangem as características do modelo INVEST, o que aponta para cards completos. A quebra de demandas em múltiplos cards e a consistência entre sessões foram os pontos de maior divergência. O consumo da \gls{llm} em todas as sessões de avaliação custou US\$~0,40. A solução atua como um assistente técnico restrito à validação e padronização de requisitos, não realizando a geração de código-fonte de aplicação, e o código-fonte da prova de conceito está disponível publicamente no GitHub. Por se basear em percepções de uma amostra pequena, a avaliação indica, mas não comprova, a redução do esforço manual e a mitigação de ambiguidades na comunicação ágil.
+
+\palavraschave{Engenharia de Requisitos. Metodologias Ágeis. Inteligência Artificial. Cards. Esclarecimento de Contexto. Alucinação.}
+\end{resumo}
+
+
+\begin{abstract}
+Modern software development relies heavily on agile methodologies and issue-tracking tools, where technical communication is structured through cards, often written as user stories. Despite the robust infrastructure of these platforms, communication quality depends fundamentally on the clarity of the information entered by the teams. In practice, the manual drafting of these artifacts frequently results in ambiguous, incomplete, or non-standardized descriptions, creating communication bottlenecks and rework in the development flow. Although theoretical quality guidelines exist, their application depends on the manual effort of each author for every card written. To address this gap, this study aimed to propose a decoupled architecture focused on the creation and structuring of project cards, whose viability was validated through the development of a proof of concept aimed at the continuous improvement of requirements engineering. The adopted methodology began with a rapid literature review, which showed that using Large Language Models (LLMs) without adequate project context favors hallucinations and out-of-scope requirements. Based on these findings and on the Grill-me skill, a clean and decoupled system architecture was designed, in which the LLM itself asks the user simple questions to obtain the project context and the missing information of the request, contributing to the creation of more complete cards. The proof of concept (PoC) was implemented with the DeepSeek Flash model and evaluated by 15 professionals through a five-point Likert questionnaire. As results, participants were unanimous in recognizing that the generated cards are faithful to the provided context and include clear and verifiable acceptance criteria, and the evaluations indicate that the cards cover the characteristics of the INVEST model, which points to complete cards. The splitting of requests into multiple cards and the consistency across sessions were the points of greatest divergence. The LLM usage across all evaluation sessions cost US\$~0.40. The solution acts as a technical assistant restricted to the validation and standardization of requirements, without generating application source code, and the source code of the proof of concept is publicly available on GitHub. Since it relies on the perceptions of a small sample, the evaluation suggests, but does not prove, a reduction in manual effort and a mitigation of ambiguities in agile communication.
+
+\keywords{Requirements Engineering. Agile Methodologies. Artificial Intelligence. Cards. Context Clarification. Hallucination.}
+\end{abstract}
+
+% Lista de Figuras
+\listoffigurespage
+
+% Lista de Tabelas
+\listoftablespage
+
+% Lista de acrônimos
+\listofacronymspage
+
+% Sumário
+\tableofcontentspage
+
+% --- ELEMENTOS TEXTUAIS ---
+\mainmatter
+
+
+\chapter{Introdução}
+\label{cha:introducao}
+
+O desenvolvimento de software moderno é fortemente influenciado por metodologias ágeis, que promovem ciclos iterativos, entregas contínuas e maior colaboração entre as equipes \cite{beck2001manifesto, pressman2010software}. Para suportar esse dinamismo, plataformas de rastreamento de problemas, como Jira, Trello e Azure DevOps, tornaram-se o núcleo da gestão de tarefas, estruturando o fluxo de trabalho por meio de \textit{cards} \cite{raatikainenIssueTracking}. Neste trabalho, o termo \textit{card} designa esse artefato de gestão de trabalho, cuja descrição pode seguir o formato de uma história de usuário. Esses artefatos não são meros registros, mas elementos fundamentais de comunicação entre desenvolvedores, agentes de suporte e \textit{stakeholders}, sendo amplamente utilizados de forma colaborativa para documentar e gerenciar informações ao longo do ciclo de desenvolvimento de software \cite{raatikainenIssueTracking}.
+
+Apesar da infraestrutura robusta oferecida por essas ferramentas, a eficiência da comunicação depende majoritariamente da qualidade das informações inseridas pelas equipes. Na prática, a criação manual de \textit{cards} frequentemente resulta em artefatos incompletos, ambíguos ou fora do padrão, refletindo problemas clássicos já discutidos na engenharia de requisitos, como ambiguidade e inconsistência na especificação de software \cite{sommerville2011software}. Levantamentos com profissionais da área indicam que requisitos incompletos ou ocultos e falhas de comunicação entre a equipe e o cliente estão entre os problemas mais citados da prática \cite{napire2017} e, no caso das histórias de usuário, é comum que sejam escritas com defeitos de qualidade \cite{lucassen2016improving}. Essas deficiências geram gargalos de comunicação e retrabalho \cite{sommerville2011software}. A necessidade de mitigar essas inconsistências por meio da organização e padronização das atividades foi evidenciada no estudo de \citeonline{renanalvestcc}. Contudo, embora diretrizes de melhoria tenham sido estabelecidas, sua aplicação continua dependendo do esforço manual de cada autor, que
+precisa lembrar e aplicar essas regras a cada \textit{card} escrito. A lacuna que motiva este trabalho
+reside justamente na ausência de ferramentas que apoiem a aplicação contínua dessas regras de qualidade no momento da escrita.
+
+Com o amadurecimento das metodologias ágeis, a adoção de Inteligência Artificial generativa tem se mostrado uma alternativa promissora para apoiar atividades da engenharia de requisitos, como a geração e a avaliação de artefatos, e para levar a padronização teórica a uma validação prática \cite{cheng2025, quattrocchi_2026}. Abordagens baseadas em \glspl{llm} permitem criar sistemas capazes de processar contexto, identificar lacunas em descrições fornecidas por usuários e sugerir informações relevantes. Contudo, esses modelos tendem a preencher com suposições as informações ausentes, fenômeno conhecido como alucinação. Neste trabalho, optou-se por uma alternativa simples de implementar, que dispensa o treinamento de modelos complexos e a manutenção de bases de conhecimento externas: o próprio modelo formula perguntas ao usuário sobre o contexto do projeto e sobre as lacunas da demanda antes de gerar o artefato. Essa escolha não se baseia em um método ou técnica estabelecida na literatura acadêmica, mas na \textit{skill} Grill-me, de Matt Pocock \cite{pocock-grillme}, que conduz rodadas de perguntas ao usuário, e foi adotada na prova de conceito por ser uma forma direta de receber contexto do usuário e trabalhar com descrições mais completas.
+
+O modelo de linguagem utilizado neste trabalho é o DeepSeek Flash (identificador de API \textit{deepseek-flash}), integrado à prova de conceito por meio de um adaptador de \gls{llm}. Ele é empregado em todas as chamadas do fluxo: na geração das perguntas sobre o contexto do projeto, na formulação das perguntas de esclarecimento sobre a funcionalidade e na geração dos \textit{cards}, em duas opções para cada um. O mesmo modelo foi utilizado em todas as sessões da avaliação (Capítulo~\ref{cha:avaliacao}). A escolha decorreu do custo compatível com o orçamento do projeto, detalhada na Seção~\ref{sec:prova_de_conceito}.
+
+Inserido nesse cenário, o objetivo geral deste trabalho é propor o desenho de uma arquitetura voltada à criação e estruturação de \textit{cards} de projeto, validando sua eficácia por meio da implementação de uma prova de conceito. Para alcançar essa meta, definem-se como objetivos específicos: investigar as principais falhas na redação de \textit{cards} no cotidiano das equipes; projetar um fluxo de interação em que a \gls{llm} faça perguntas de esclarecimento ao usuário, para o enriquecimento do contexto e a redução de alucinações; e avaliar a capacidade da ferramenta em reduzir ambiguidades e diminuir o esforço manual na comunicação ágil.
+
+O restante deste documento está organizado da seguinte forma. O Capítulo \ref{cha:fundamentacao} apresenta a fundamentação teórica necessária para a compreensão do estudo. O Capítulo \ref{cha:relacionados} discute trabalhos correlatos e o estado da arte. O Capítulo \ref{cha:desenvolvimento} detalha a arquitetura, as tecnologias utilizadas e a implementação da solução proposta, cujo código-fonte está disponível publicamente \cite{aida-repositorio}. O Capítulo \ref{cha:avaliacao} expõe os resultados obtidos, e o Capítulo \ref{cha:conclusao} encerra o trabalho com as considerações finais e perspectivas de evolução da ferramenta.
+
+Por fim, cabe declarar o uso de ferramentas de \gls{ia} generativa neste trabalho. Como apoio ao autor, foi utilizado o Claude, nos modelos Opus 5.5 e Sonnet 5.5, para três finalidades: revisão de texto, aprendizado técnico sobre código e consultoria sobre a viabilidade técnica das soluções consideradas. Em separado, o DeepSeek Flash foi utilizado para testar os \textit{templates} de \textit{card} e como modelo de linguagem da prova de conceito, conforme descrito na Seção~\ref{sec:prova_de_conceito}. Todo o conteúdo técnico, as decisões metodológicas, os resultados e as conclusões são de autoria do discente, sendo o material sugerido por \gls{ia} integralmente verificado e editado.
+
+\chapter{Fundamentação Teórica}
+\label{cha:fundamentacao}
+
+\section{Engenharia de Software e a Engenharia de Requisitos}
+
+A Engenharia de Software é uma área da computação que se dedica à aplicação de abordagens sistemáticas, disciplinadas e mensuráveis para o desenvolvimento de sistemas computacionais. De acordo com Pressman \cite{pressman2010software}, o processo de desenvolvimento de software pode ser organizado em atividades fundamentais, que geralmente envolvem comunicação, planejamento, modelagem, construção e entrega do produto. Essas atividades são executadas de forma iterativa e incremental em diversos modelos de processo adotados pela indústria.
+
+Nesse contexto, a Engenharia de Requisitos desempenha um papel fundamental nas etapas iniciais do desenvolvimento. Segundo Sommerville \cite{sommerville2011software}, essa área é responsável por identificar, analisar, documentar e gerenciar as necessidades dos \textit{stakeholders}, transformando demandas de negócio em requisitos compreensíveis e passíveis de implementação. Seu objetivo é reduzir divergências entre as expectativas dos usuários e o sistema a ser desenvolvido, contribuindo para que as funcionalidades implementadas estejam alinhadas aos objetivos do projeto.
+
+A especificação adequada dos requisitos é considerada um dos fatores mais importantes para o sucesso de projetos de software. No entanto, a comunicação entre áreas de negócio e equipes técnicas nem sempre ocorre de forma padronizada, o que pode resultar em ambiguidades, informações incompletas e interpretações divergentes sobre o que deve ser desenvolvido. Conforme discutido por Sommerville \cite{sommerville2011software}, falhas na definição e na documentação dos requisitos estão entre as principais causas de retrabalho e inconsistências ao longo do ciclo de desenvolvimento.
+
+Diante desse cenário, diferentes abordagens e artefatos foram propostos para representar requisitos de maneira mais acessível e alinhada às necessidades das equipes de desenvolvimento, como requisitos de usuário, requisitos de sistema, cenários, casos de uso, pontos de vista (Viewpoints) e histórias de usuário, formato em que se descrevem os \textit{cards}, objeto principal da pesquisa, por se apresentar como uma das estruturas utilizadas em projetos empresariais e artigos relacionados.
+
+\section{Histórias de usuário e sua qualidade}
+
+As histórias de usuário são amplamente utilizadas em métodos ágeis como forma de representar requisitos de software de maneira simples e centrada na perspectiva do usuário. No contexto deste trabalho, o \textit{card} é o artefato registrado na ferramenta de gestão, e a história de usuário é o formato em que sua descrição pode ser escrita. Segundo Cohn \cite{cohn2004user}, uma história de usuário descreve uma necessidade ou funcionalidade utilizando uma linguagem acessível aos diferentes participantes do projeto, favorecendo a comunicação entre áreas de negócio e equipes técnicas. Uma estrutura frequentemente adotada segue o formato ``Como [tipo de usuário], eu quero [objetivo] para que [benefício]'', permitindo explicitar o usuário envolvido, a funcionalidade desejada e o valor esperado.
+
+Apesar de sua simplicidade, a eficácia das histórias de usuário depende diretamente da qualidade das informações registradas. Histórias ambíguas, incompletas ou excessivamente genéricas podem comprometer o entendimento dos requisitos e aumentar a ocorrência de dúvidas e retrabalho durante o desenvolvimento. Nesse contexto, critérios como o modelo INVEST, difundido por Cohn \cite{cohn2004user}, sugerem que histórias de usuário devem ser independentes, negociáveis, valiosas, estimáveis, pequenas e testáveis, servindo como referência para sua elaboração.
+
+Entretanto, a construção dessas histórias continua sendo uma atividade fortemente dependente do conhecimento e da experiência dos responsáveis por sua escrita. Em muitos projetos, informações relevantes encontram-se distribuídas em diferentes artefatos e ferramentas utilizadas pela equipe, dificultando sua incorporação ao requisito final. Como consequência, parte do contexto necessário para compreender adequadamente uma demanda pode não estar presente na história de usuário, impactando sua qualidade e a efetividade da comunicação entre os envolvidos.
+
+\section{Modelos de Linguagem de Larga Escala (LLM)}
+
+A Inteligência Artificial tem evoluído significativamente nas últimas décadas, impulsionada pelo aumento da capacidade computacional, pela disponibilidade de grandes volumes de dados e pelos avanços em algoritmos de aprendizado de máquina. Nesse contexto, os Modelos de Linguagem de Larga Escala \glspl{llm} emergiram como uma das tecnologias mais relevantes da área. Esses modelos são construídos a partir de redes neurais profundas treinadas com grandes quantidades de textos, permitindo que aprendam padrões linguísticos, relações semânticas e estruturas presentes na linguagem natural.
+
+O crescimento dos \glspl{llm} está fortemente associado à introdução da arquitetura Transformer, proposta por \citeonline{vaswani2023attentionneed}. Essa arquitetura possibilitou o treinamento de modelos cada vez maiores e mais eficientes, culminando no desenvolvimento de sistemas como GPT-3 \cite{brown2020languagemodelsfewshotlearners}, ChatGPT e outros modelos amplamente difundidos na indústria e na academia. Como resultado, os \glspl{llm} passaram a demonstrar capacidades avançadas de compreensão e geração de texto, tornando-se ferramentas capazes de realizar diversas tarefas sem a necessidade de treinamento específico para cada problema.
+
+Atualmente, os \glspl{llm} são empregados em diferentes contextos organizacionais e tecnológicos. Entre suas aplicações mais comuns estão a geração de conteúdo textual, o resumo automático de documentos, a tradução entre idiomas, a recuperação de informações e o suporte ao desenvolvimento de software. Na Engenharia de Software, esses modelos vêm sendo utilizados para auxiliar atividades como geração de código-fonte, produção de documentação técnica, revisão de artefatos e apoio à análise de requisitos, contribuindo para a automação de tarefas que tradicionalmente demandam esforço manual significativo.
+
+A capacidade de interpretar textos e identificar padrões também torna os \glspl{llm} promissores para atividades relacionadas à gestão e à qualidade de artefatos produzidos durante o ciclo de desenvolvimento de software. Quando utilizados em conjunto com informações contextuais relevantes, esses modelos podem auxiliar na análise, revisão e refinamento de documentos, requisitos e histórias de usuário, contribuindo para a identificação de ambiguidades, inconsistências ou informações ausentes. Dessa forma, os \glspl{llm} apresentam potencial para apoiar processos que dependem da compreensão de conhecimento distribuído em múltiplas fontes de informação.
+
+Apesar dessas vantagens, a utilização de \glspl{llm} exige cuidados. Os modelos produzem respostas com base em padrões estatísticos aprendidos durante o treinamento e não possuem compreensão real dos conceitos que manipulam. Como consequência, podem gerar informações incorretas ou inexistentes, fenômeno frequentemente denominado \textit{hallucination} \cite{ji2023hallucination}. Em ambientes corporativos e de desenvolvimento de software, esse comportamento representa um risco relevante, uma vez que a introdução de requisitos, regras de negócio ou interpretações equivocadas pode comprometer a qualidade dos artefatos produzidos e impactar negativamente o processo de desenvolvimento.
+
+
+\section{Contexto na Janela do Modelo e Prevenção de Alucinações}
+
+Dado o risco de alucinação por parte das \glspl{llm}, a qualidade da resposta gerada depende diretamente da qualidade do contexto fornecido ao modelo. A janela de contexto é o conjunto de informações, como instruções, descrição da tarefa e dados adicionais, que o modelo considera ao produzir cada resposta. Quando essa janela não contém as informações necessárias, o modelo tende a completá-las com padrões estatísticos aprendidos durante o treinamento, produzindo conteúdo plausível, porém não fundamentado na realidade do projeto.
+
+Uma forma de enriquecer a janela de contexto é a recuperação automática de informações em bases externas, como na técnica \gls{rag} \cite{lewis2021retrievalaugmentedgenerationknowledgeintensivenlp}, que exige infraestrutura de armazenamento e indexação dos dados. Outra alternativa, mais simples de implementar, é obter o contexto diretamente do usuário, por meio de perguntas formuladas pelo próprio modelo e respondidas por ele. Cabe ressaltar que, neste trabalho, esse recurso não é a aplicação de um método ou técnica consolidada na literatura acadêmica: trata-se de uma solução implementada pelo autor, inspirada na \textit{skill} Grill-me \cite{pocock-grillme}, e escolhida por permitir receber contexto do usuário de maneira simples e, com isso, trabalhar com descrições mais completas.
+
+Na PoC deste trabalho, as perguntas geradas pelo modelo são utilizadas em dois momentos. O primeiro ocorre na criação do projeto: a partir do nome, do escopo técnico e da descrição informados pelo usuário, o modelo gera perguntas sobre o projeto, cujas respostas são armazenadas como contexto do projeto. O segundo ocorre na escrita de cada demanda: com o contexto do projeto inserido na janela de contexto, o modelo é instruído a não assumir informações ausentes e a formular perguntas sobre a funcionalidade a ser criada, com o objetivo de reduzir alucinações. Em ambos os momentos, o usuário permanece responsável pelas informações fornecidas, e o modelo apenas aponta lacunas.
+
+Na escrita de histórias de usuário, ambiguidades e informações omitidas estão entre as principais causas de retrabalho. A expectativa é que, ao antecipar dúvidas que a equipe de desenvolvimento teria posteriormente, as perguntas feitas ao usuário contribuam para requisitos mais completos e consistentes com a realidade do projeto. Essa expectativa será verificada na avaliação experimental (Capítulo \ref{cha:avaliacao}), e não decorre de resultados previamente estabelecidos na literatura.
+
+\chapter{Trabalhos Relacionados}
+\label{cha:relacionados}
+
+\section{Método de Revisão}
+
+Este trabalho adota uma abordagem de revisão rápida da literatura, baseada na metodologia proposta por \citeonline{dobbins2017rapid}, com o objetivo de identificar, analisar e sintetizar evidências relevantes sobre o uso de Inteligência Artificial e práticas de Engenharia de Requisitos na melhoria da qualidade de \textit{cards} em ambientes ágeis. Como os trabalhos analisados tratam de \textit{cards} escritos no formato de histórias de usuário, os termos \textit{user stories} e histórias de usuário aparecem neste capítulo conforme a fonte citada.
+
+\section{Busca na Literatura}
+
+O escopo desta revisão rápida da literatura foi delimitado com base na seguinte questão norteadora:
+
+\begin{quote}
+    \textit{De que forma tecnologias modernas, como a Inteligência Artificial, podem aprimorar a definição de tarefas e mitigar problemas de clareza na comunicação entre equipes de tecnologia em ambientes ágeis?}
+\end{quote}
+
+\subsection{Estratégia de Busca}
+
+A busca foi conduzida com o objetivo de abranger três eixos principais:
+
+\begin{itemize}
+    \item Engenharia de requisitos e qualidade de \textit{user stories};
+    \item Uso de LLMs na estruturação e geração de artefatos ágeis;
+    \item Integração de LLMs com contexto armazenado;
+\end{itemize}
+
+Foi utilizada a seguinte \textit{string} de busca na base de dados do Scopus e Google Scholar:
+
+\begin{enumerate}
+    
+    \item (``requirements engineering'' OR ``user stories'') AND (``large language model'' OR ``LLM'' OR ``generative AI'') AND (``RAG'' OR ``retrieval-augmented generation'' OR ``vector database'')
+
+\end{enumerate}
+
+As ferramentas de mercado discutidas na Seção~\ref{sec:ferramentas_mercado} não foram buscadas nessas bases: foram identificadas a partir da documentação oficial dos fornecedores e de repositórios públicos, e não passaram pelos critérios de inclusão e exclusão desta revisão.
+
+\section{Seleção de estudos}
+
+Para garantir a relevância dos trabalhos selecionados em relação à pergunta de pesquisa, foram definidos os seguintes critérios de inclusão \textbf{(CI)} e exclusão \textbf{(CE)}:
+
+\textbf{Critérios de Inclusão (CI):}
+\begin{itemize}
+    \item \textbf{CI1:} Estudos que investiguem ou problematizem a qualidade, clareza e estruturação de \textit{cards}, inclusive os escritos como \textit{user stories}, em ambientes ágeis.
+    \item \textbf{CI2:} Trabalhos que apliquem Inteligência Artificial generativa, \glspl{llm} ou \gls{pln} com foco na manipulação de dados contextualizados para o projeto.
+    \item \textbf{CI3:} Pesquisas que explorem técnicas de armazenamento e recuperação de contexto (como \gls{rag} e bancos vetoriais) visando orientar o objeto de pesquisa.
+\end{itemize}
+
+\textbf{Critérios de Exclusão (CE):}
+\begin{itemize}
+    \item \textbf{CE1:} Trabalhos focados primordialmente no uso de \gls{ia} para a geração automática de código-fonte (\textit{code generation});
+    \item \textbf{CE2:} Estudos puramente teóricos ou de opinião que não apresentem validação empírica, experimental ou estudos de caso aplicados;
+    \item \textbf{CE3:} Artigos cujo contexto de aplicação de \textit{cards} e \textit{user stories} fuja do ecossistema de desenvolvimento de software em metodologias ágeis;
+    \item \textbf{CE4:} Publicações que não estejam redigidas em português ou inglês, inviabilizando a análise profunda.
+\end{itemize}
+
+\section{Resultados}
+
+A extração dos dados e a sua análise foi conduzida com base na metodologia PRISMA \cite{page2021prisma}, apresentado visualmente na Figura \ref{fig:prisma}. A busca utilizando a \textit{string} foi realizada no dia 26 de abril de 2026.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=1\linewidth]{figuras/PRISMA.pdf}
+    \caption{Fluxograma PRISMA de seleção de estudos.}
+    \label{fig:prisma}
+\end{figure}
+
+
+
+\subsection{Identificando Lacunas e Ambiguidades em User Stories}
+
+
+Diversos trabalhos investigam mecanismos para avaliar e aprimorar a qualidade de histórias de usuário em ambientes ágeis. Entre as abordagens encontradas na literatura destacam-se modelos de avaliação estruturada, como o \gls{qus}, e ferramentas de validação automática que buscam identificar defeitos de escrita e inconsistências nos artefatos produzidos, propondo 14 critérios de avaliação divididos em dimensões sintáticas, semânticas e pragmáticas, presentes predominantemente no mercado \cite{forging-high-user-stories}. Para auxiliar na utilização este modelo estrutural, foi desenvolvida a ferramenta AQUSA, um software para validação automática de user stories de acordo com os critérios escolhidos do framework \gls{qus}, melhorando o refinamento de histórias, identificando potenciais defeitos e evidenciando desvios de boas práticas de escrita \cite{LucassenAQUSA}.
+
+Em paralelo a estas propostas teóricas e conceituais, as empresas procuram frequentemente minimizar falhas no dia a dia utilizando \textit{templates} padronizados e listas de verificação \cite{renanalvestcc}. Em muitas situações diárias, principalmente em empresas, é um desafio recorrente deparar com cenários em que as demandas chegam às equipes técnicas de forma vaga ou desprovidas do contexto necessário para a replicação de problemas, o que origina o retrabalho e a perda de eficiência \cite{renanalvestcc}. Dessa forma, a análise feita no trabalho de \citeonline{renanalvestcc} evidencia a lacuna que justifica a necessidade de investir em abordagens tecnológicas que atuem preventivamente no refinamento dos artefatos ágeis.
+
+\subsection{Aplicações de Inteligência Artificial Generativa na Escrita e Refinamento de Artefatos}
+
+Estudos recentes têm investigado a aplicação de \glspl{llm} em atividades relacionadas à Engenharia de Requisitos, especialmente na geração de artefatos ágeis. Os trabalhos analisados demonstram que esses modelos podem auxiliar analistas na conversão de necessidades de negócio em requisitos mais estruturados, além de apoiar processos de revisão e melhoria da qualidade textual dos artefatos produzidos. \cite{quattrocchi_2026}. Além de contribuir na criação inicial, a GenAI também pode apoiar o refinamento de artefatos já existentes. Ferramentas baseadas em \glspl{llm} podem atuar como assistentes na avaliação automatizada de métricas semânticas, como clareza da linguagem e consistência interna, atividade que tradicionalmente exige esforço humano elevado e está sujeita a interpretações distintas \cite{quattrocchi_2026}. Essa automação contribui para aumentar a produtividade das equipes e também favorece a padronização da documentação necessária ao desenvolvimento de sistemas mais complexos \cite{cheng2025}.
+
+Apesar dos ganhos relacionados à escala e velocidade, a aplicação de modelos generativos na escrita de artefatos também apresenta limitações que exigem atenção. A literatura aponta que o uso não supervisionado de \glspl{llm} pode introduzir riscos operacionais importantes, enfrentando além das "alucinações", a instabilidade na repetição de respostas semelhantes \cite{cheng2025}. Além disso, embora as \glspl{ia} consigam reproduzir corretamente a estrutura sintática de uma \textit{user story}, muitas vezes não possuem entendimento suficiente sobre o domínio do problema e sobre o histórico da organização, resultando em especificações que parecem adequadas na forma, mas que podem ser genéricas ou semanticamente imprecisas quando comparadas às produzidas por especialistas humanos \cite{quattrocchi_2026}. Esses fatores mostram que, para que os \glspl{llm} sejam úteis no contexto deste trabalho, é necessário fornecer aos agentes informações do projeto, seja por meio do histórico de \textit{cards} registrados em plataformas ágeis, seja por bases como o GitHub, que podem conter dados de incidentes e bugs resolvidos anteriormente \cite{baqar2026rag4tickets}.
+
+\subsection{Recuperação de Contexto e Sistemas RAG aplicados a LLMs}
+% Título levemente ajustado para focar no conceito geral aplicado, e não apenas na ferramenta FAISS.
+
+Os casos de estudo relacionados a \gls{rag} indicam que essa inserção de contexto específico do domínio aumenta a precisão no refinamento de \textit{user stories}, reduzindo o risco de alucinações e contribuindo para que os artefatos produzidos estejam alinhados às regras de negócio e restrições da organização \cite{rotar2025, baqar2026rag4tickets}. Em ambientes de desenvolvimento ágil, a adoção da geração aumentada por contexto tem sido fundamental para transformar descrições vagas em especificações mais completas, oferecendo às equipes técnicas maior nível de detalhe e reduzindo ambiguidades \cite{nguyen2025}.
+
+A viabilidade e o desempenho observados nesses estudos dependem diretamente de como a infraestrutura de armazenamento e a recuperação semântica são aplicadas. Trabalhos recentes evidenciam o uso de bancos de dados vetoriais para processar de forma eficiente grandes volumes de dados extraídos de ferramentas de gestão e discussões técnicas. A adoção de bibliotecas de busca por similaridade, como o \gls{faiss} \cite{johnson2017billionscalesimilaritysearchgpus}, tem sido explorada com sucesso na literatura para recuperar rapidamente requisitos ou chamados históricos semanticamente semelhantes ao \textit{card} que está sendo avaliado \cite{baqar2026rag4tickets}.
+
+A integração dessa recuperação vetorial com a capacidade analítica da GenAI tem viabilizado a criação de assistentes automatizados de alto impacto metodológico. Ao ancorar a análise do \gls{llm} em referências do próprio projeto, os estudos demonstram que é possível analisar \textit{cards} técnicos em tempo real, identificar lacunas e sugerir correções antes que as tarefas cheguem à equipe de desenvolvimento. Dessa forma, a \gls{ia} atua de maneira focada e segura, limitando seu escopo à avaliação e garantia da qualidade dos requisitos de software.
+
+Embora eficazes, as abordagens baseadas em recuperação recuperam apenas o que já foi registrado. Se a informação necessária não consta no histórico do projeto nem na descrição da demanda, o modelo continua sujeito a preencher a lacuna com suposições. Além disso, tais abordagens exigem a construção e a manutenção de uma base de conhecimento estruturada, o que nem sempre é viável em equipes com pouco histórico documentado. Essa limitação motivou uma alternativa mais simples, implementada neste trabalho e inspirada em uma ferramenta de mercado (Seção~\ref{sec:ferramentas_mercado}), em que o próprio modelo identifica as informações ausentes e as solicita ao usuário por meio de perguntas, sem depender de uma base de conhecimento prévia.
+
+\subsection{Ferramentas de Mercado}
+\label{sec:ferramentas_mercado}
+
+Além da literatura acadêmica, foram consideradas ferramentas de mercado que apoiam, com Inteligência Artificial, a escrita de cards ou a obtenção de contexto junto ao usuário.
+
+O Grill-me é uma \textit{skill} publicada por Matt Pocock no conjunto \textit{mattpocock/skills} que faz um agente de \gls{ia} entrevistar o usuário até que ambos cheguem a um entendimento compartilhado sobre uma ideia, um plano ou uma decisão \cite{pocock-grillme}. A entrevista é conduzida em rodadas: cada rodada reúne todas as perguntas cujos pré-requisitos já foram respondidos, de modo que o agente não pergunta algo que depende de uma resposta ainda não dada. A \textit{skill} não grava arquivos nem mantém estado entre sessões, e sua documentação a descreve como aplicável a qualquer assunto, inclusive fora do desenvolvimento de software. Por ser uma entrevista de propósito geral, ela não mantém um contexto persistente de projeto, não define um limite de rodadas, pois a sessão termina quando não restam questões a explorar, e não produz um artefato estruturado como um card.
+
+No Jira, o Rovo permite criar itens de trabalho a partir de linguagem natural em um espaço assistido por \gls{ia} \cite{atlassian-rovo-create} e redigir descrições e comentários a partir de um comando simples \cite{atlassian-rovo-features}. O Linear Agent, por sua vez, cria e atualiza itens de trabalho, como \textit{issues} e projetos, a partir dos dados do espaço de trabalho da equipe \cite{linear-agent}. Nas documentações consultadas, essas ferramentas atuam sobre o texto ou o espaço de trabalho existentes, e não descrevem uma etapa de perguntas de esclarecimento com limite de rodadas nem a geração de duas opções de abordagem para cada card.
+
+O mecanismo de perguntas da AIDA foi inspirado no Grill-me: a ideia de a \gls{ia} conduzir rodadas de perguntas ao usuário antes de produzir o resultado vem dessa \textit{skill}, e não de um método da literatura acadêmica analisada. A AIDA a adapta à criação de cards ao manter o contexto do projeto armazenado, limitar o esclarecimento a duas rodadas e entregar o resultado em \textit{templates} predefinidos, com duas opções de abordagem para escolha.
+
+\section{Síntese e Lacuna de Pesquisa}
+
+A análise cruzada dos trabalhos selecionados permite traçar uma linha de pesquisa clara sobre o uso de Inteligência Artificial para solucionar falhas de comunicação e ambiguidades na especificação de tarefas em ambientes ágeis. Fica evidente na literatura que a criação estritamente manual de artefatos é insuficiente para lidar com a complexidade e a subjetividade da interpretação humana, o que tem motivado a adoção de \glspl{llm} e arquiteturas multi-agente.
+
+Observa-se que a adoção destas tecnologias traz benefícios substanciais à Engenharia de Requisitos. Abordagens que utilizam agentes separados por papéis (como via LangGraph ou CrewAI) e engenharia avançada de \textit{prompts} demonstraram uma capacidade notável de elevar a clareza, a completude e a testabilidade das \textit{user stories} \cite{nguyen2025, rotar2025}. A integração da \gls{ia} no fluxo de trabalho também tem se mostrado uma ferramenta poderosa para sintetizar resoluções de \textit{cards} e melhorar a articulação do valor de negócio \cite{Zhang_2024, baqar2026rag4tickets}. A Tabela \ref{tab:extracao_rag} consolida as principais abordagens, destacando as arquiteturas adotadas e os resultados obtidos.
+
+% Tabela inserida estrategicamente no meio do texto
+\begin{table}[htbp]
+    \centering
+    \caption{Síntese das abordagens de integração entre LLMs, RAG e Sistemas Multi-agente}
+    \label{tab:extracao_rag}
+    \renewcommand{\arraystretch}{1.4}
+    
+    \begin{tabular}{@{} p{1.5cm} p{3.5cm} p{3.5cm} p{6cm} @{}}
+        \toprule
+        \textbf{Estudo} & \textbf{Agentes} & \textbf{Armazenamento de Contexto} & \textbf{Breve Conclusão} \\
+        \midrule
+        
+        Nguyen & 
+        Multi-agente (LangGraph) & 
+        Uso de \gls{rag} acoplado ao Chroma e processamento via OpenAI Text Embeddings. & 
+        Melhora significante na clareza, completude e testabilidade das \textit{user stories}. Contudo a rastreabilidade complexa (\textit{linking} com Jira) ainda apresenta limitações. \\
+        
+        Zhang & 
+        Multi-agente (ALAS - \textit{Autonomous LLM-based Agent System}). & 
+        Não utiliza RAG ou armazenamento de contexto (depende do conhecimento pré-treinado do \gls{llm}). & 
+        Demonstrou melhorias na clareza e articulação do valor de negócio das histórias, mas a ausência de contexto do projeto resultou em alucinações e requisitos fora de escopo. \\
+
+        Rotar \\ Zhang & 
+        Multi-agente (CrewAI) com 4 \textit{roles}. & 
+        Uso de \gls{rag} acoplado a um banco de dados vetorial e processamento via \textit{embeddings} com FAISS. & 
+        Gerou requisitos precisos e alinhados com práticas ágeis em plataformas \textit{low-code}. \\
+
+        Baqar & 
+        GPT 4.0, LLaMA. & 
+        Uso de RAG acoplado a um banco de dados vetorial e processamento via \textit{embeddings} com FAISS. & 
+        Melhorou significativamente a precisão na resolução de \textit{cards}, a qualidade das correções e a reutilização de conhecimento integrando dados do JIRA e GitHub. \\
+
+        Rahman \\ Zhu & 
+        GPT-4.0 orientado por \textit{Refine and Thought} (RaT). & 
+        Não utiliza \gls{rag}. contexto a partir da janela do documento de requisitos. & 
+        A ferramenta gerou histórias e casos de teste com boa aceitação, contudo o processamento de contextos longos sem banco vetorial resultou em alucinações e lacunas de especificação técnica. \\
+        
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Conforme sintetizado no quadro, a literatura também adverte fortemente para os riscos da aplicação isolada e descontextualizada da \gls{ia} generativa. Trabalhos que dependeram exclusivamente do conhecimento pré-treinado dos modelos ou que tentaram processar grandes documentos apenas na janela de contexto esbarraram em resultados negativos críticos, notadamente o alto índice de alucinações, a geração de requisitos fora de escopo e a ausência de precisão técnica \cite{Zhang_2024, rahman2024}. Arquiteturas \gls{rag} acopladas a bancos vetoriais mitigam parte dessas falhas, mas pressupõem uma base histórica estruturada e ainda podem apresentar limitações e falhas ao tentar realizar o \textit{linking} complexo e automatizado com ferramentas de \textit{issue tracking} \cite{nguyen2025}.
+
+Para a construção do presente trabalho, as observações da literatura serviram de orientação para o projeto. O projeto incorporou os pontos positivos evidenciados, aproveitando a capacidade analítica dos agentes baseados em \gls{llm} para melhorar a completude da escrita. Em vez de depender de uma base vetorial de recuperação, o contexto necessário é obtido diretamente do usuário, por meio de perguntas geradas pela \gls{llm}, uma solução implementada neste trabalho por sua simplicidade e inspirada na \textit{skill} Grill-me \cite{pocock-grillme}, e não em um método extraído dos estudos analisados. As ferramentas de mercado, por sua vez, atuam na escrita de cards ou em entrevistas de propósito geral, sem reunir contexto persistente de projeto, esclarecimento limitado a duas rodadas e saída em \textit{templates} predefinidos, e é nessa combinação que se situa a proposta. Em contrapartida, as lições sobre os impactos negativos guiaram a arquitetura do sistema para evitar armadilhas estruturais: o assistente inteligente foi instruído a não assumir informações ausentes e a solicitá-las ao usuário, mantendo a geração ancorada no contexto explicitamente fornecido, com escopo delimitado, para prevenir alucinações.
+
+\chapter{Desenvolvimento}
+\label{cha:desenvolvimento}
+
+\section{Visão Geral da Proposta e Arquitetura de Referência}
+
+A proposta central deste trabalho consiste no desenho de uma arquitetura para uma ferramenta inteligente projetada para transformar descrições iniciais e textuais não estruturadas em \textit{cards} de desenvolvimento completos, consistentes e prontos para a inserção na esteira do projeto. Para validar essa arquitetura, desenvolveu-se uma prova de conceito que instancia o fluxo na prática. A solução atua como um assistente técnico na transição entre a concepção da ideia e a engenharia de software, maximizando a integralidade do artefato ágil na abrangência da demanda.
+
+Para alcançar esse objetivo, a arquitetura e o processamento da ferramenta foram idealizados para operar sob os seguintes pilares:
+
+\begin{itemize}
+    
+   \item Contextualização do Projeto: Na criação do projeto, o usuário informa o nome, o escopo técnico e uma descrição do projeto, que direcionam a \gls{llm} a gerar perguntas sobre o projeto. As respostas são armazenadas como contexto do projeto, junto com a descrição, e recuperadas na escrita de cada \textit{card}, sendo inseridas na janela de contexto do modelo, o que aumenta a assertividade do sistema e reduz a ambiguidade na construção e estruturação dos \textit{cards}.
+
+    \item Esclarecimento da Funcionalidade e Prevenção de Alucinações: Na escrita de cada \textit{card}, o contexto armazenado do projeto é recuperado e inserido na janela de contexto da \gls{llm}, que é instruída a não assumir informações ausentes. O modelo formula então perguntas sobre a funcionalidade que será criada, as quais o usuário responde de forma opcional. Após a primeira etapa de respostas, o modelo pode, a seu critério, fazer um segundo conjunto de perguntas, com limite de duas etapas, sem interação contínua em formato de conversa livre. Assim, a geração fica ancorada no que foi explicitamente declarado, reduzindo o risco de alucinações.
+    
+    \item Entrada do Usuário: O fluxo é iniciado com a entrada de um texto em linguagem natural, que descreve o que será realizado ou qual o problema. O sistema realiza a leitura dessa demanda bruta e a encaminha para a etapa de perguntas de esclarecimento.
+    
+    \item Estruturação Automática de \textit{Cards}: Como etapa de sintetização e processamento, a aplicação utiliza \glspl{llm} para interpretar a entrada do usuário, o contexto armazenado do projeto e as respostas fornecidas nas perguntas de esclarecimento. Desse modo, o modelo processa essas informações, as organiza, e apresenta a saída no formato de \textit{templates} técnicos predefinidos.
+\end{itemize}
+
+Visando à manutenção do sistema a longo prazo, a arquitetura foi concebida sob o paradigma de um sistema desacoplado, inspirando-se em conceitos de arquitetura limpa \cite{martin2017clean}, com a utilização de portas e adaptadores (\textit{Ports and Adapters}) \cite{cockburn2005hexagonal} e inversão de dependência. Nessa abordagem, o núcleo da aplicação, responsável pela orquestração da \gls{llm} e das perguntas de esclarecimento, depende apenas de interfaces (portas), como o acesso ao contexto do projeto e a comunicação com o modelo de linguagem. As implementações concretas (adaptadores), como o banco de dados relacional e o provedor de \gls{llm}, ficam na borda do sistema e podem ser substituídas sem alterar as regras do núcleo. Essa separação permite, por exemplo, trocar o provedor de \gls{llm} ou executar o sistema com um modelo simulado em ambiente de testes. A Figura \ref{fig:fluxograma_sistema} apresenta o funcionamento do sistema proposto: o usuário insere o texto da demanda no componente de entrada, que obtém, por meio do recuperador de contexto (a porta de acesso ao banco de dados), o contexto do projeto, incluindo a descrição e as respostas associadas a ele; em seguida, o componente de entrada encaminha esse contexto e a entrada do usuário ao processador, que utiliza a \gls{llm} para gerar o \textit{card} em formato \textit{Markdown}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figuras/arquitetura-nova.pdf}
+    \caption{Fluxograma de funcionamento e arquitetura.}
+    \label{fig:fluxograma_sistema}
+\end{figure}
+
+De forma transversal ao funcionamento da arquitetura, foi implementado um mecanismo de perguntas feitas pela \gls{llm} ao usuário, aplicado em dois momentos: na criação do projeto, para enriquecer o contexto armazenado, e na escrita de cada \textit{card}, para preencher as lacunas de informação detectadas pela \gls{llm} na demanda. Esse mecanismo não é uma técnica ou método retirado da literatura acadêmica: foi inspirado na \textit{skill} Grill-me \cite{pocock-grillme}, que conduz rodadas de perguntas ao usuário, e adaptado pelo autor ao contexto de criação de cards, sendo adotado por ser uma maneira simples de, inicialmente, receber contexto do usuário e trabalhar com descrições mais completas. Em ambos os casos, a \gls{llm} formula as perguntas a partir das informações já disponíveis, o usuário as responde (as respostas são opcionais) e as respostas são incorporadas ao contexto utilizado na geração. Na escrita de cada \textit{card}, o fluxo comporta no máximo duas etapas de perguntas: a segunda ocorre apenas se a \gls{llm}, ao analisar as respostas da primeira, identificar lacunas remanescentes. A Figura~\ref{fig:grill-me} apresenta essa interação.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.7\linewidth]{figuras/grill-me.pdf}
+    \caption{Interação de perguntas e respostas entre o usuário e a \gls{llm}.}
+    \label{fig:grill-me}
+\end{figure}
+
+\section{Prova de Conceito}
+\label{sec:prova_de_conceito}
+
+A fim de validar a viabilidade técnica da arquitetura proposta, desenvolveu-se uma Prova de Conceito (PoC) do sistema. O objetivo desta etapa é demonstrar o fluxo completo de interação do usuário com a plataforma, desde a obtenção de contexto junto ao usuário até a geração enriquecida de requisitos ágeis por meio de Modelos de Linguagem de Grande Escala (LLMs). O fluxo opera com dados reais fornecidos pelo usuário e com chamadas efetivas ao modelo de linguagem, integrando a interface, o roteamento de estado e a lógica de negócio. O código-fonte da PoC, na versão final deste trabalho (\textit{tag} TCC2), está disponível publicamente no GitHub \cite{aida-repositorio}.
+
+Para a implementação concreta do adaptador de \gls{llm} nesta \gls{poc}, optou-se pela plataforma DeepSeek, utilizando o modelo \textbf{DeepSeek Flash} por meio do identificador de API \textit{deepseek-flash}, correspondente à variante rápida e de menor custo do fornecedor, sem o custo adicional de cadeias estendidas de raciocínio. Essa escolha de fornecedor fundamentou-se na relação entre a verba disponível para a execução do projeto e o desempenho reportado na literatura recente de Engenharia de Requisitos para os modelos da DeepSeek. Em estudo comparativo conduzido por \citeonline{wer202511}, avaliou-se a eficácia dos modelos ChatGPT-4 e DeepSeek-V3 na geração de requisitos de software a partir de entrevistas reais de elicitação. Os resultados indicaram que, embora o ChatGPT-4 alcance métricas globais superiores, sobretudo na categorização de requisitos não funcionais e na interpretação de diálogos abertos, o DeepSeek-V3 destaca-se pela eficiência computacional, pela acessibilidade financeira e pelo desempenho competitivo na extração de requisitos funcionais, chegando a superar ligeiramente a precisão do ChatGPT-4 em um dos sistemas avaliados e a obter acerto integral entre os requisitos funcionais sugeridos no outro. Embora o estudo tenha avaliado o DeepSeek-V3, e não o
+modelo adotado neste trabalho, ele indica o critério que orientou a escolha: a eficiência. O identificador \textit{deepseek-flash} corresponde, no provedor, ao DeepSeek V4.1 Flash, de uma geração posterior e com arquitetura distinta da do V3 \cite{deepseekv3, deepseek-v41-flash}. A documentação do fornecedor apresenta esse modelo como ainda mais eficiente: afirma que a nova arquitetura reduz a demanda de memória de cache em relação à geração anterior e informa que os preços da API foram reduzidos no lançamento \cite{deepseek-v41-flash}. Adotou-se, assim, o V4.1 Flash por dar continuidade à lógica de eficiência observada no V3, a um custo compatível com o orçamento do projeto. Duas ressalvas se aplicam: as alegações de eficiência são do próprio fornecedor e não foram verificadas de forma independente, e não há estudo equivalente ao de \citeonline{wer202511} para o V4.1 Flash, de modo que seu desempenho nesta tarefa é verificado pela avaliação do Capítulo~\ref{cha:avaliacao}. Segundo o histórico de versões do fornecedor, a versão vigente no período de coleta era a V4.1-Flash-1017 \cite{deepseek-changelog}. Considerando que o fluxo proposto realiza múltiplas chamadas sequenciais à \gls{llm} a cada demanda, abrangendo a contextualização do projeto, até duas etapas de perguntas de esclarecimento e a geração de pares de opções de \textit{cards}, a limitação orçamentária tornou inviável o uso contínuo de modelos proprietários de custo mais elevado (o custo efetivamente observado durante a avaliação é apresentado na Seção~\ref{sec:custo_llm}). Ademais, as limitações apontadas por \citeonline{wer202511} quanto ao uso do DeepSeek-V3 em interações abertas, que podem se estender ao DeepSeek Flash, são mitigadas pela própria arquitetura do sistema, que substitui o diálogo livre por etapas delimitadas de perguntas objetivas, instruções estruturadas e revisão humana antes da confirmação do artefato. Por fim, em razão do desacoplamento em portas e adaptadores descrito na seção anterior, a integração com a DeepSeek permanece restrita à borda da aplicação, coexistindo com um adaptador simulado para testes locais e permitindo a substituição transparente do provedor caso haja maior disponibilidade de recursos.
+
+\subsection{Criação do Projeto e Contexto do Projeto}
+\label{sec:contexto_projeto}
+O fluxo tem início na criação de um projeto. Nessa etapa, o usuário informa o nome do projeto, uma descrição (objetivo, contexto de negócio ou visão geral do produto) e o escopo técnico (\textit{Frontend}, \textit{Backend} ou Infraestrutura). Esses três dados direcionam a \gls{llm} na geração de um conjunto de perguntas sobre o projeto, incluindo perguntas comuns a qualquer projeto e perguntas derivadas das informações fornecidas. O usuário responde a essas perguntas e, ao concluir o preenchimento, o conjunto de pares pergunta-resposta é armazenado como o contexto do projeto. A descrição permanece editável na tela de contexto do projeto. O contexto, com a descrição, é recuperado posteriormente, a cada escrita de \textit{card}, e inserido na janela de contexto do modelo.
+
+A Figura~\ref{fig:tela_projeto} apresenta a criação do projeto, com os campos de nome, descrição e escopo técnico, e a Figura~\ref{fig:tela_perguntas_projeto} apresenta a tela de contexto do projeto, que exibe a descrição informada e as perguntas geradas pela LLM e preenchidas pelo usuário.
+
+\begin{figure}[H]
+    \centering
+    \figuraoupendente{1\textwidth}{figuras/fase1-criacao-projeto.png}
+    \caption{Tela de criação do projeto, com nome, descrição e escopo técnico.}
+    \label{fig:tela_projeto}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figuraoupendente{1\textwidth}{figuras/fase1-perguntas-contexto.png}
+    \caption{Tela de contexto do projeto, com a descrição e as perguntas geradas pela LLM e respondidas pelo usuário.}
+    \label{fig:tela_perguntas_projeto}
+\end{figure}
+
+\subsection{Criação do Chat a partir de uma Descrição em Linguagem Natural}
+\label{sec:criacao_chat}
+Com o projeto criado e o contexto concluído, a escrita de um \textit{card} tem início na tela inicial da aplicação (\textit{Home}), que apresenta um campo de entrada de texto destinado à descrição preliminar da tarefa que o usuário deseja transformar em um \textit{card} ágil estruturado. Essa descrição é escrita em linguagem natural, sem formato predefinido. Ao submetê-la, o sistema cria um \textit{chat} associado ao projeto selecionado e aciona as perguntas de esclarecimento.
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=1\textwidth]{figuras/fase2-criacao-chat.png}
+%     \caption{Tela inicial com a descrição da demanda em linguagem natural.}
+%     \label{fig:tela_chat}
+% \end{figure}
+
+\subsection{Perguntas de Esclarecimento sobre a Funcionalidade}
+\label{sec:esclarecimento}
+Nessa etapa, a \gls{llm} recebe em sua janela de contexto o contexto armazenado do projeto, incluindo a descrição, e a descrição inicial da demanda, sendo instruída a não assumir informações ausentes. Em vez de completar as lacunas com suposições, o modelo identifica ambiguidades, critérios de aceitação não definidos e dados faltantes, e os transforma em perguntas objetivas sobre a funcionalidade. As perguntas são apresentadas ao usuário em uma janela dedicada, na qual cada pergunta pode vir acompanhada de uma resposta sugerida pelo modelo, que o usuário pode adotar ou substituir. As respostas são opcionais: perguntas não respondidas são descartadas. O fluxo comporta até duas etapas: após o envio das respostas da primeira, a \gls{llm} avalia se restam lacunas e, em caso afirmativo, formula novas perguntas (segunda etapa); caso contrário, ou se o usuário não responder nenhuma pergunta, o fluxo avança diretamente para a geração. Esse limite foi definido para manter a interação curta e evitar um diálogo aberto. As respostas são incorporadas à janela de contexto e seguem para a geração, de modo que o requisito fique ancorado no que foi declarado explicitamente pelo usuário, e não no conhecimento pré-treinado do modelo.
+
+A Figura~\ref{fig:tela_rodada} apresenta a janela dedicada às perguntas de esclarecimento sobre a funcionalidade, exibindo a indicação da etapa atual, o aviso de descarte das perguntas não respondidas e os campos opcionais de resposta acompanhados das sugestões geradas pela \gls{llm}.
+
+\begin{figure}[H]
+    \centering
+    \figuraoupendente{1\textwidth}{figuras/fase3-rodada-perguntas.png}
+    \caption{Perguntas de esclarecimento da funcionalidade, com indicação da etapa atual e respostas sugeridas.}
+    \label{fig:tela_rodada}
+\end{figure}
+
+\subsection{Geração e Escolha do Card Definitivo}
+\label{sec:escolha_card}
+Concluídas as perguntas de esclarecimento, a requisição é consolidada e enviada para processamento. A \gls{llm} recebe como entrada a descrição inicial redigida pelo usuário em conjunto com o contexto do projeto e as respostas fornecidas. Como resposta, o sistema gera e devolve \textit{cards} refinados, devidamente formatados em \textit{Markdown}, podendo uma mesma demanda ser dividida em mais de um \textit{card}. Para cada \textit{card}, são geradas duas opções com abordagens distintas (por exemplo, um escopo mais enxuto e um escopo mais abrangente).
+
+As duas opções de cada \textit{card} são dispostas lado a lado, em campos de texto editáveis, o que permite comparar diretamente as sugestões da inteligência artificial e realizar ajustes manuais antes da escolha. Cada opção possui ainda um botão de pré-visualização, que abre uma janela com visão dividida: de um lado, o editor com o texto em \textit{Markdown}; do outro, a renderização do resultado, com rolagem sincronizada entre os dois painéis. A escolha é feita \textit{card} a \textit{card}, com um indicador de progresso, e o usuário seleciona a opção que melhor atende aos critérios de aceitação do projeto. Após a escolha de todos os \textit{cards}, o usuário é redirecionado para a tela final de resultados, na qual o \textit{Markdown} do \textit{card} validado é exibido em formato de pré-visualização, acompanhado de uma função para copiar o conteúdo para a área de transferência, pronto para ser colado na plataforma de gestão utilizada pela equipe. Simultaneamente, a sessão é salva pela aplicação e passa a ser listada na barra lateral (\textit{Sidebar}), funcionando como um histórico de interações que permite consultar \textit{cards} criados em sessões anteriores.
+
+A Figura~\ref{fig:tela_opcoes} apresenta as opções dispostas lado a lado, a Figura~\ref{fig:tela_preview} apresenta a pré-visualização em \textit{Markdown} e a Figura~\ref{fig:tela_resultado} apresenta a tela final com os \textit{cards} escolhidos e o histórico na barra lateral.
+
+\begin{figure}[H]
+    \centering
+    \figuraoupendente{1\textwidth}{figuras/fase4-opcoes-lado-a-lado.png}
+    \caption{Opções de \textit{card} dispostas lado a lado para edição e escolha.}
+    \label{fig:tela_opcoes}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figuraoupendente{1\textwidth}{figuras/fase4-preview-markdown.png}
+    \caption{Pré-visualização de uma opção de \textit{card}, com editor e renderização em \textit{Markdown}.}
+    \label{fig:tela_preview}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figuraoupendente{1\textwidth}{figuras/fase4-resultado-ticket.png}
+    \caption{Tela de resultado do \textit{card} escolhido, em \textit{Markdown}, com o histórico salvo na barra lateral.}
+    \label{fig:tela_resultado}
+\end{figure}
+
+\subsection{Cobertura de Testes Automatizados}
+\label{sec:cobertura_testes}
+Para verificar o funcionamento da ferramenta de forma sistemática, a \gls{poc} foi acompanhada de uma bateria de testes automatizados que exercita as funcionalidades tanto de forma isolada quanto integrada, e a cobertura dessa bateria foi medida por camada. No \textit{backend}, desenvolvido em .NET 10, os testes foram escritos com xUnit e divididos em três projetos. Os testes de unidade do projeto de domínio verificam as regras e as entidades sem dependências externas. Os testes do projeto de infraestrutura verificam repositórios, o adaptador de \gls{llm}, o \textit{hash} de senhas e os serviços, usando banco de dados em memória e clientes simulados. Os testes de integração do projeto da API sobem a aplicação completa por meio do \textit{WebApplicationFactory} e percorrem os \textit{endpoints} HTTP, o que inclui autenticação, posse de projetos e a escolha dos \textit{cards}, passando por todas as camadas ao mesmo tempo. No total são 359 testes, sendo 111 de domínio, 162 de infraestrutura e 86 de integração da API. No \textit{frontend}, 239 testes em 40 arquivos, executados com Vitest, verificam utilitários, serviços, \textit{hooks}, componentes e páginas.
+
+A cobertura foi coletada com o \textit{coverlet} no \textit{backend} e com o provedor V8 do Vitest no \textit{frontend}. No \textit{backend}, cada projeto de teste gera um relatório próprio, e os três foram unidos com a ferramenta ReportGenerator, pois os testes de integração da API exercitam código das camadas de infraestrutura e de aplicação que os outros projetos não alcançam. Isolado, o projeto de infraestrutura marcou 27,7\% de linhas; com a união, o total subiu para 91,4\%. Foram excluídos da medição o código gerado (\textit{migrations} do \textit{Entity Framework Core} e arquivos de \textit{obj}) e o ponto de entrada da aplicação; \textit{DTOs} e \textit{records} foram mantidos. No \textit{frontend}, foram excluídos os próprios testes, o ponto de entrada e as declarações de tipos. Os resultados do \textit{backend} estão na Tabela~\ref{tab:cobertura_backend}, e os do \textit{frontend} estão na Tabela~\ref{tab:cobertura_frontend}.
+
+\begin{table}[H]
+    \centering
+    \caption{Cobertura de testes do \textit{backend} por camada, com os três projetos de teste unidos.}
+    \label{tab:cobertura_backend}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{} l r r r @{}}
+        \toprule
+        \textbf{Camada} & \textbf{Arquivos} & \textbf{Linhas} & \textbf{\textit{Branches}} \\
+        \midrule
+        API & 8 & 91,5\% (43/47) & 90,9\% (40/44) \\
+        Application & 34 & 97,1\% (303/312) & 36,4\% (8/22) \\
+        Domain & 21 & 93,8\% (379/404) & 92,5\% (98/106) \\
+        Infrastructure & 27 & 88,6\% (854/964) & 70,2\% (139/198) \\
+        \midrule
+        \textbf{Total} & 90 & \textbf{91,4\% (1579/1727)} & 77,0\% (285/370) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+No \textit{backend}, as quatro camadas ficaram entre 88,6\% e 97,1\% de cobertura de linhas, com 91,4\% no total. A camada de infraestrutura tem o menor percentual. As lacunas mais relevantes são a integração com o Trello, cujo controlador (camada API) e \textit{handler} (camada Application) não têm nenhum teste, o serviço de simulação de \gls{ia} e a fábrica do contexto de banco de dados, usada apenas pelas ferramentas de \textit{migration}. A baixa cobertura de \textit{branches} da camada Application (36,4\%) refere-se a apenas 22 ramificações e pesa pouco no resultado geral, no qual 77,0\% das ramificações foram percorridas.
+
+\begin{table}[H]
+    \centering
+    \caption{Cobertura de testes do \textit{frontend} por camada.}
+    \label{tab:cobertura_frontend}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{} l r r r r @{}}
+        \toprule
+        \textbf{Camada} & \textbf{Arquivos} & \textbf{Linhas} & \textbf{\textit{Branches}} & \textbf{Funções} \\
+        \midrule
+        Raiz (\textit{App}, tema) & 2 & 23,6\% & 0,0\% & 0,0\% \\
+        \textit{components} & 18 & 75,3\% & 71,4\% & 25,4\% \\
+        \textit{hooks} & 2 & 81,4\% & 56,4\% & 100,0\% \\
+        \textit{pages} & 25 & 59,2\% & 80,1\% & 34,5\% \\
+        \textit{services} & 2 & 90,6\% & 89,9\% & 89,5\% \\
+        \textit{store} & 4 & 42,0\% & 86,4\% & 57,1\% \\
+        \textit{styles} & 1 & 100,0\% & 70,0\% & -- \\
+        \textit{utils} & 3 & 96,2\% & 97,2\% & 100,0\% \\
+        \midrule
+        \textbf{Total} & 57 & \textbf{68,8\%} & 79,2\% & 49,2\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+No \textit{frontend}, a lógica de negócio do cliente (\textit{services}, \textit{utils} e \textit{styles}) supera 90\%, e o total é de 68,8\% das linhas. A cobertura de funções (49,2\%) é inferior à de linhas porque os componentes são renderizados no servidor, o que percorre o código de apresentação, mas não dispara os manipuladores de eventos; as páginas e o \textit{store} concentram as menores coberturas. Esses números indicam o quanto do código foi executado pelos testes e não provam, por si sós, a ausência de defeitos. A medição pode ser reproduzida com o comando \texttt{scripts/coverage.sh}, descrito nos arquivos \texttt{backend-coverage.md} e \texttt{frontend-coverage.md} do repositório \cite{aida-repositorio}, e também é executada a cada \textit{push} por um fluxo de integração contínua no GitHub Actions, que apenas reporta os resultados.
+
+\chapter{Avaliação Experimental}
+\label{cha:avaliacao}
+
+Este capítulo apresenta a avaliação da \gls{poc} descrita no Capítulo~\ref{cha:desenvolvimento}. O objetivo é verificar, a partir da percepção de profissionais da área, se a arquitetura proposta, materializada na \gls{poc}, produz \textit{cards} com a qualidade necessária para uso em ambientes ágeis e se o fluxo de perguntas de esclarecimento contribui para reduzir ambiguidades e o esforço manual de escrita, conforme o terceiro objetivo específico definido no Capítulo~\ref{cha:introducao}.
+
+\section{Questões de Avaliação}
+\label{sec:questoes_avaliacao}
+
+A avaliação foi orientada pelas seguintes questões de avaliação (QA), derivadas dos objetivos do trabalho e dos pilares da arquitetura (Seção~\ref{sec:prova_de_conceito}):
+
+\begin{itemize}
+    \item \textbf{QA1:} O fluxo de interação, composto pela contextualização do projeto, pelas perguntas de esclarecimento e pela escolha entre duas opções de \textit{card}, é percebido como intuitivo, ágil e capaz de reduzir o esforço de escrita?
+    \item \textbf{QA2:} Os \textit{cards} gerados permanecem ancorados no contexto fornecido pelo usuário, refletindo as restrições do projeto e evitando suposições não declaradas (alucinações)?
+    \item \textbf{QA3:} Os \textit{cards} gerados atendem às heurísticas do modelo INVEST \cite{cohn2004user, wake2003invest} e apresentam critérios de aceitação claros e verificáveis?
+    \item \textbf{QA4:} Os \textit{cards} gerados são padronizados, consistentes entre sessões e prontos para uso em um ambiente ágil real?
+\end{itemize}
+
+\section{Metodologia da Avaliação}
+\label{sec:metodologia_avaliacao}
+
+\subsection{Participantes}
+
+Participaram da avaliação 15 profissionais da área de desenvolvimento de software. A Tabela~\ref{tab:perfil_participantes} apresenta a distribuição por perfil: 11 desenvolvedores com mais de dois anos de experiência na área, 2 agilistas, 1 \textit{Product Owner} e 1 professor. Todos os participantes atuam com metodologias ágeis em seu cotidiano. A coleta ocorreu entre 12 e 19 de novembro de 2026.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Distribuição dos participantes por perfil.}
+    \label{tab:perfil_participantes}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{} p{8cm} c c @{}}
+        \toprule
+        \textbf{Perfil} & \textbf{n} & \textbf{\%} \\
+        \midrule
+        Desenvolvedor (mais de dois anos de experiência) & 11 & 73,3 \\
+        Agilista & 2 & 13,3 \\
+        \textit{Product Owner} & 1 & 6,7 \\
+        Professor & 1 & 6,7 \\
+        \midrule
+        \textbf{Total} & \textbf{15} & \textbf{100,0} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Como a amostra é composta majoritariamente por desenvolvedores, e há apenas um representante dos perfis de \textit{Product Owner} e de professor, a avaliação não permite comparar a percepção entre perfis.
+
+\subsection{Procedimento}
+
+A avaliação foi conduzida de forma remota, no qual cada participante acessou a ferramenta e percorreu o fluxo completo descrito na Seção~\ref{sec:prova_de_conceito}, utilizando projetos e demandas próprios, reais ou fictícios: cadastrou um projeto e respondeu às perguntas de contexto, descreveu uma demanda em linguagem natural, respondeu às perguntas de esclarecimento, comparou as Opções A e B geradas para cada \textit{card} e escolheu a versão final. Ao término do uso, o participante respondeu ao formulário de avaliação com base em sua experiência. Todas as sessões utilizaram a mesma versão da \gls{poc}, com o adaptador DeepSeek configurado para o modelo DeepSeek Flash (\textit{deepseek-flash}), descrito na Seção~\ref{sec:prova_de_conceito}.
+
+\subsection{Instrumento de Coleta}
+
+O instrumento consistiu em um formulário com 20 afirmações, respondidas em escala Likert de cinco pontos \cite{likert1932technique}: \textit{Discordo totalmente}, \textit{Discordo}, \textit{Neutro}, \textit{Concordo} e \textit{Concordo totalmente}. Também foi disponibilizada a opção \textit{Não se aplica}, para os casos em que o participante não vivenciou a situação descrita na afirmação. As afirmações foram agrupadas em seis dimensões, relacionadas às questões de avaliação conforme a Tabela~\ref{tab:dimensoes_avaliacao}. As afirmações completas encontram-se no Apêndice~\ref{apx:formulario}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Dimensões do instrumento de avaliação e sua relação com as questões de avaliação.}
+    \label{tab:dimensoes_avaliacao}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{} p{3.8cm} p{2.6cm} p{1.2cm} p{6.4cm} @{}}
+        \toprule
+        \textbf{Dimensão} & \textbf{Afirmações} & \textbf{QA} & \textbf{O que avalia} \\
+        \midrule
+        Fluxo de interação & Q1 a Q6 & QA1 & Cadastro do projeto, pertinência das perguntas de contexto e de esclarecimento, agilidade do limite de duas rodadas, comparação das Opções A e B e redução do esforço de escrita. \\
+        Ancoragem no contexto & Q7 e Q8 & QA2 & Reflexo das restrições técnicas do projeto e fidelidade às informações fornecidas, sem suposições inventadas. \\
+        Heurísticas INVEST & Q9 a Q14 & QA3 & Independência, negociabilidade, valor, estimabilidade, tamanho adequado e quebra de demandas em \textit{cards} menores. \\
+        Critérios de aceitação & Q15 e Q16 & QA3 & Testabilidade (o ``T'' do INVEST): clareza, verificabilidade e cobertura de regras de negócio e casos de borda. \\
+        Estrutura e padronização & Q17 a Q19 & QA4 & Classificação do tipo do \textit{card}, legibilidade da formatação e consistência entre sessões. \\
+        Prontidão para uso & Q20 & QA4 & Possibilidade de uso direto em um ambiente ágil real, com pouca ou nenhuma edição. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Tratamento dos Dados}
+
+As respostas foram codificadas numericamente de 1 (\textit{Discordo totalmente}) a 5 (\textit{Concordo totalmente}). Os 15 participantes produziram 300 respostas (15 participantes $\times$ 20 afirmações), das quais 295 foram válidas: quatro respostas \textit{Não se aplica}, todas na afirmação Q14, e uma resposta em branco, na Q18. As respostas \textit{Não se aplica} e as deixadas em branco foram tratadas como ausentes e excluídas do cálculo de cada afirmação, de modo que o número de respostas válidas ($n$) pode variar entre afirmações. Para cada afirmação, foram calculados a média, o desvio padrão, a mediana e o percentual de concordância, definido como a proporção de respostas \textit{Concordo} ou \textit{Concordo totalmente}. Embora a escala Likert seja ordinal, a média é apresentada como indicador complementar à mediana e à distribuição das respostas, prática comum em estudos de percepção.
+
+As análises são descritivas e feitas por afirmação, sem a construção de escores agregados por dimensão ou por questão de avaliação. Como a escala é ordinal e as afirmações de cada dimensão cobrem aspectos distintos da ferramenta, a distribuição de frequências das respostas a cada afirmação é mais informativa do que um índice agregado \cite{sullivan2013likert}. Por isso, as conclusões deste capítulo se apoiam nas estatísticas e nas distribuições por afirmação, e não em medidas de consistência interna do instrumento.
+
+Os gráficos e a tabela de estatísticas foram gerados por um \textit{script} em Python com a biblioteca Altair \cite{vanderplas2018altair}, a partir do arquivo exportado do formulário, o que permite reproduzir a análise integralmente.
+
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Estatísticas por Afirmação}
+
+Os resultados são apresentados por afirmação e agrupados conforme as dimensões da Tabela~\ref{tab:dimensoes_avaliacao}: a Figura~\ref{fig:likert_fluxo_ancoragem} reúne as afirmações sobre o fluxo de interação e a ancoragem no contexto (Q1 a Q8); a Figura~\ref{fig:likert_invest}, as heurísticas INVEST (Q9 a Q14); e a Figura~\ref{fig:likert_criterios}, os critérios de aceitação, a estrutura e padronização e a prontidão para uso (Q15 a Q20). As três figuras compartilham a mesma escala horizontal, o que permite compará-las diretamente. A Tabela~\ref{tab:estatisticas_avaliacao} complementa as figuras com as estatísticas descritivas de cada afirmação.
+
+\input{figuras/avaliacao/tabela_estatisticas.tex}
+
+\subsection{Fluxo de Interação e Ancoragem no Contexto (QA1 e QA2)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figuras/avaliacao/likert_fluxo_ancoragem.pdf}
+    \caption{Distribuição das respostas às afirmações sobre o fluxo de interação (Q1 a Q6) e a ancoragem no contexto (Q7 e Q8).}
+    \label{fig:likert_fluxo_ancoragem}
+\end{figure}
+
+Na Figura~\ref{fig:likert_fluxo_ancoragem}, cada barra corresponde a uma afirmação do formulário, e seus segmentos representam a proporção de cada resposta em relação às respostas válidas. As respostas de concordância (\textit{Concordo}, em azul-claro, e \textit{Concordo totalmente}, em azul-escuro) estendem-se à direita da linha vertical que marca o zero, enquanto as de discordância, em tons de vermelho, estendem-se à esquerda. As respostas neutras, em cinza, são divididas igualmente entre os dois lados. O percentual à direita de cada barra indica a concordância (\textit{Concordo} e \textit{Concordo totalmente}) e, quando o número de respostas válidas é inferior a 15, o valor de $n$ é informado entre parênteses. Assim, quanto maior a parcela em azul-escuro, mais forte é a concordância com a afirmação. A mesma leitura se aplica às Figuras~\ref{fig:likert_invest} e~\ref{fig:likert_criterios}.
+
+Quanto ao fluxo de interação (QA1), houve predominância de \textit{Concordo totalmente} nas afirmações, o que resultou em alta concordância de que os aspectos avaliados foram bem construídos na ferramenta. O cadastro do projeto intuitivo (Q1) obteve 80,0\% de \textit{Concordo totalmente} e 20,0\% de \textit{Concordo}; as perguntas geradas a partir do escopo que contextualizam adequadamente o projeto (Q2), 93,3\% e 6,7\%, com a maior média de todo o instrumento (4,93); o esclarecimento ágil e objetivo (Q4), 73,3\% e 20,0\%; e a redução do esforço de escrita em relação a métodos tradicionais (Q6), 80,0\% e 13,3\%, com uma resposta neutra em cada uma dessas duas últimas. A concordância na Q2 mostra que as perguntas de contexto cumprem o papel de levantar as informações necessárias à completude dos cards, e a da Q6 oferece indícios favoráveis ao objetivo de diminuir o esforço manual na comunicação ágil.
+
+A Q3, que avalia se as perguntas de esclarecimento identificam lacunas reais sem questionar informações já presentes no contexto, teve média menor (4,47): 53,3\% de \textit{Concordo totalmente} e 40,0\% de \textit{Concordo}, além de uma resposta neutra. Esse resultado sugere que, em parte das sessões, o modelo formulou perguntas redundantes ou pouco relevantes.
+
+A Q5, referente à apresentação lado a lado das Opções A e B, concentrou a única resposta de discordância do formulário, além de apresentar o maior desvio padrão da dimensão (0,83). Esse resultado é coerente com o único comentário recorrente dos participantes: como a \gls{poc} sempre gera uma segunda opção para cada \textit{card}, em alguns casos essa opção não apresentava mudanças significativas em relação à primeira, o que tornava indiferente a escolha entre uma e outra. Isso indica que a comparação lado a lado agrega valor quando as abordagens são de fato distintas, mas perde utilidade quando a demanda admite, essencialmente, uma única especificação.
+
+Quanto à ancoragem no contexto (QA2), nenhuma resposta às afirmações Q7 e Q8 foi neutra ou de discordância. A Q7, segundo a qual as restrições técnicas, a arquitetura e os padrões informados no contexto do projeto são refletidos nos \textit{cards}, obteve 80,0\% de \textit{Concordo totalmente} e 20,0\% de \textit{Concordo} (média 4,80). A Q8, segundo a qual os \textit{cards} se mantêm fiéis às informações fornecidas, sem suposições inventadas ou requisitos fora do escopo, obteve 60,0\% e 40,0\% (média 4,60). Essa alta concordância indica que a ancoragem foi bem construída no artefato: os cards gerados contêm o que o usuário informou, sem acréscimos não solicitados, o que é um ponto central de um card bem escrito. Na Q8, a adesão foi menos enfática, com 40,0\% de \textit{Concordo}, quanto à ausência completa de suposições.
+
+Esses resultados são coerentes com a decisão arquitetural de instruir o modelo a não assumir informações ausentes e a solicitá-las ao usuário. Cabe ressaltar, porém, que a avaliação mede a \textit{percepção} dos participantes sobre a fidelidade dos \textit{cards}, e não uma contagem objetiva de alucinações. Portanto, os resultados indicam, mas não comprovam, a redução de alucinações.
+
+\subsection{Heurísticas INVEST (QA3)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figuras/avaliacao/likert_invest.pdf}
+    \caption{Distribuição das respostas às afirmações sobre as heurísticas INVEST (Q9 a Q14).}
+    \label{fig:likert_invest}
+\end{figure}
+
+A Figura~\ref{fig:likert_invest} segue a mesma leitura da Figura~\ref{fig:likert_fluxo_ancoragem}. As afirmações Q9 a Q13 correspondem, respectivamente, aos critérios \textit{Independente}, \textit{Negociável}, \textit{Valioso}, \textit{Estimável} e \textit{Pequeno} do modelo INVEST, enquanto a Q14 avalia a quebra de demandas em \textit{cards} menores, diretamente relacionada ao critério \textit{Pequeno}. O critério \textit{Testável} é tratado na Figura~\ref{fig:likert_criterios}, por meio das afirmações sobre critérios de aceitação. Na figura, destaca-se a barra da Q14, a única com parcela neutra expressiva e com número reduzido de respostas válidas ($n = 11$).
+
+Quanto aos critérios \textit{Negociável} (Q10), \textit{Valioso} (Q11), \textit{Estimável} (Q12) e \textit{Pequeno} (Q13), todas as respostas foram de concordância: Q11 e Q12 obtiveram 80,0\% de \textit{Concordo totalmente} e 20,0\% de \textit{Concordo} (média 4,80), e Q10 e Q13, 60,0\% e 40,0\% (média 4,60). Essa alta concordância indica que os \textit{cards} foram bem construídos nesses aspectos: focam no problema e nas regras de negócio, expressam o valor entregue, detalham o suficiente para estimar o esforço e têm escopo adequado a um ciclo curto. O critério \textit{Independente} (Q9) teve 53,3\% de \textit{Concordo totalmente}, 40,0\% de \textit{Concordo} e uma resposta neutra (média 4,47).
+
+A afirmação Q14, que avalia a quebra de uma demanda em múltiplos \textit{cards} menores, foi a de maior divergência entre os participantes: 54,5\% de \textit{Concordo totalmente}, 18,2\% de \textit{Concordo} e 27,3\% de respostas neutras (três das onze respostas válidas), com média de 4,27. Além disso, quatro participantes marcaram \textit{Não se aplica}, o que sugere que, em suas sessões, a demanda não foi dividida em mais de um \textit{card}. Com apenas 11 respostas válidas, esse resultado deve ser interpretado com cautela, mas aponta a quebra de demandas como o principal ponto de melhoria da \gls{poc}. Esse resultado está relacionado à especificação do \textit{prompt} de geração. O \textit{prompt} exige explicitamente que sejam produzidas exatamente duas opções de abordagem para cada \textit{card}, mas, quanto à divisão da demanda, limita-se a indicar que ela deve resultar em um a quatro \textit{cards}, sem estabelecer critérios sobre quando e como dividi-la.
+
+\subsection{Critérios de Aceitação, Estrutura e Prontidão para Uso (QA3 e QA4)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figuras/avaliacao/likert_criterios_estrutura_prontidao.pdf}
+    \caption{Distribuição das respostas às afirmações sobre critérios de aceitação (Q15 e Q16), estrutura e padronização (Q17 a Q19) e prontidão para uso (Q20).}
+    \label{fig:likert_criterios}
+\end{figure}
+
+A Figura~\ref{fig:likert_criterios}, lida da mesma forma que a Figura~\ref{fig:likert_fluxo_ancoragem}, completa a análise da QA3 com os critérios de aceitação, que correspondem ao critério \textit{Testável} do INVEST, e reúne as afirmações relativas à QA4. Respostas neutras aparecem em Q16, Q17, Q19 e Q20, sendo a Q19 a afirmação com maior parcela neutra da figura. A Q18 possui 14 respostas válidas, em razão de uma resposta em branco.
+
+Os critérios de aceitação foram bem avaliados. A clareza e a verificabilidade dos critérios (Q15) obtiveram 80,0\% de \textit{Concordo totalmente} e 20,0\% de \textit{Concordo}, sem respostas neutras (média 4,80), o que indica que os \textit{cards} trazem condições objetivas para validar a entrega. A cobertura de regras de negócio e casos de borda (Q16) obteve 66,7\% e 26,7\% (média 4,60) e recebeu uma resposta neutra, sinalizando que casos de borda podem não ser totalmente cobertos quando não são mencionados pelo usuário.
+
+Quanto à estrutura e à padronização (QA4), a legibilidade e a padronização da formatação dos \textit{cards} (Q18, $n = 14$) obtiveram 78,6\% de \textit{Concordo totalmente} e 21,4\% de \textit{Concordo} (média 4,79), e a classificação do tipo do \textit{card} (Q17), 80,0\% e 13,3\%, com uma resposta neutra (média 4,73), o que indica que a estrutura foi bem construída no artefato. A consistência da estrutura entre diferentes sessões de geração (Q19) obteve 73,3\% e 13,3\%, com duas respostas neutras, sendo a afirmação da dimensão com maior divergência entre os participantes. Esse resultado está alinhado à instabilidade na repetição de respostas apontada na literatura \cite{cheng2025} e indica que o uso de \textit{templates} predefinidos mitiga, mas não elimina, a variação entre execuções do modelo.
+
+Por fim, a afirmação mais exigente do instrumento, segundo a qual os \textit{cards} poderiam ser usados diretamente em um ambiente ágil real com pouca ou nenhuma edição (Q20), teve média de 4,47, com 53,3\% de \textit{Concordo totalmente}, 40,0\% de \textit{Concordo} e uma resposta neutra. A leitura conjunta sugere que os participantes reconhecem a utilidade prática dos artefatos, mas parte deles ainda espera algum ajuste antes de sua adoção, o que é coerente com o papel da ferramenta como assistente, e não como substituta, da revisão humana.
+
+\subsection{Análise por Participante}
+
+A Figura~\ref{fig:mapa_respondentes} apresenta as respostas individuais. As respostas neutras concentram-se em poucos participantes: dois deles (R09 e R10) somam 7 das 12 respostas neutras do formulário, e um terceiro (R08) responde pela única discordância. Os demais participantes concentraram suas respostas em \textit{Concordo totalmente}. Essa distribuição indica que as avaliações menos favoráveis refletem a percepção de participantes específicos, e não uma falha sistemática percebida por todos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figuras/avaliacao/mapa_respondentes.pdf}
+    \caption{Respostas individuais por participante e afirmação.}
+    \label{fig:mapa_respondentes}
+\end{figure}
+
+
+\subsection{Custo de Utilização da LLM}
+\label{sec:custo_llm}
+
+Além da percepção de qualidade, registrou-se o consumo de recursos do provedor de \gls{llm} durante as sessões de avaliação, a fim de verificar se a escolha do DeepSeek Flash, justificada na Seção~\ref{sec:prova_de_conceito} pela limitação orçamentária, se mostrou viável na prática. Ao longo de todas as sessões dos 15 participantes, o sistema realizou 336 requisições à \gls{llm}, que consumiram pouco mais de um milhão de \textit{tokens} (entrada e saída) a um custo total de apenas US\$~0,40. A Tabela~\ref{tab:custo_llm} resume esse consumo e os valores médios derivados.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Consumo e custo da \gls{llm} durante as sessões de avaliação.}
+    \label{tab:custo_llm}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{} p{8cm} p{4cm} @{}}
+        \toprule
+        \textbf{Indicador} & \textbf{Valor} \\
+        \midrule
+        Requisições à \gls{llm} (total) & 336 \\
+        \textit{Tokens} consumidos (total) & 1.105.157 \\
+        Custo total & US\$~0,40 \\
+        \midrule
+        Requisições por participante (média) & cerca de 22 \\
+        \textit{Tokens} por requisição (média) & cerca de 3.000 \\
+        Custo por requisição (média) & cerca de US\$~0,0012 \\
+        Custo por participante (média) & cerca de US\$~0,027 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Os valores médios foram obtidos dividindo-se os totais pelo número de requisições e de participantes, de modo que representam estimativas agregadas, e não medições por sessão. Ainda assim, a ordem de grandeza é expressiva: cada participante, ao percorrer o fluxo completo com contextualização do projeto, até duas etapas de perguntas de esclarecimento e geração das opções de \textit{card}, gerou um custo inferior a três centavos de dólar. Esse resultado é relevante porque o fluxo proposto realiza múltiplas chamadas sequenciais à \gls{llm} a cada demanda, o que poderia tornar a solução onerosa caso fosse adotado um modelo de custo mais elevado.
+
+Cabe ressaltar que o valor refere-se exclusivamente ao consumo da \gls{llm} no período de avaliação e aos preços praticados pelo provedor à época, que podem variar. Não estão incluídos os custos de infraestrutura para hospedagem da aplicação e do banco de dados. Além disso, o custo não foi comparado ao de outros modelos, de modo que a avaliação não permite afirmar qual a melhor relação entre custo e qualidade entre os provedores possíveis.
+
+\section{Discussão}
+\label{sec:discussao}
+
+De forma geral, os resultados respondem positivamente às quatro questões de avaliação. A percepção dos participantes indica que o fluxo de perguntas ao usuário, adotado como alternativa simples às arquiteturas baseadas em \gls{rag} discutidas no Capítulo~\ref{cha:relacionados}, foi suficiente para produzir \textit{cards} percebidos como ancorados no contexto do projeto (QA2) e aderentes às heurísticas de qualidade (QA3), sem a necessidade de uma base de conhecimento prévia. Em particular, os participantes foram unânimes quanto aos critérios que caracterizam um card completo: fidelidade ao contexto e às restrições técnicas do projeto (Q7 e Q8), valor entregue, estimabilidade, negociabilidade e escopo adequado (Q10 a Q13) e critérios de aceitação claros e verificáveis (Q15). As limitações relatadas por \citeonline{Zhang_2024} e \citeonline{rahman2024}, relativas a alucinações e requisitos fora de escopo na ausência de contexto do projeto, não foram percebidas pelos participantes, o que sugere que o contexto obtido por meio de perguntas cumpre parte do papel desempenhado pela recuperação de contexto naquelas abordagens.
+
+Do ponto de vista econômico, o consumo registrado na Seção~\ref{sec:custo_llm} (336 requisições e pouco mais de um milhão de \textit{tokens} por apenas US\$~0,40) indica que a estratégia de realizar várias chamadas à \gls{llm} por demanda, embora aumente o número de requisições em relação a uma geração direta, tem custo marginal baixo com o modelo adotado. Isso reforça a viabilidade da \gls{poc} para equipes com orçamento restrito e sustenta a decisão de adotar o DeepSeek Flash, ainda que a avaliação não tenha comparado o custo e a qualidade com os de outros provedores.
+
+Os pontos de maior divergência entre os participantes convergem para três aspectos da \gls{poc}: (i) a quebra de demandas em múltiplos \textit{cards} (Q14), (ii) a consistência entre sessões (Q19) e (iii) a precisão das perguntas de esclarecimento em evitar redundâncias com o contexto já informado (Q3). Os três dependem diretamente do comportamento do modelo de linguagem e das instruções fornecidas a ele, e não da arquitetura em si. Assim, podem ser endereçados por ajustes nos \textit{prompts}, por regras explícitas de granularidade ou pela substituição do provedor de \gls{llm}, o que é facilitado pelo desacoplamento em portas e adaptadores.
+
+Além dos resultados quantitativos, o único comentário recorrente entre os participantes referiu-se à segunda opção de \textit{card}: por ser gerada em todos os casos, ela por vezes não apresentava grandes mudanças em relação à primeira, de modo que escolher uma ou outra resultava, na prática, no mesmo \textit{card}. Esse comentário, coerente com o resultado da Q5, indica que a segunda opção deveria ser gerada apenas quando a demanda admite abordagens de fato distintas, ou que o modelo deveria ser instruído a explicitar a diferença entre as opções.
+
+\chapter{Conclusões}
+\label{cha:conclusao}
+
+Este trabalho abordou o problema da baixa qualidade de \textit{cards} escritos manualmente em ambientes ágeis, frequentemente ambíguos, incompletos ou fora do padrão. Como objetivo geral, propôs-se uma arquitetura desacoplada para a criação e estruturação de \textit{cards} de projeto, cuja viabilidade foi demonstrada por meio de uma \gls{poc} e avaliada por profissionais da área.
+
+Os objetivos específicos foram atendidos da seguinte forma. Primeiro, a revisão rápida da literatura (Capítulo~\ref{cha:relacionados}) identificou as principais falhas na redação de \textit{cards} e evidenciou que o uso de \glspl{llm} sem contexto do projeto favorece alucinações e requisitos fora de escopo. Segundo, foi projetado e implementado um fluxo de interação em que a própria \gls{llm} formula perguntas ao usuário em dois momentos: na criação do projeto, para construir o contexto, e na escrita de cada demanda, para esclarecer lacunas, com limite de duas rodadas (Capítulo~\ref{cha:desenvolvimento}). Terceiro, a avaliação com 15 participantes (Capítulo~\ref{cha:avaliacao}) indicou que a ferramenta produz cards com as características de um card bem escrito. As afirmações sobre esses critérios foram alvo de concordância unânime entre os participantes: os cards refletem as restrições técnicas do projeto e permanecem fiéis ao contexto informado, sem suposições inventadas (Q7 e Q8); expressam o valor entregue, permitem estimar o esforço, mantêm-se abertos a negociação e têm escopo adequado a um ciclo curto, o que corresponde aos critérios \textit{Valioso}, \textit{Estimável}, \textit{Negociável} e \textit{Pequeno} do INVEST (Q10 a Q13); trazem critérios de aceitação claros e verificáveis (Q15); e apresentam formatação legível e padronizada (Q18). Os pontos de maior divergência entre os participantes foram a quebra de demandas em múltiplos cards (Q14) e a consistência da estrutura entre sessões de geração (Q19).
+
+Como principais contribuições, destacam-se: (i) uma arquitetura baseada em portas e adaptadores que isola o provedor de \gls{llm} e permite sua substituição sem alterar as regras de negócio; (ii) um mecanismo simples de obtenção de contexto por meio de perguntas, que dispensa a construção e a manutenção de bases vetoriais e, portanto, pode ser adotado por equipes com pouco histórico documentado; e (iii) uma \gls{poc} funcional, com geração de \textit{cards} em \textit{Markdown}, comparação entre duas abordagens e histórico de sessões.
+
+Com relação a avaliação, a quebra de demandas em múltiplos \textit{cards} foi o aspecto com maior divergência entre os participantes, e a consistência entre sessões e a precisão das perguntas de esclarecimento apresentaram margem de melhoria. Os participantes também observaram que a segunda opção de \textit{card}, gerada em todos os casos, nem sempre se diferenciava da primeira. Além disso, por se basear em percepções de uma amostra de apenas 15 participantes, a avaliação indica, mas não comprova, a redução de alucinações e de esforço manual.
+
+\section{Trabalhos Futuros}
+\label{sec:trabalhos_futuros}
+
+A partir dos resultados e das limitações identificadas, sugerem-se as seguintes direções:
+
+\begin{itemize}
+    \item \textbf{Avaliação controlada e com métricas objetivas:} comparar \textit{cards} escritos com e sem a ferramenta, medindo o tempo de escrita, a quantidade de dúvidas levantadas pela equipe de desenvolvimento e a qualidade das histórias segundo o \gls{qus}, com apoio de ferramentas como a AQUSA \cite{LucassenAQUSA}.
+    \item \textbf{Aprimoramento da quebra de demandas:} definir regras explícitas de granularidade e permitir que o usuário divida ou una \textit{cards} antes da escolha final.
+    \item \textbf{Geração condicional da segunda opção:} gerar a Opção~B apenas quando a demanda admitir uma abordagem de fato distinta, explicitando ao usuário a diferença entre as opções.
+    \item \textbf{Combinação com recuperação de contexto:} complementar as perguntas ao usuário com \gls{rag} sobre o histórico de \textit{cards} do projeto, de modo que o modelo deixe de perguntar o que já foi registrado.
+    \item \textbf{Comparação entre provedores de \gls{llm}:} aproveitar o desacoplamento da arquitetura para avaliar outros modelos, comerciais ou abertos, quanto à qualidade e ao custo.
+    \item \textbf{Integração com ferramentas de gestão:} exportar os \textit{cards} diretamente para plataformas como Jira, Trello e Azure DevOps.
+\end{itemize}
+
+% --- ELEMENTOS PÓS-TEXTUAIS ---
+\backmatter
+
+% % Referências
+\referencepage
+
+% Apêndices
+\appendix
+\chapter{Formulário de Avaliação}
+\label{apx:formulario}
+
+Afirmações apresentadas aos participantes, respondidas em escala Likert de cinco pontos (\textit{Discordo totalmente}, \textit{Discordo}, \textit{Neutro}, \textit{Concordo} e \textit{Concordo totalmente}), com a opção adicional \textit{Não se aplica}.
+
+\begin{description}
+    \item[Q1.] O processo de cadastro de um novo projeto é intuitivo e fácil de completar.
+    \item[Q2.] As perguntas geradas pela ferramenta a partir do escopo selecionado permitem contextualizar adequadamente o projeto.
+    \item[Q3.] As perguntas de esclarecimento identificam lacunas e ambiguidades reais da demanda, sem questionar informações que já constam no contexto do projeto.
+    \item[Q4.] O processo de esclarecimento com sugestões de resposta e limite de até duas rodadas é ágil e objetivo.
+    \item[Q5.] A apresentação de duas opções de abordagem lado a lado Opção~A e Opção~B, com edição e pré-visualização, auxilia na escolha da melhor especificação.
+    \item[Q6.] A ferramenta reduz o esforço de escrita de \textit{cards} em comparação com métodos tradicionais.
+    \item[Q7.] As restrições técnicas, a arquitetura e os padrões informados no contexto do projeto são refletidos adequadamente nos \textit{cards} gerados.
+    \item[Q8.] Os \textit{cards} gerados mantêm-se fiéis às informações fornecidas pelo usuário, evitando suposições inventadas ou requisitos fora do escopo solicitado.
+    \item[Q9.] Os \textit{cards} gerados são independentes entre si ou explicitam claramente suas dependências e podem ser desenvolvidos de forma autônoma.
+    \item[Q10.] O conteúdo dos \textit{cards} gerados foca no problema e nas regras de negócio, mantendo-se aberto a ajustes e negociações pela equipe de desenvolvimento.
+    \item[Q11.] Os \textit{cards} gerados expressam claramente o valor entregue ao usuário ou ao negócio.
+    \item[Q12.] O detalhamento descrito nos \textit{cards} permite que a equipe estime o esforço necessário para sua implementação.
+    \item[Q13.] Os \textit{cards} gerados possuem escopo adequado para serem concluídos dentro de uma iteração ou ciclo curto de desenvolvimento.
+    \item[Q14.] Quando necessário, a ferramenta realiza a quebra de uma demanda em múltiplos \textit{cards} menores de forma coerente e proporcional.
+    \item[Q15.] Os critérios de aceitação presentes nos \textit{cards} são claros e verificáveis.
+    \item[Q16.] Os critérios de aceitação cobrem adequadamente as regras de negócio e os casos de borda.
+    \item[Q17.] A ferramenta classifica adequadamente o tipo do \textit{card} de acordo com a natureza da demanda.
+    \item[Q18.] A formatação e a estrutura dos \textit{cards} gerados são legíveis e padronizadas.
+    \item[Q19.] A estrutura dos \textit{cards} se mantém consistente entre diferentes sessões de geração.
+    \item[Q20.] Os \textit{cards} gerados poderiam ser utilizados diretamente em um ambiente de desenvolvimento ágil real, com pouca ou nenhuma edição.
+\end{description}
+
+
+% \chapter{Título do Apêndice}
+% Conteúdo do apêndice...
+
+% % Anexos
+% \anexos
+% \chapter{Título do Anexo}
+% Conteúdo do anexo...
+
+\end{document}

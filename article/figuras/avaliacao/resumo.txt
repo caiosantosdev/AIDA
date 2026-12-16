@@ -1,0 +1,35 @@
+Participantes: 15
+Afirmações: 20
+Respostas totais: 300
+Respostas válidas: 295
+'Não se aplica': 4  |  Sem resposta: 1
+
+Por dimensão (média | % concordância | n respostas válidas):
+  Fluxo de interação         4.69 |  95.6% | 90
+  Ancoragem no contexto      4.70 | 100.0% | 30
+  Heurísticas INVEST         4.60 |  95.3% | 86
+  Critérios de aceitação     4.70 |  96.7% | 30
+  Estrutura e padronização   4.70 |  93.2% | 44
+  Prontidão para uso         4.47 |  93.3% | 15
+
+Por afirmação (ordenado por média crescente):
+   Q14 média=4.27 dp=0.90 med=5.0 conc= 72.7% neutro=27.3% disc= 0.0% n=11 N/A=4 branco=0  Quebra coerente da demanda
+    Q3 média=4.47 dp=0.64 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Perguntas apontam lacunas reais
+    Q9 média=4.47 dp=0.64 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Independente (I)
+   Q20 média=4.47 dp=0.64 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Uso direto com pouca edição
+    Q5 média=4.53 dp=0.83 med=5.0 conc= 93.3% neutro= 0.0% disc= 6.7% n=15 N/A=0 branco=0  Opções A/B ajudam na escolha
+   Q19 média=4.60 dp=0.74 med=5.0 conc= 86.7% neutro=13.3% disc= 0.0% n=15 N/A=0 branco=0  Consistência entre sessões
+   Q16 média=4.60 dp=0.63 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Critérios cobrem regras e bordas
+    Q8 média=4.60 dp=0.51 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Fiel ao informado (sem suposições)
+   Q10 média=4.60 dp=0.51 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Negociável (N)
+   Q13 média=4.60 dp=0.51 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Pequeno (S)
+    Q4 média=4.67 dp=0.62 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Esclarecimento ágil (até 2 rodadas)
+    Q6 média=4.73 dp=0.59 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Reduz o esforço de escrita
+   Q17 média=4.73 dp=0.59 med=5.0 conc= 93.3% neutro= 6.7% disc= 0.0% n=15 N/A=0 branco=0  Classifica o tipo do card
+   Q18 média=4.79 dp=0.43 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=14 N/A=0 branco=1  Formatação legível e padronizada
+    Q1 média=4.80 dp=0.41 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Cadastro do projeto é intuitivo
+    Q7 média=4.80 dp=0.41 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Reflete restrições técnicas
+   Q11 média=4.80 dp=0.41 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Valioso (V)
+   Q12 média=4.80 dp=0.41 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Estimável (E)
+   Q15 média=4.80 dp=0.41 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Critérios claros e verificáveis (T)
+    Q2 média=4.93 dp=0.26 med=5.0 conc=100.0% neutro= 0.0% disc= 0.0% n=15 N/A=0 branco=0  Perguntas contextualizam o projeto

@@ -10,10 +10,8 @@ CONTEXT.MD
 Library/
 *.binlog
 .env*
-article/
 .DS_Store
 apresentacao/*
-graficos/*
 issues/*
 
 # Ambiente virtual do script de gráficos
@@ -22,3 +20,7 @@ graficos/.venv/
 # Cobertura de testes (gerada por scripts/coverage.sh)
 coverage-report/
 TestResults/
+
+# Artefatos de build do LaTeX (article/): mantém apenas o main.tex
+article/main.*
+!article/main.tex

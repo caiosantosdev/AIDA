@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    #vis.vega-embed {
+      width: 100%;
+      display: flex;
+    }
+
+    #vis.vega-embed details,
+    #vis.vega-embed details summary {
+      position: relative;
+    }
+  </style>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega@6"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-lite@6.4.1"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-embed@7"></script>
+</head>
+<body>
+  <div id="vis"></div>
+  <script>
+    (function(vegaEmbed) {
+      var spec = {"config": {"font": "Helvetica", "background": "#ffffff", "view": {"stroke": null}, "title": {"font": "Helvetica", "fontSize": 13, "fontWeight": 600, "color": "#0b0b0b", "anchor": "start", "offset": 8}, "axis": {"labelFont": "Helvetica", "titleFont": "Helvetica", "labelColor": "#52514e", "titleColor": "#52514e", "labelFontSize": 11, "titleFontSize": 11, "titleFontWeight": "normal", "gridColor": "#e4e3df", "domainColor": "#e4e3df", "tickColor": "#e4e3df"}, "legend": {"labelFont": "Helvetica", "titleFont": "Helvetica", "labelColor": "#52514e", "titleColor": "#52514e", "labelFontSize": 11, "titleFontSize": 11, "symbolType": "square", "orient": "bottom", "direction": "horizontal"}, "header": {"labelFont": "Helvetica", "titleFont": "Helvetica", "labelColor": "#0b0b0b", "labelFontSize": 12, "labelFontWeight": 600}}, "vconcat": [{"layer": [{"data": {"name": "data-1afa7da3a6ea22bf78965671b633f2e3"}, "mark": {"type": "bar", "height": 16.12, "stroke": "#ffffff", "strokeWidth": 1}, "encoding": {"color": {"field": "resposta", "legend": {"columns": 5, "direction": "horizontal", "orient": "bottom", "title": null}, "scale": {"domain": ["Discordo totalmente", "Discordo", "Neutro", "Concordo", "Concordo totalmente"], "range": ["#c4302f", "#f09a99", "#d9d8d3", "#86b6ef", "#1c5cab"]}, "sort": ["Discordo totalmente", "Discordo", "Neutro", "Concordo", "Concordo totalmente"], "type": "nominal"}, "order": {"field": "ordem_resposta", "type": "quantitative"}, "tooltip": [{"field": "rotulo", "title": "Item", "type": "nominal"}, {"field": "resposta", "title": "Resposta", "type": "nominal"}, {"field": "qtd", "title": "Respostas", "type": "quantitative"}, {"field": "pct", "format": ".1f", "title": "%", "type": "quantitative"}, {"field": "n", "title": "n v\u00e1lido", "type": "quantitative"}], "x": {"axis": {"domain": false, "grid": true, "labelExpr": "abs(datum.value) + '%'", "labels": true, "ticks": true, "title": "Percentual de respostas v\u00e1lidas", "values": [-25, 0, 25, 50, 75, 100]}, "field": "inicio", "scale": {"domain": [-25, 100]}, "type": "quantitative"}, "x2": {"field": "fim"}, "y": {"axis": {"domain": false, "labelLimit": 320, "labelPadding": 8, "maxExtent": 250, "minExtent": 250, "ticks": false}, "field": "rotulo", "sort": ["Q9 \u00b7 Independente (I)", "Q10 \u00b7 Negoci\u00e1vel (N)", "Q11 \u00b7 Valioso (V)", "Q12 \u00b7 Estim\u00e1vel (E)", "Q13 \u00b7 Pequeno (S)", "Q14 \u00b7 Quebra coerente da demanda"], "title": null, "type": "nominal"}}, "transform": [{"calculate": "indexof(['Discordo totalmente', 'Discordo', 'Neutro', 'Concordo', 'Concordo totalmente'], datum.resposta)", "as": "ordem_resposta"}]}, {"data": {"name": "data-d285a7403ed98ae579761d64a864032b"}, "mark": {"type": "rule", "color": "#52514e", "strokeWidth": 1}, "encoding": {"x": {"field": "x", "type": "quantitative"}}}, {"data": {"name": "data-cedb0faead8975d103a36e640125c5b2"}, "mark": {"type": "text", "align": "left", "color": "#52514e", "dx": 6, "fontSize": 10}, "encoding": {"text": {"field": "texto", "type": "nominal"}, "x": {"field": "fim", "type": "quantitative"}, "y": {"field": "rotulo", "sort": ["Q9 \u00b7 Independente (I)", "Q10 \u00b7 Negoci\u00e1vel (N)", "Q11 \u00b7 Valioso (V)", "Q12 \u00b7 Estim\u00e1vel (E)", "Q13 \u00b7 Pequeno (S)", "Q14 \u00b7 Quebra coerente da demanda"], "type": "nominal"}}}], "height": 156, "width": 420}], "padding": 12, "resolve": {"scale": {"color": "shared"}}, "spacing": 14, "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json", "datasets": {"data-1afa7da3a6ea22bf78965671b633f2e3": [{"rotulo": "Q10 \u00b7 Negoci\u00e1vel (N)", "resposta": "Concordo", "inicio": 0.0, "fim": 40.0, "pct": 40.0, "qtd": 6, "n": 15}, {"rotulo": "Q10 \u00b7 Negoci\u00e1vel (N)", "resposta": "Concordo totalmente", "inicio": 40.0, "fim": 100.0, "pct": 60.0, "qtd": 9, "n": 15}, {"rotulo": "Q11 \u00b7 Valioso (V)", "resposta": "Concordo", "inicio": 0.0, "fim": 20.0, "pct": 20.0, "qtd": 3, "n": 15}, {"rotulo": "Q11 \u00b7 Valioso (V)", "resposta": "Concordo totalmente", "inicio": 20.0, "fim": 100.0, "pct": 80.0, "qtd": 12, "n": 15}, {"rotulo": "Q12 \u00b7 Estim\u00e1vel (E)", "resposta": "Concordo", "inicio": 0.0, "fim": 20.0, "pct": 20.0, "qtd": 3, "n": 15}, {"rotulo": "Q12 \u00b7 Estim\u00e1vel (E)", "resposta": "Concordo totalmente", "inicio": 20.0, "fim": 100.0, "pct": 80.0, "qtd": 12, "n": 15}, {"rotulo": "Q13 \u00b7 Pequeno (S)", "resposta": "Concordo", "inicio": 0.0, "fim": 40.0, "pct": 40.0, "qtd": 6, "n": 15}, {"rotulo": "Q13 \u00b7 Pequeno (S)", "resposta": "Concordo totalmente", "inicio": 40.0, "fim": 100.0, "pct": 60.0, "qtd": 9, "n": 15}, {"rotulo": "Q14 \u00b7 Quebra coerente da demanda", "resposta": "Neutro", "inicio": -13.636363636363635, "fim": 13.636363636363635, "pct": 27.27272727272727, "qtd": 3, "n": 11}, {"rotulo": "Q14 \u00b7 Quebra coerente da demanda", "resposta": "Concordo", "inicio": 13.636363636363635, "fim": 31.81818181818182, "pct": 18.181818181818183, "qtd": 2, "n": 11}, {"rotulo": "Q14 \u00b7 Quebra coerente da demanda", "resposta": "Concordo totalmente", "inicio": 31.81818181818182, "fim": 86.36363636363636, "pct": 54.54545454545454, "qtd": 6, "n": 11}, {"rotulo": "Q9 \u00b7 Independente (I)", "resposta": "Neutro", "inicio": -3.3333333333333335, "fim": 3.3333333333333335, "pct": 6.666666666666667, "qtd": 1, "n": 15}, {"rotulo": "Q9 \u00b7 Independente (I)", "resposta": "Concordo", "inicio": 3.3333333333333335, "fim": 43.333333333333336, "pct": 40.0, "qtd": 6, "n": 15}, {"rotulo": "Q9 \u00b7 Independente (I)", "resposta": "Concordo totalmente", "inicio": 43.333333333333336, "fim": 96.66666666666667, "pct": 53.333333333333336, "qtd": 8, "n": 15}], "data-d285a7403ed98ae579761d64a864032b": [{"x": 0}], "data-cedb0faead8975d103a36e640125c5b2": [{"rotulo": "Q10 \u00b7 Negoci\u00e1vel (N)", "fim": 100.0, "conc": 100.0, "n": 15, "texto": "100%"}, {"rotulo": "Q11 \u00b7 Valioso (V)", "fim": 100.0, "conc": 100.0, "n": 15, "texto": "100%"}, {"rotulo": "Q12 \u00b7 Estim\u00e1vel (E)", "fim": 100.0, "conc": 100.0, "n": 15, "texto": "100%"}, {"rotulo": "Q13 \u00b7 Pequeno (S)", "fim": 100.0, "conc": 100.0, "n": 15, "texto": "100%"}, {"rotulo": "Q14 \u00b7 Quebra coerente da demanda", "fim": 86.36363636363636, "conc": 72.72727272727272, "n": 11, "texto": "73% (n=11)"}, {"rotulo": "Q9 \u00b7 Independente (I)", "fim": 96.66666666666667, "conc": 93.33333333333334, "n": 15, "texto": "93%"}]}};
+      var embedOpt = {"formatLocale": {"decimal": ",", "thousands": ".", "grouping": [3], "currency": ["R$", ""]}, "mode": "vega-lite"};
+
+      function showError(el, error){
+          el.innerHTML = ('<div style="color:red;">'
+                          + '<p>JavaScript Error: ' + error.message + '</p>'
+                          + "<p>This usually means there's a typo in your chart specification. "
+                          + "See the javascript console for the full traceback.</p>"
+                          + '</div>');
+          throw error;
+      }
+      const el = document.getElementById('vis');
+      vegaEmbed("#vis", spec, embedOpt)
+        .catch(error => showError(el, error));
+    })(vegaEmbed);
+
+  </script>
+</body>
+</html>

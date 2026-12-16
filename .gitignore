@@ -12,3 +12,13 @@ Library/
 .env*
 article/
 .DS_Store
+apresentacao/*
+graficos/*
+issues/*
+
+# Ambiente virtual do script de gráficos
+graficos/.venv/
+
+# Cobertura de testes (gerada por scripts/coverage.sh)
+coverage-report/
+TestResults/

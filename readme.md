@@ -1,4 +1,6 @@
-# TCC - Caio Santos de Souza
+# TCC - Caio Santos de Souza 
+
+(Não mais presente em ambiente produtivo)
 
 ### Proof of Concept - Card Generator (AIDA)
 
